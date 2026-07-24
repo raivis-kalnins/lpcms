@@ -13,17 +13,27 @@
  *   assets/js/
  *   assets/fonts/
  *   assets/docs/
+ *   assets/cache/
  *
  * IMPORTANT BEFORE PRODUCTION:
- * 1) Change CMS_SECRET.
- * 2) Add real emails to ADMIN_EMAILS.
+ * 1) Replace CMS_SECRET with a unique secret for this deployment.
+ * 2) Confirm BREAKGLASS_ADMIN_EMAIL and add editor users from the Users tab.
  * 3) Configure PHP mail() or replace cms_send_mail() with SMTP.
- * 4) Set DEV_SHOW_LOGIN_LINK to false.
+ * 4) Ensure GD/Imagick/ffmpeg can encode AVIF when browser conversion is unavailable.
+ * 5) Visit /?admin for super admin login; editor users use email security links.
  */
 
+$cmsSecureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+session_set_cookie_params([
+  'lifetime' => 0,
+  'path' => '/',
+  'secure' => $cmsSecureCookie,
+  'httponly' => true,
+  'samesite' => 'Lax',
+]);
 session_start();
 
-define('CMS_VERSION', '0.4.0');
+define('CMS_VERSION', '0.6.0');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
 define('ASSETS_DIR', __DIR__ . '/assets');
@@ -35,12 +45,23 @@ define('CSS_DIR', ASSETS_DIR . '/css');
 define('JS_DIR', ASSETS_DIR . '/js');
 define('FONTS_DIR', ASSETS_DIR . '/fonts');
 define('DOCS_DIR', ASSETS_DIR . '/docs');
+define('CACHE_DIR', ASSETS_DIR . '/cache');
 
-define('CMS_SECRET', 'CHANGE_THIS_TO_A_RANDOM_64_CHARACTER_SECRET');
+define('CMS_SECRET', '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
 define('DEV_SHOW_LOGIN_LINK', false);
+define('CMS_TIMEZONE', 'Europe/London');
+define('BREAKGLASS_PREFIX', 'admin');
+define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
+define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
+define('BREAKGLASS_OTP_TTL', 10 * 60);
+define('BREAKGLASS_MAX_CODE_ATTEMPTS', 5);
+define('BREAKGLASS_CODE_LENGTH', 5);
+define('IMAGE_MAX_WIDTH', 1920);
+define('IMAGE_AVIF_QUALITY', 70);
+define('IMAGE_MAX_UPLOAD_BYTES', 20 * 1024 * 1024);
 
 const ADMIN_EMAILS = [
-  'admin@example.com',
+  'raivis@63.lv',
 ];
 
 function cms_default_data(): array {
@@ -108,6 +129,35 @@ function cms_default_data(): array {
         'siteKey' => '',
         'secret' => ''
       ],
+      'app' => [
+        'enabled' => true,
+        'name' => 'LPCMS',
+        'shortName' => 'LPCMS',
+        'description' => 'Install this website as a mobile app.',
+        'themeColor' => '#0d6efd',
+        'backgroundColor' => '#ffffff',
+        'icon' => '/assets/img/app-icon.png',
+        'androidInstallUrl' => '/?install=android',
+        'appleInstallUrl' => '/?install=apple',
+        'offlineMessage' => 'You are offline. Please reconnect to continue editing.'
+      ],
+      'cache' => [
+        'enabled' => true,
+        'htmlTtl' => 300,
+        'autoClearOnSave' => true,
+        'maxAgeDays' => 14
+      ],
+      'media' => [
+        'maxImageWidth' => 1920,
+        'avifQuality' => 72,
+        'browserAvif' => true,
+        'keepOriginals' => false
+      ],
+      'users' => [
+        'items' => [
+          ['email' => 'raivis@63.lv', 'name' => 'Super administrator', 'role' => 'super', 'active' => true],
+        ]
+      ],
       'forms' => [
         'emailTo' => '',
         'storeSubmissions' => true,
@@ -149,7 +199,7 @@ function cms_default_data(): array {
       'title' => 'About us',
       'subtitle' => 'A clean Bootstrap-style landing page with inline admin UX.',
       'image' => '',
-      'body' => '<p>Use the admin icon in the footer to request a secure magic login link. After login, click text directly to edit it and use the admin panel for menus, SEO, colors, uploads, forms, libraries, and redirects.</p>'
+      'body' => '<p>Login securely, then click text or image blocks directly on the page. Images can be clicked or dragged into place. LPCMS converts to AVIF when available, otherwise it safely saves the original JPG/PNG/WebP file.</p>'
     ],
     'stats' => [
       'enabled' => true,
@@ -168,9 +218,9 @@ function cms_default_data(): array {
       'subtitle' => 'Reusable editable feature rows with icons, text, and actions.',
       'image' => '',
       'items' => [
-        ['title' => 'Visual inline editing', 'text' => 'Click headings, paragraphs, cards, and modal content directly on the page.', 'icon' => 'bi bi-magic'],
-        ['title' => 'Product catalogue mode', 'text' => 'Run products like blog posts with modals, prices, discounts, galleries, buy links, and quote baskets.', 'icon' => 'bi bi-bag-check'],
-        ['title' => 'Performance first', 'text' => 'Optional libraries, asset cache headers, compression rules, and JSON-only content keep the page lightweight.', 'icon' => 'bi bi-speedometer2'],
+        ['title' => 'Visual inline editing', 'text' => 'Click headings, paragraphs, cards, and modal content directly on the page.', 'icon' => 'bi bi-magic', 'image' => ''],
+        ['title' => 'Product catalogue mode', 'text' => 'Run products like blog posts with modals, prices, discounts, galleries, buy links, and quote baskets.', 'icon' => 'bi bi-bag-check', 'image' => ''],
+        ['title' => 'Performance first', 'text' => 'Optional libraries, asset cache headers, compression rules, and JSON-only content keep the page lightweight.', 'icon' => 'bi bi-speedometer2', 'image' => ''],
       ]
     ],
     'process' => [
@@ -178,9 +228,9 @@ function cms_default_data(): array {
       'title' => 'How it works',
       'subtitle' => 'A simple editable process timeline.',
       'items' => [
-        ['title' => 'Upload', 'text' => 'Upload index.php and open the site once to create JSON and assets.', 'icon' => 'bi bi-cloud-arrow-up'],
-        ['title' => 'Edit', 'text' => 'Login by email magic link and edit content inline or from the admin tabs.', 'icon' => 'bi bi-pencil-square'],
-        ['title' => 'Publish', 'text' => 'Save JSON, sync .htaccess, and publish fast SEO-ready pages.', 'icon' => 'bi bi-rocket-takeoff'],
+        ['title' => 'Upload', 'text' => 'Upload index.php and open the site once to create JSON and assets.', 'icon' => 'bi bi-cloud-arrow-up', 'image' => ''],
+        ['title' => 'Edit', 'text' => 'Login securely and edit content inline or from the admin tabs.', 'icon' => 'bi bi-pencil-square', 'image' => ''],
+        ['title' => 'Publish', 'text' => 'Save JSON, sync .htaccess, and publish fast SEO-ready pages.', 'icon' => 'bi bi-rocket-takeoff', 'image' => ''],
       ]
     ],
     'pricing' => [
@@ -211,9 +261,9 @@ function cms_default_data(): array {
       'showButton' => true,
       'buttonText' => 'Load more services',
       'items' => [
-        ['title' => 'Headless JSON content', 'text' => 'All editable content is stored in data.json.', 'icon' => 'bi bi-braces', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
-        ['title' => 'Inline editing', 'text' => 'Edit headings, text, cards, and HTML blocks directly on the page.', 'icon' => 'bi bi-pencil-square', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
-        ['title' => 'SEO controls', 'text' => 'Set global and post-level meta title, descriptions, OG images, canonical URLs, and JSON-LD.', 'icon' => 'bi bi-search-heart', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
+        ['title' => 'Headless JSON content', 'text' => 'All editable content is stored in data.json.', 'icon' => 'bi bi-braces', 'image' => '', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
+        ['title' => 'Inline editing', 'text' => 'Edit headings, text, cards, and HTML blocks directly on the page.', 'icon' => 'bi bi-pencil-square', 'image' => '', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
+        ['title' => 'SEO controls', 'text' => 'Set global and post-level meta title, descriptions, OG images, canonical URLs, and JSON-LD.', 'icon' => 'bi bi-search-heart', 'image' => '', 'buttonText' => 'Read more', 'buttonHref' => '#contact'],
       ]
     ],
     'gallery' => [
@@ -369,7 +419,7 @@ function cms_default_data(): array {
 }
 
 function cms_asset_dirs(): array {
-  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR];
+  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR, CACHE_DIR];
 }
 
 function cms_route_prefix(): string {
@@ -420,6 +470,10 @@ FileETag None
 HTA
   . "\n" . $forceHttps . $removeWww . <<<'HTA'
 
+  # PWA app endpoints served by index.php.
+  RewriteRule ^manifest\.webmanifest$ index.php?pwa=manifest [L,QSA]
+  RewriteRule ^service-worker\.js$ index.php?pwa=sw [L,QSA]
+
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -455,6 +509,7 @@ HTA
   AddType image/webp webp
   AddType image/svg+xml svg svgz
   AddType font/woff2 woff2
+  AddType application/manifest+json webmanifest
 </IfModule>
 
 <IfModule mod_deflate.c>
@@ -674,14 +729,555 @@ function cms_base_url(array $data): string {
 }
 
 function cms_send_mail(string $to, string $subject, string $body): bool {
+  $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+  $host = preg_replace('/:\d+$/', '', $host);
+  $host = preg_replace('/^www\./', '', $host);
+  $host = trim((string)preg_replace('/[^a-z0-9.-]/', '', $host), '.-');
+  if ($host === '' || !str_contains($host, '.')) $host = 'localhost.localdomain';
   $headers = "MIME-Version: 1.0\r\n";
   $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
-  $headers .= "From: no-reply@" . preg_replace('/^www\./', '', $_SERVER['HTTP_HOST'] ?? 'localhost') . "\r\n";
+  $headers .= "From: LPCMS <no-reply@{$host}>\r\n";
   return @mail($to, $subject, $body, $headers);
 }
 
+function cms_now(): DateTimeImmutable {
+  static $timezone = null;
+  if (!$timezone) $timezone = new DateTimeZone(CMS_TIMEZONE);
+  return new DateTimeImmutable('now', $timezone);
+}
+
+function cms_breakglass_slug(?DateTimeInterface $date = null): string {
+  $date = $date ?: cms_now();
+  return BREAKGLASS_PREFIX . $date->format('dmY');
+}
+
+function cms_request_relative_path(): string {
+  $path = rawurldecode((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
+  $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+  if ($scriptDir !== '' && $scriptDir !== '/' && ($path === $scriptDir || str_starts_with($path, $scriptDir . '/'))) {
+    $path = substr($path, strlen($scriptDir));
+  }
+  return trim($path, '/');
+}
+
+function cms_is_breakglass_request(): bool {
+  if (array_key_exists('admin', $_GET)) return true;
+  $path = cms_request_relative_path();
+  if ($path !== '' && hash_equals(cms_breakglass_slug(), $path)) return true;
+  $storedPath = (string)($_SESSION['cms_breakglass_path'] ?? '');
+  $expires = (int)($_SESSION['cms_breakglass_exp'] ?? 0);
+  return $storedPath !== '' && $expires >= time() && hash_equals($storedPath, $path);
+}
+
+function cms_client_ip(): string {
+  return substr((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 0, 100);
+}
+
+function cms_rate_limit_consume(string $bucket, int $limit, int $windowSeconds): bool {
+  $key = hash('sha256', CMS_SECRET . '|' . $bucket . '|' . cms_client_ip());
+  $file = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'lpcms-rate-' . $key . '.json';
+  $now = time();
+  $fp = @fopen($file, 'c+');
+  if (!$fp) return true;
+  if (!@flock($fp, LOCK_EX)) {
+    fclose($fp);
+    return true;
+  }
+  rewind($fp);
+  $timestamps = json_decode((string)stream_get_contents($fp), true);
+  if (!is_array($timestamps)) $timestamps = [];
+  $timestamps = array_values(array_filter($timestamps, fn($ts) => is_numeric($ts) && (int)$ts > $now - $windowSeconds));
+  $allowed = count($timestamps) < $limit;
+  if ($allowed) $timestamps[] = $now;
+  rewind($fp);
+  ftruncate($fp, 0);
+  fwrite($fp, json_encode($timestamps));
+  fflush($fp);
+  flock($fp, LOCK_UN);
+  fclose($fp);
+  return $allowed;
+}
+
+function cms_mask_email(string $email): string {
+  [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+  if ($domain === '') return 'configured administrator email';
+  $first = $local !== '' ? substr($local, 0, 1) : '*';
+  return $first . str_repeat('*', max(4, strlen($local) - 1)) . '@' . $domain;
+}
+
+function cms_breakglass_csrf(): string {
+  if (empty($_SESSION['cms_breakglass_csrf'])) $_SESSION['cms_breakglass_csrf'] = bin2hex(random_bytes(24));
+  return (string)$_SESSION['cms_breakglass_csrf'];
+}
+
+function cms_breakglass_clear_challenge(): void {
+  unset(
+    $_SESSION['cms_breakglass_code_hash'],
+    $_SESSION['cms_breakglass_exp'],
+    $_SESSION['cms_breakglass_attempts'],
+    $_SESSION['cms_breakglass_path']
+  );
+}
+
+function cms_render_breakglass(string $stage = 'password', string $message = '', bool $error = false): void {
+  header('Content-Type: text/html; charset=utf-8');
+  header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+  header('Pragma: no-cache');
+  header('X-Robots-Tag: noindex, nofollow, noarchive', true);
+  $csrf = cms_breakglass_csrf();
+  $maskedEmail = cms_mask_email(BREAKGLASS_ADMIN_EMAIL);
+  $messageHtml = $message !== '' ? '<div class="notice ' . ($error ? 'error' : 'success') . '">' . cms_e($message) . '</div>' : '';
+  $form = $stage === 'code'
+    ? '<form method="post" autocomplete="off">'
+      . '<input type="hidden" name="csrf" value="' . cms_e($csrf) . '">'
+      . '<input type="hidden" name="action" value="code">'
+      . '<label for="code">5-character email code</label>'
+      . '<input id="code" name="code" type="text" inputmode="numeric" pattern="[A-Za-z0-9]{5}" minlength="5" maxlength="5" autocomplete="one-time-code" required autofocus>'
+      . '<button type="submit">Verify and open admin</button>'
+      . '</form>'
+      . '<form method="post" class="secondary">'
+      . '<input type="hidden" name="csrf" value="' . cms_e($csrf) . '">'
+      . '<input type="hidden" name="action" value="reset">'
+      . '<button type="submit" class="link-button">Start again</button>'
+      . '</form>'
+    : '<form method="post" autocomplete="off">'
+      . '<input type="hidden" name="csrf" value="' . cms_e($csrf) . '">'
+      . '<input type="hidden" name="action" value="password">'
+      . '<label for="password">Super admin password</label>'
+      . '<input id="password" name="password" type="password" autocomplete="current-password" required autofocus>'
+      . '<button type="submit">Send verification code</button>'
+      . '</form>';
+  echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    . '<meta name="robots" content="noindex,nofollow"><title>Administrator verification</title><style>'
+    . ':root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at top left,#dbeafe,transparent 40%),radial-gradient(circle at bottom right,#ede9fe,transparent 42%),#f8fafc;color:#172033;font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.card{width:min(100%,440px);background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.09);border-radius:26px;padding:30px;box-shadow:0 28px 90px rgba(15,23,42,.16)}.mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;margin-bottom:20px;background:linear-gradient(135deg,#0d6efd,#6610f2);color:white;font-weight:800;box-shadow:0 14px 30px rgba(13,110,253,.24)}h1{margin:0 0 8px;font-size:1.7rem;letter-spacing:-.035em}p{margin:0 0 20px;color:#64748b}label{display:block;margin:0 0 7px;font-weight:700;color:#334155}input{width:100%;border:1px solid #cbd5e1;border-radius:14px;padding:13px 14px;font:inherit;outline:none;background:#fff}input:focus{border-color:#0d6efd;box-shadow:0 0 0 4px rgba(13,110,253,.1)}button{width:100%;border:0;border-radius:999px;margin-top:14px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer;background:linear-gradient(135deg,#0d6efd,#6610f2);color:#fff;box-shadow:0 14px 34px rgba(13,110,253,.22)}.notice{border-radius:14px;padding:11px 13px;margin:0 0 18px;font-weight:650}.notice.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}.notice.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.secondary{margin-top:6px}.link-button{background:transparent;color:#475569;box-shadow:none;margin-top:5px;padding:9px}.small{font-size:.86rem;color:#64748b;margin-top:18px}</style></head><body><main class="card">'
+    . '<div class="mark">LP</div><h1>Administrator verification</h1><p>Super admin access is protected by the LPCMS password and a one-time code sent to ' . cms_e($maskedEmail) . '.</p>'
+    . $messageHtml . $form
+    . '<div class="small">The 5-character code expires after 10 minutes. This page is not indexed and responses are not cached.</div>'
+    . '</main></body></html>';
+  exit;
+}
+
+function cms_handle_breakglass(array $data): void {
+  $hasChallenge = !empty($_SESSION['cms_breakglass_code_hash']) && (int)($_SESSION['cms_breakglass_exp'] ?? 0) >= time();
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') cms_render_breakglass($hasChallenge ? 'code' : 'password');
+
+  $postedCsrf = (string)($_POST['csrf'] ?? '');
+  if ($postedCsrf === '' || !hash_equals(cms_breakglass_csrf(), $postedCsrf)) {
+    cms_render_breakglass($hasChallenge ? 'code' : 'password', 'The form expired. Reload the page and try again.', true);
+  }
+
+  $action = (string)($_POST['action'] ?? '');
+  if ($action === 'reset') {
+    cms_breakglass_clear_challenge();
+    cms_render_breakglass('password');
+  }
+
+  if ($action === 'password') {
+    if (!cms_rate_limit_consume('breakglass-password', 20, 3600)) {
+      cms_render_breakglass('password', 'Too many attempts. Try again later.', true);
+    }
+    $expected = BREAKGLASS_PASSWORD;
+    $password = (string)($_POST['password'] ?? '');
+    if (!hash_equals($expected, $password)) {
+      usleep(350000);
+      cms_render_breakglass('password', 'Invalid credentials.', true);
+    }
+    $lastSend = (int)($_SESSION['cms_breakglass_last_send'] ?? 0);
+    if ($lastSend > time() - 60) {
+      cms_render_breakglass('password', 'A code was sent recently. Wait one minute before requesting another.', true);
+    }
+    if (!cms_rate_limit_consume('breakglass-send', 6, 3600)) {
+      cms_render_breakglass('password', 'The hourly code limit has been reached. Try again later.', true);
+    }
+
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $code = '';
+    for ($i = 0; $i < BREAKGLASS_CODE_LENGTH; $i++) $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    $_SESSION['cms_breakglass_code_hash'] = hash_hmac('sha256', $code, CMS_SECRET);
+    $_SESSION['cms_breakglass_exp'] = time() + BREAKGLASS_OTP_TTL;
+    $_SESSION['cms_breakglass_attempts'] = 0;
+    $_SESSION['cms_breakglass_path'] = cms_request_relative_path();
+    $timeText = cms_now()->format('Y-m-d H:i:s T');
+    $body = "Your LPCMS super administrator verification code is: {$code}\n\n"
+      . "It expires in 10 minutes and can be used once.\n\n"
+      . "Requested: {$timeText}\nIP: " . cms_client_ip() . "\n\n"
+      . "If you did not request this code, ignore this email.";
+    $sent = cms_send_mail(BREAKGLASS_ADMIN_EMAIL, 'LPCMS administrator verification code', $body);
+    if (!$sent) {
+      cms_breakglass_clear_challenge();
+      cms_render_breakglass('password', 'The verification email could not be sent. Configure PHP mail or SMTP and try again.', true);
+    }
+    $_SESSION['cms_breakglass_last_send'] = time();
+    cms_render_breakglass('code', 'A 5-character verification code was sent to ' . cms_mask_email(BREAKGLASS_ADMIN_EMAIL) . '.');
+  }
+
+  if ($action === 'code') {
+    $expires = (int)($_SESSION['cms_breakglass_exp'] ?? 0);
+    $expectedHash = (string)($_SESSION['cms_breakglass_code_hash'] ?? '');
+    if ($expectedHash === '' || $expires < time()) {
+      cms_breakglass_clear_challenge();
+      cms_render_breakglass('password', 'The verification code expired. Start again.', true);
+    }
+    if (!cms_rate_limit_consume('breakglass-code', 25, 3600)) {
+      cms_breakglass_clear_challenge();
+      cms_render_breakglass('password', 'Too many verification attempts. Start again later.', true);
+    }
+    $attempts = (int)($_SESSION['cms_breakglass_attempts'] ?? 0) + 1;
+    $_SESSION['cms_breakglass_attempts'] = $attempts;
+    $code = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', (string)($_POST['code'] ?? '')));
+    $valid = strlen($code) === BREAKGLASS_CODE_LENGTH && hash_equals($expectedHash, hash_hmac('sha256', $code, CMS_SECRET));
+    if (!$valid) {
+      if ($attempts >= BREAKGLASS_MAX_CODE_ATTEMPTS) {
+        cms_breakglass_clear_challenge();
+        cms_render_breakglass('password', 'Too many incorrect codes. Start again.', true);
+      }
+      $remaining = BREAKGLASS_MAX_CODE_ATTEMPTS - $attempts;
+      cms_render_breakglass('code', 'Incorrect code. ' . $remaining . ' attempt' . ($remaining === 1 ? '' : 's') . ' remaining.', true);
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['cms_admin_email'] = BREAKGLASS_ADMIN_EMAIL;
+    $_SESSION['cms_admin_role'] = 'super';
+    $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+    cms_breakglass_clear_challenge();
+    unset($_SESSION['cms_breakglass_csrf'], $_SESSION['cms_breakglass_last_send']);
+    header('Location: ' . cms_route_prefix(), true, 303);
+    exit;
+  }
+
+  cms_render_breakglass($hasChallenge ? 'code' : 'password', 'Invalid request.', true);
+}
+
+function cms_detect_mime(string $file): string {
+  $detected = '';
+  if (function_exists('finfo_open')) {
+    $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+    if ($finfo) {
+      $detected = strtolower((string)@finfo_file($finfo, $file));
+      finfo_close($finfo);
+      if ($detected !== '' && !in_array($detected, ['application/octet-stream', 'binary/octet-stream'], true)) return $detected;
+    }
+  }
+  $size = @getimagesize($file);
+  $imageMime = strtolower((string)($size['mime'] ?? ''));
+  if ($imageMime !== '') return $imageMime;
+
+  // Some shared hosts do not identify AVIF/HEIC correctly. Inspect the ISO-BMFF brand as a fallback.
+  $head = (string)@file_get_contents($file, false, null, 0, 64);
+  if (strlen($head) >= 12 && substr($head, 4, 4) === 'ftyp') {
+    $brands = substr($head, 8);
+    if (str_contains($brands, 'avif') || str_contains($brands, 'avis')) return 'image/avif';
+    foreach (['heic', 'heix', 'hevc', 'hevx', 'heis', 'heim'] as $brand) {
+      if (str_contains($brands, $brand)) return 'image/heic';
+    }
+    if (str_contains($brands, 'mif1') || str_contains($brands, 'msf1')) return 'image/heif';
+  }
+  return $detected !== '' ? $detected : 'application/octet-stream';
+}
+
+function cms_is_avif_file(string $file): bool {
+  if (cms_detect_mime($file) === 'image/avif') return true;
+  $head = (string)@file_get_contents($file, false, null, 0, 64);
+  return str_contains($head, 'ftypavif') || str_contains($head, 'ftypavis');
+}
+
+function cms_image_dimensions(string $file): array {
+  $size = @getimagesize($file);
+  if (!is_array($size)) return ['width' => 0, 'height' => 0];
+  return ['width' => (int)($size[0] ?? 0), 'height' => (int)($size[1] ?? 0)];
+}
+
+function cms_validate_image_dimensions(array $dimensions): void {
+  $width = (int)($dimensions['width'] ?? 0);
+  $height = (int)($dimensions['height'] ?? 0);
+  if ($width > 20000 || $height > 20000 || ($width > 0 && $height > 0 && $width * $height > 100000000)) {
+    throw new RuntimeException('Image dimensions are too large.');
+  }
+}
+
+function cms_convert_image_imagick(string $source, string $destination): bool {
+  if (!class_exists('Imagick')) return false;
+  try {
+    if (method_exists('Imagick', 'queryFormats') && count(Imagick::queryFormats('AVIF')) === 0) return false;
+    $image = new Imagick();
+    $image->readImage($source);
+    if ($image->getNumberImages() > 1) $image->setIteratorIndex(0);
+    if (method_exists($image, 'autoOrientImage')) $image->autoOrientImage();
+    if ($image->getImageWidth() > IMAGE_MAX_WIDTH) $image->resizeImage(IMAGE_MAX_WIDTH, 0, Imagick::FILTER_LANCZOS, 1, true);
+    $image->setImagePage(0, 0, 0, 0);
+    $image->stripImage();
+    $image->setImageFormat('avif');
+    $image->setImageCompressionQuality(IMAGE_AVIF_QUALITY);
+    $ok = $image->writeImage($destination);
+    $image->clear();
+    $image->destroy();
+    return $ok && is_file($destination) && filesize($destination) > 0;
+  } catch (Throwable $e) {
+    @unlink($destination);
+    return false;
+  }
+}
+
+function cms_gd_open_image(string $source, string $mime) {
+  return match ($mime) {
+    'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($source) : false,
+    'image/png' => function_exists('imagecreatefrompng') ? @imagecreatefrompng($source) : false,
+    'image/gif' => function_exists('imagecreatefromgif') ? @imagecreatefromgif($source) : false,
+    'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($source) : false,
+    'image/avif' => function_exists('imagecreatefromavif') ? @imagecreatefromavif($source) : false,
+    default => false,
+  };
+}
+
+function cms_gd_auto_orient($image, string $source, string $mime) {
+  if ($mime !== 'image/jpeg' || !function_exists('exif_read_data')) return $image;
+  $exif = @exif_read_data($source);
+  $orientation = (int)($exif['Orientation'] ?? 1);
+  $rotate = static function ($current, int $degrees) {
+    $rotated = @imagerotate($current, $degrees, 0);
+    if (!$rotated) return $current;
+    imagedestroy($current);
+    return $rotated;
+  };
+  if ($orientation === 2 && function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
+  if ($orientation === 3) $image = $rotate($image, 180);
+  if ($orientation === 4 && function_exists('imageflip')) @imageflip($image, IMG_FLIP_VERTICAL);
+  if ($orientation === 5) {
+    if (function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
+    $image = $rotate($image, 90);
+  }
+  if ($orientation === 6) $image = $rotate($image, -90);
+  if ($orientation === 7) {
+    if (function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
+    $image = $rotate($image, -90);
+  }
+  if ($orientation === 8) $image = $rotate($image, 90);
+  return $image;
+}
+
+function cms_convert_image_gd(string $source, string $destination, string $mime): bool {
+  if (!function_exists('imageavif')) return false;
+  $image = null;
+  $output = null;
+  try {
+    $image = cms_gd_open_image($source, $mime);
+    if (!$image) return false;
+    $image = cms_gd_auto_orient($image, $source, $mime);
+    if (!$image) return false;
+    $width = imagesx($image);
+    $height = imagesy($image);
+    if ($width < 1 || $height < 1) return false;
+    $targetWidth = min(IMAGE_MAX_WIDTH, $width);
+    $targetHeight = max(1, (int)round($height * ($targetWidth / $width)));
+    $output = @imagecreatetruecolor($targetWidth, $targetHeight);
+    if (!$output) return false;
+    @imagealphablending($output, false);
+    @imagesavealpha($output, true);
+    $transparent = @imagecolorallocatealpha($output, 0, 0, 0, 127);
+    if ($transparent !== false) @imagefilledrectangle($output, 0, 0, $targetWidth, $targetHeight, $transparent);
+    if (!@imagecopyresampled($output, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height)) return false;
+    $ok = @imageavif($output, $destination, IMAGE_AVIF_QUALITY);
+    return $ok && is_file($destination) && filesize($destination) > 0;
+  } catch (Throwable $e) {
+    @unlink($destination);
+    return false;
+  } finally {
+    if ($output) @imagedestroy($output);
+    if ($image) @imagedestroy($image);
+  }
+}
+
+function cms_run_process(array $command, ?string &$error = null): bool {
+  if (!function_exists('proc_open')) return false;
+  try {
+    $pipes = [];
+    $process = @proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) return false;
+    if (isset($pipes[0]) && is_resource($pipes[0])) fclose($pipes[0]);
+    if (isset($pipes[1]) && is_resource($pipes[1])) {
+      stream_get_contents($pipes[1]);
+      fclose($pipes[1]);
+    }
+    if (isset($pipes[2]) && is_resource($pipes[2])) {
+      $error = trim((string)stream_get_contents($pipes[2]));
+      fclose($pipes[2]);
+    }
+    return proc_close($process) === 0;
+  } catch (Throwable $e) {
+    $error = $e->getMessage();
+    return false;
+  }
+}
+
+function cms_find_binary(string $name, array $commonPaths = []): ?string {
+  foreach ($commonPaths as $path) if (is_file($path) && is_executable($path)) return $path;
+  return $name;
+}
+
+function cms_convert_image_cli(string $source, string $destination): bool {
+  $magick = cms_find_binary('magick', ['/usr/bin/magick', '/usr/local/bin/magick', '/opt/imagemagick/bin/magick']);
+  $error = '';
+  if (cms_run_process([$magick, $source . '[0]', '-auto-orient', '-resize', IMAGE_MAX_WIDTH . 'x>', '-strip', '-quality', (string)IMAGE_AVIF_QUALITY, $destination], $error)
+      && is_file($destination) && filesize($destination) > 0 && cms_is_avif_file($destination)) return true;
+  @unlink($destination);
+
+  $ffmpeg = cms_find_binary('ffmpeg', ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']);
+  $scale = "scale='trunc(min(" . IMAGE_MAX_WIDTH . ",iw)/2)*2':-2";
+  $ok = cms_run_process([
+    $ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-i', $source,
+    '-map_metadata', '-1', '-frames:v', '1', '-vf', $scale,
+    '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '30', '-b:v', '0', '-cpu-used', '6', $destination
+  ], $error);
+  return $ok && is_file($destination) && filesize($destination) > 0 && cms_is_avif_file($destination);
+}
+
+function cms_store_image_as_avif(string $source, string $originalName, string $targetDir): array {
+  $mime = cms_detect_mime($source);
+  $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'image/x-heic', 'image/x-heif'];
+  if (!in_array($mime, $allowed, true)) throw new RuntimeException('Please upload a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
+  $dimensions = cms_image_dimensions($source);
+  cms_validate_image_dimensions($dimensions);
+  if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) throw new RuntimeException('Upload directory could not be created.');
+
+  $base = cms_slug(pathinfo($originalName, PATHINFO_FILENAME));
+  $name = date('Ymd-His') . '-' . $base . '-' . bin2hex(random_bytes(3)) . '.avif';
+  $destination = rtrim($targetDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $name;
+  $temporary = $destination . '.tmp-' . bin2hex(random_bytes(3)) . '.avif';
+  $method = '';
+
+  $alreadySuitable = $mime === 'image/avif'
+    && (int)($dimensions['width'] ?? 0) > 0
+    && (int)$dimensions['width'] <= IMAGE_MAX_WIDTH;
+  if ($alreadySuitable && @copy($source, $temporary)) {
+    $method = 'existing-avif';
+  } elseif (cms_convert_image_imagick($source, $temporary)) {
+    $method = 'imagick';
+  } elseif (cms_convert_image_gd($source, $temporary, $mime)) {
+    $method = 'gd';
+  } elseif (cms_convert_image_cli($source, $temporary)) {
+    $method = 'cli';
+  } else {
+    @unlink($temporary);
+    throw new RuntimeException('AVIF conversion is unavailable on this server. Enable GD with AVIF, Imagick with AVIF, or ffmpeg.');
+  }
+
+  if (!cms_is_avif_file($temporary)) {
+    @unlink($temporary);
+    throw new RuntimeException('The uploaded image could not be converted to AVIF.');
+  }
+  if (!@rename($temporary, $destination)) {
+    @unlink($temporary);
+    throw new RuntimeException('The converted image could not be saved.');
+  }
+  @chmod($destination, 0644);
+  $outputDimensions = cms_image_dimensions($destination);
+  if (($outputDimensions['width'] ?? 0) === 0 && ($dimensions['width'] ?? 0) > 0) {
+    $ratio = min(1, IMAGE_MAX_WIDTH / max(1, (int)$dimensions['width']));
+    $outputDimensions = [
+      'width' => (int)round((int)$dimensions['width'] * $ratio),
+      'height' => (int)round((int)$dimensions['height'] * $ratio),
+    ];
+  }
+  return [
+    'name' => $name,
+    'path' => $destination,
+    'width' => (int)($outputDimensions['width'] ?? 0),
+    'height' => (int)($outputDimensions['height'] ?? 0),
+    'bytes' => (int)filesize($destination),
+    'method' => $method,
+    'format' => 'avif',
+  ];
+}
+
+function cms_store_image_original(string $source, string $originalName, string $targetDir, bool $moveUploaded = false): array {
+  $mime = cms_detect_mime($source);
+  $extensions = [
+    'image/jpeg' => 'jpg',
+    'image/png' => 'png',
+    'image/gif' => 'gif',
+    'image/webp' => 'webp',
+    'image/avif' => 'avif',
+    'image/heic' => 'heic',
+    'image/heif' => 'heif',
+    'image/heic-sequence' => 'heic',
+    'image/heif-sequence' => 'heif',
+    'image/x-heic' => 'heic',
+    'image/x-heif' => 'heif',
+  ];
+  if (!isset($extensions[$mime])) throw new RuntimeException('Please upload a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
+  $dimensions = cms_image_dimensions($source);
+  cms_validate_image_dimensions($dimensions);
+  if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) throw new RuntimeException('Upload directory could not be created.');
+
+  $base = cms_slug(pathinfo($originalName, PATHINFO_FILENAME));
+  if ($base === '') $base = 'image';
+  $extension = $extensions[$mime];
+  $name = date('Ymd-His') . '-' . $base . '-' . bin2hex(random_bytes(3)) . '.' . $extension;
+  $destination = rtrim($targetDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $name;
+
+  if ($moveUploaded) {
+    if (!@move_uploaded_file($source, $destination)) throw new RuntimeException('The original image could not be saved.');
+  } else {
+    if (!@copy($source, $destination)) throw new RuntimeException('The original image could not be saved.');
+  }
+  @chmod($destination, 0644);
+  $outputDimensions = cms_image_dimensions($destination);
+
+  return [
+    'name' => $name,
+    'path' => $destination,
+    'width' => (int)($outputDimensions['width'] ?? $dimensions['width'] ?? 0),
+    'height' => (int)($outputDimensions['height'] ?? $dimensions['height'] ?? 0),
+    'bytes' => (int)filesize($destination),
+    'method' => 'original',
+    'format' => $extension,
+    'mime' => $mime,
+  ];
+}
+
+
+function cms_user_from_email(array $data, string $email): ?array {
+  $email = strtolower(trim($email));
+  if ($email === '') return null;
+  if ($email === strtolower(BREAKGLASS_ADMIN_EMAIL)) {
+    return ['email' => BREAKGLASS_ADMIN_EMAIL, 'name' => 'Super administrator', 'role' => 'super', 'active' => true];
+  }
+  foreach (($data['settings']['users']['items'] ?? []) as $user) {
+    $uEmail = strtolower(trim((string)($user['email'] ?? '')));
+    if ($uEmail === $email && !empty($user['active'])) {
+      $role = strtolower((string)($user['role'] ?? 'editor'));
+      if (!in_array($role, ['super', 'editor'], true)) $role = 'editor';
+      if ($role === 'super' && $email !== strtolower(BREAKGLASS_ADMIN_EMAIL)) $role = 'editor';
+      $user['role'] = $role;
+      $user['email'] = $uEmail;
+      return $user;
+    }
+  }
+  if (in_array($email, array_map('strtolower', ADMIN_EMAILS), true)) {
+    return ['email' => $email, 'name' => 'Legacy editor', 'role' => 'editor', 'active' => true];
+  }
+  return null;
+}
+
+function cms_admin_role(): string {
+  if (empty($_SESSION['cms_admin_email'])) return '';
+  $sessionRole = strtolower((string)($_SESSION['cms_admin_role'] ?? ''));
+  if (in_array($sessionRole, ['super', 'editor'], true)) return $sessionRole;
+  $user = cms_user_from_email(cms_load_data(), (string)$_SESSION['cms_admin_email']);
+  $role = $user['role'] ?? '';
+  if (in_array($role, ['super', 'editor'], true)) {
+    $_SESSION['cms_admin_role'] = $role;
+    return $role;
+  }
+  return '';
+}
+
 function cms_is_admin(): bool {
-  return !empty($_SESSION['cms_admin_email']) && in_array(strtolower($_SESSION['cms_admin_email']), array_map('strtolower', ADMIN_EMAILS), true);
+  return cms_admin_role() !== '';
+}
+
+function cms_is_super_admin(): bool {
+  return cms_admin_role() === 'super';
 }
 
 function cms_require_admin(): void {
@@ -692,10 +1288,45 @@ function cms_require_admin(): void {
   }
 }
 
+function cms_require_super_admin(): void {
+  cms_require_admin();
+  if (!cms_is_super_admin()) cms_json(['ok' => false, 'error' => 'Super administrator access required.'], 403);
+}
+
+function cms_filter_editor_payload(array $payload, array $current): array {
+  $locks = [
+    ['settings','users'], ['settings','htaccess'], ['settings','libraries'], ['settings','analytics'], ['settings','hcaptcha'],
+    ['settings','cache'], ['settings','media'], ['settings','app'], ['redirects'], ['embeds']
+  ];
+  foreach ($locks as $path) {
+    $src = $current;
+    foreach ($path as $part) {
+      if (!is_array($src) || !array_key_exists($part, $src)) { $src = null; break; }
+      $src = $src[$part];
+    }
+    $ref =& $payload;
+    foreach ($path as $i => $part) {
+      if ($i === count($path)-1) { $ref[$part] = $src; break; }
+      if (!isset($ref[$part]) || !is_array($ref[$part])) $ref[$part] = [];
+      $ref =& $ref[$part];
+    }
+    unset($ref);
+  }
+  if (!empty($current['settings']['forms']['submissions'])) {
+    $payload['settings']['forms']['submissions'] = $current['settings']['forms']['submissions'];
+  }
+  return $payload;
+}
+
 function cms_public_data(array $data): array {
   if (!cms_is_admin()) {
     unset($data['settings']['hcaptcha']['secret']);
     unset($data['settings']['forms']['submissions']);
+    unset($data['settings']['users']);
+  } elseif (!cms_is_super_admin()) {
+    unset($data['settings']['hcaptcha']['secret']);
+    unset($data['settings']['forms']['submissions']);
+    unset($data['settings']['users']);
   }
   return $data;
 }
@@ -801,8 +1432,170 @@ function cms_verify_hcaptcha(array $data, string $token): bool {
   return !empty($json['success']);
 }
 
+function cms_app_settings(array $data): array {
+  return array_replace([
+    'enabled' => true,
+    'name' => 'LPCMS',
+    'shortName' => 'LPCMS',
+    'description' => 'Install this website as a mobile app.',
+    'themeColor' => '#0d6efd',
+    'backgroundColor' => '#ffffff',
+    'icon' => '/assets/img/app-icon.png',
+    'androidInstallUrl' => '/?install=android',
+    'appleInstallUrl' => '/?install=apple',
+    'offlineMessage' => 'You are offline. Please reconnect to continue editing.'
+  ], $data['settings']['app'] ?? []);
+}
+
+function cms_render_manifest(array $data): void {
+  $app = cms_app_settings($data);
+  $base = cms_base_url($data);
+  $icon = trim((string)($app['icon'] ?? ''));
+  if ($icon === '') $icon = '/assets/img/app-icon.png';
+  if (!preg_match('/^https?:\/\//', $icon)) $icon = rtrim($base, '/') . '/' . ltrim($icon, '/');
+  $manifest = [
+    'name' => (string)$app['name'],
+    'short_name' => (string)$app['shortName'],
+    'description' => (string)$app['description'],
+    'start_url' => cms_route_prefix(),
+    'scope' => cms_route_prefix(),
+    'display' => 'standalone',
+    'background_color' => (string)$app['backgroundColor'],
+    'theme_color' => (string)$app['themeColor'],
+    'icons' => [
+      ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
+      ['src' => $icon, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']
+    ]
+  ];
+  header('Content-Type: application/manifest+json; charset=utf-8');
+  header('Cache-Control: no-cache, must-revalidate');
+  echo json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+  exit;
+}
+
+function cms_render_service_worker(array $data): void {
+  $app = cms_app_settings($data);
+  $version = 'lpcms-' . CMS_VERSION . '-' . (file_exists(DATA_FILE) ? (string)filemtime(DATA_FILE) : time());
+  $offline = json_encode((string)($app['offlineMessage'] ?? 'Offline'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+  header('Content-Type: application/javascript; charset=utf-8');
+  header('Service-Worker-Allowed: ' . cms_route_prefix());
+  header('Cache-Control: no-cache, must-revalidate');
+  echo "const LPCMS_CACHE = " . json_encode($version) . ";
+";
+  echo "self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(LPCMS_CACHE).then(c => c.addAll(['./']))); });
+";
+  echo "self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('lpcms-') && k !== LPCMS_CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+";
+  echo "self.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url); if (url.searchParams.has('api') || url.searchParams.has('admin') || url.searchParams.has('login')) return; e.respondWith(fetch(req).then(res => { const copy = res.clone(); if (res.ok && (req.destination === 'document' || req.destination === 'image' || req.destination === 'style' || req.destination === 'script')) caches.open(LPCMS_CACHE).then(c => c.put(req, copy)); return res; }).catch(() => caches.match(req).then(cached => cached || new Response('<!doctype html><title>Offline</title><meta name=viewport content=width=device-width,initial-scale=1><body style=font-family:system-ui;padding:2rem><h1>Offline</h1><p>'+" . $offline . "+'</p></body>', {headers:{'Content-Type':'text/html; charset=utf-8'}})))); });
+";
+  exit;
+}
+
+function cms_render_install_page(array $data, string $platform): void {
+  $app = cms_app_settings($data);
+  $isApple = $platform === 'apple';
+  $title = ($isApple ? 'Install on iPhone / iPad' : 'Install on Android') . ' - ' . (string)$app['name'];
+  $manifest = rtrim(cms_route_prefix(), '/') . '/manifest.webmanifest';
+  $sw = rtrim(cms_route_prefix(), '/') . '/service-worker.js';
+  header('Content-Type: text/html; charset=utf-8');
+  header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+  echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="' . cms_e((string)$app['themeColor']) . '"><link rel="manifest" href="' . cms_e($manifest) . '"><title>' . cms_e($title) . '</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#eef5ff,#f7f3ff);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;padding:24px}.card{width:min(100%,720px);background:#fff;border-radius:28px;padding:32px;box-shadow:0 30px 90px rgba(15,23,42,.16);border:1px solid rgba(15,23,42,.08)}.badge{display:inline-flex;border-radius:999px;padding:.35rem .7rem;background:#eef4ff;color:#0d6efd;font-weight:700}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.02;margin:.8rem 0 1rem;letter-spacing:-.045em}li{margin:.6rem 0}.actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.4rem}button,a{border:0;border-radius:999px;padding:.85rem 1.15rem;text-decoration:none;font-weight:750;cursor:pointer}.primary{background:linear-gradient(135deg,#0d6efd,#6610f2);color:#fff}.ghost{background:#fff;color:#243449;border:1px solid rgba(15,23,42,.12)}</style></head><body><main class="card"><span class="badge">LPCMS mobile app</span><h1>' . cms_e($title) . '</h1>';
+  if ($isApple) {
+    echo '<p>Open this website in Safari, tap <strong>Share</strong>, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p><ol><li>Use Safari on iPhone or iPad.</li><li>Open the website URL.</li><li>Tap the Share icon.</li><li>Select Add to Home Screen.</li><li>Launch the app from the home screen.</li></ol><div class="actions">';
+  } else {
+    echo '<p>Open this website in Chrome/Edge on Android, then use <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p><ol><li>Open the website URL on Android.</li><li>Tap the browser menu.</li><li>Choose Install app or Add to Home screen.</li><li>Launch the app from your home screen.</li></ol><div class="actions"><button class="primary" id="installBtn">Install app</button>';
+  }
+  echo '<a class="ghost" href="' . cms_e(cms_route_prefix()) . '">Back to website</a></div><script>let p=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();p=e;const b=document.getElementById("installBtn");if(b)b.style.display="inline-flex"});const b=document.getElementById("installBtn");if(b)b.onclick=async()=>{if(!p){alert("Use your browser menu and choose Install app / Add to Home screen.");return}p.prompt();await p.userChoice;p=null};if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("' . cms_e($sw) . '").catch(()=>{})}</script></main></body></html>';
+  exit;
+}
+
+function cms_cache_settings(array $data): array {
+  return array_replace(['enabled' => true, 'htmlTtl' => 300, 'autoClearOnSave' => true, 'maxAgeDays' => 14], $data['settings']['cache'] ?? []);
+}
+
+function cms_cache_key(): string {
+  $uri = (string)($_SERVER['HTTP_HOST'] ?? 'localhost') . '|' . (string)($_SERVER['REQUEST_URI'] ?? '/');
+  return hash('sha256', CMS_VERSION . '|' . (file_exists(DATA_FILE) ? filemtime(DATA_FILE) : 0) . '|' . $uri);
+}
+
+function cms_cache_enabled_for_request(array $data): bool {
+  $s = cms_cache_settings($data);
+  if (empty($s['enabled'])) return false;
+  if (cms_is_admin()) return false;
+  if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return false;
+  foreach (['api','login','admin','install','pwa'] as $key) if (array_key_exists($key, $_GET)) return false;
+  return true;
+}
+
+function cms_try_serve_page_cache(array $data): void {
+  if (!cms_cache_enabled_for_request($data)) return;
+  $ttl = max(0, min(86400, (int)(cms_cache_settings($data)['htmlTtl'] ?? 300)));
+  if ($ttl <= 0) return;
+  $file = CACHE_DIR . '/page-' . cms_cache_key() . '.html';
+  if (is_file($file) && filemtime($file) >= time() - $ttl) {
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-LPCMS-Cache: HIT');
+    readfile($file);
+    exit;
+  }
+}
+
+function cms_start_page_cache(array $data): void {
+  if (!cms_cache_enabled_for_request($data)) return;
+  $file = CACHE_DIR . '/page-' . cms_cache_key() . '.html';
+  @ob_start(function ($html) use ($file) {
+    if (http_response_code() < 400 && is_string($html) && strlen($html) > 200) {
+      if (!is_dir(CACHE_DIR)) @mkdir(CACHE_DIR, 0755, true);
+      @file_put_contents($file, $html, LOCK_EX);
+    }
+    return $html;
+  });
+  header('X-LPCMS-Cache: MISS');
+}
+
+function cms_dir_size(string $dir, int &$files = 0): int {
+  $bytes = 0;
+  if (!is_dir($dir)) return 0;
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+  foreach ($it as $file) if ($file->isFile()) { $files++; $bytes += $file->getSize(); }
+  return $bytes;
+}
+
+function cms_cache_stats(): array {
+  $files = 0;
+  $bytes = cms_dir_size(CACHE_DIR, $files);
+  return ['files' => $files, 'bytes' => $bytes, 'mb' => round($bytes / 1048576, 2), 'dir' => 'assets/cache'];
+}
+
+function cms_clear_cache(): int {
+  $deleted = 0;
+  if (!is_dir(CACHE_DIR)) return 0;
+  foreach (glob(CACHE_DIR . '/*') ?: [] as $file) {
+    if (is_file($file) && @unlink($file)) $deleted++;
+  }
+  return $deleted;
+}
+
+function cms_media_stats(array $data): array {
+  $dirs = ['img' => IMG_DIR, 'gallery' => GALLERY_DIR, 'uploads' => UPLOAD_DIR, 'docs' => DOCS_DIR, 'cache' => CACHE_DIR];
+  $out = [];
+  foreach ($dirs as $key => $dir) {
+    $files = 0; $bytes = cms_dir_size($dir, $files);
+    $out[$key] = ['files' => $files, 'bytes' => $bytes, 'mb' => round($bytes / 1048576, 2)];
+  }
+  $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
+  $orphanCache = 0;
+  foreach (glob(CACHE_DIR . '/*') ?: [] as $file) if (is_file($file)) $orphanCache++;
+  return ['directories' => $out, 'cache' => cms_cache_stats(), 'referencesChecked' => strlen($json), 'orphanCacheFiles' => $orphanCache];
+}
+
 $data = cms_load_data();
 cms_sync_htaccess_files($data);
+$requestPath = cms_request_relative_path();
+if ((isset($_GET['pwa']) && $_GET['pwa'] === 'manifest') || $requestPath === 'manifest.webmanifest') cms_render_manifest($data);
+if ((isset($_GET['pwa']) && $_GET['pwa'] === 'sw') || $requestPath === 'service-worker.js') cms_render_service_worker($data);
+if (isset($_GET['install']) && in_array(strtolower((string)$_GET['install']), ['android','apple'], true)) cms_render_install_page($data, strtolower((string)$_GET['install']));
+if (cms_is_breakglass_request()) cms_handle_breakglass($data);
 cms_apply_redirects($data);
 
 if (isset($_GET['login'])) {
@@ -814,6 +1607,8 @@ if (isset($_GET['login'])) {
   }
   session_regenerate_id(true);
   $_SESSION['cms_admin_email'] = $email;
+  $loginUser = cms_user_from_email(cms_load_data(), $email);
+  $_SESSION['cms_admin_role'] = $loginUser['role'] ?? 'editor';
   $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
   header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
   exit;
@@ -828,6 +1623,8 @@ if (isset($_GET['api'])) {
       'ok' => true,
       'admin' => cms_is_admin(),
       'email' => $_SESSION['cms_admin_email'] ?? '',
+      'role' => cms_admin_role(),
+      'isSuper' => cms_is_super_admin(),
       'csrf' => $_SESSION['cms_csrf'] ?? '',
       'route' => cms_find_route_item(cms_load_data()),
       'server' => cms_htaccess_status(cms_load_data()),
@@ -836,11 +1633,15 @@ if (isset($_GET['api'])) {
   }
 
   if ($api === 'login' && $method === 'POST') {
+    if (!cms_rate_limit_consume('magic-link-login', 6, 900)) {
+      cms_json(['ok' => false, 'error' => 'Too many login emails requested. Try again later.'], 429);
+    }
     $payload = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
     $email = strtolower(trim((string)($payload['email'] ?? '')));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) cms_json(['ok' => false, 'error' => 'Please enter a valid email.'], 422);
-    if (!in_array($email, array_map('strtolower', ADMIN_EMAILS), true)) {
-      cms_json(['ok' => false, 'error' => 'Please ask administrator access for your email.'], 403);
+    $user = cms_user_from_email($data, $email);
+    if (!$user || ($user['role'] ?? 'editor') !== 'editor') {
+      cms_json(['ok' => false, 'error' => $email === strtolower(BREAKGLASS_ADMIN_EMAIL) ? 'Super administrator must login with /?admin.' : 'Please ask administrator access for your email.'], 403);
     }
     $token = cms_make_token($email);
     $link = cms_base_url($data) . '/index.php?login=' . rawurlencode($token);
@@ -861,16 +1662,18 @@ if (isset($_GET['api'])) {
     if (!is_array($payload)) cms_json(['ok' => false, 'error' => 'Invalid JSON'], 422);
     if (strlen(json_encode($payload)) > 5 * 1024 * 1024) cms_json(['ok' => false, 'error' => 'JSON too large'], 413);
     $current = cms_load_data();
+    if (!cms_is_super_admin()) $payload = cms_filter_editor_payload($payload, $current);
     if (!empty($current['settings']['forms']['submissions']) && empty($payload['settings']['forms']['submissions'])) {
       $payload['settings']['forms']['submissions'] = $current['settings']['forms']['submissions'];
     }
     if (!cms_save_data($payload)) cms_json(['ok' => false, 'error' => 'Could not save data.json'], 500);
+    if (!empty(($payload['settings']['cache'] ?? [])['autoClearOnSave'])) cms_clear_cache();
     cms_sync_htaccess_files($payload);
-    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload)]);
+    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload), 'role' => cms_admin_role()]);
   }
 
   if ($api === 'sync-htaccess' && $method === 'POST') {
-    cms_require_admin();
+    cms_require_super_admin();
     $fresh = cms_load_data();
     $result = cms_sync_htaccess_files($fresh);
     cms_json(['ok' => !empty($result['ok']), 'message' => !empty($result['ok']) ? 'Root and assets .htaccess files are synced.' : 'Could not sync one or more .htaccess files.', 'result' => $result, 'server' => cms_htaccess_status($fresh)]);
@@ -880,18 +1683,51 @@ if (isset($_GET['api'])) {
     cms_require_admin();
     $targets = ['uploads' => UPLOAD_DIR, 'gallery' => GALLERY_DIR, 'img' => IMG_DIR, 'docs' => DOCS_DIR];
     $targetKey = (string)($_POST['target'] ?? 'uploads');
-    $target = $targets[$targetKey] ?? UPLOAD_DIR;
-    if (empty($_FILES['file']) || !is_uploaded_file($_FILES['file']['tmp_name'])) cms_json(['ok' => false, 'error' => 'No file uploaded'], 422);
+    if (!isset($targets[$targetKey])) cms_json(['ok' => false, 'error' => 'Invalid upload target'], 422);
+    $target = $targets[$targetKey];
+    if (empty($_FILES['file']) || !isset($_FILES['file']['tmp_name'])) cms_json(['ok' => false, 'error' => 'No file uploaded'], 422);
     $f = $_FILES['file'];
-    if (($f['size'] ?? 0) > 8 * 1024 * 1024) cms_json(['ok' => false, 'error' => 'Max upload is 8MB'], 413);
-    $ext = strtolower(pathinfo($f['name'] ?? '', PATHINFO_EXTENSION));
-    $allowed = ['jpg','jpeg','png','gif','webp','svg','pdf'];
-    if (!in_array($ext, $allowed, true)) cms_json(['ok' => false, 'error' => 'File type not allowed'], 422);
-    $name = date('Ymd-His') . '-' . cms_slug(pathinfo($f['name'], PATHINFO_FILENAME)) . '.' . $ext;
-    $dest = $target . '/' . $name;
-    if (!move_uploaded_file($f['tmp_name'], $dest)) cms_json(['ok' => false, 'error' => 'Upload failed'], 500);
-    $url = 'assets/' . basename($target) . '/' . rawurlencode($name);
-    cms_json(['ok' => true, 'url' => $url, 'name' => $name]);
+    $uploadError = (int)($f['error'] ?? UPLOAD_ERR_OK);
+    if ($uploadError !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) cms_json(['ok' => false, 'error' => 'The upload did not complete.'], 422);
+    if (($f['size'] ?? 0) <= 0) cms_json(['ok' => false, 'error' => 'The uploaded file is empty.'], 422);
+    if (($f['size'] ?? 0) > IMAGE_MAX_UPLOAD_BYTES) cms_json(['ok' => false, 'error' => 'Maximum upload size is 20MB.'], 413);
+
+    if ($targetKey === 'docs') {
+      if (cms_detect_mime($f['tmp_name']) !== 'application/pdf') cms_json(['ok' => false, 'error' => 'Only PDF files are allowed in documents.'], 422);
+      $name = date('Ymd-His') . '-' . cms_slug(pathinfo((string)$f['name'], PATHINFO_FILENAME)) . '-' . bin2hex(random_bytes(3)) . '.pdf';
+      $dest = $target . '/' . $name;
+      if (!move_uploaded_file($f['tmp_name'], $dest)) cms_json(['ok' => false, 'error' => 'Upload failed'], 500);
+      @chmod($dest, 0644);
+      $url = 'assets/' . basename($target) . '/' . rawurlencode($name);
+      cms_json(['ok' => true, 'url' => $url, 'name' => $name, 'format' => 'pdf', 'bytes' => (int)filesize($dest)]);
+    }
+
+    $avifError = '';
+    try {
+      $stored = cms_store_image_as_avif($f['tmp_name'], (string)($f['name'] ?? 'image'), $target);
+      $message = 'Image converted to AVIF and limited to 1920px width.';
+    } catch (RuntimeException $e) {
+      $avifError = $e->getMessage();
+      try {
+        $stored = cms_store_image_original($f['tmp_name'], (string)($f['name'] ?? 'image'), $target, true);
+        $message = 'Image uploaded as original ' . strtoupper((string)$stored['format']) . '. AVIF conversion is unavailable on this server, so LPCMS saved the file without conversion.';
+      } catch (RuntimeException $fallbackError) {
+        cms_json(['ok' => false, 'error' => $avifError . ' Also could not save the original file: ' . $fallbackError->getMessage()], 422);
+      }
+    }
+    $url = 'assets/' . basename($target) . '/' . rawurlencode($stored['name']);
+    cms_json([
+      'ok' => true,
+      'url' => $url,
+      'name' => $stored['name'],
+      'format' => $stored['format'],
+      'width' => $stored['width'],
+      'height' => $stored['height'],
+      'bytes' => $stored['bytes'],
+      'convertedBy' => $stored['method'],
+      'warning' => $avifError,
+      'message' => $message,
+    ]);
   }
 
   if ($api === 'form' && $method === 'POST') {
@@ -910,11 +1746,39 @@ if (isset($_GET['api'])) {
       $data['settings']['forms']['submissions'][] = $entry;
       cms_save_data($data);
     }
-    $to = trim((string)($data['settings']['forms']['emailTo'] ?? ''));
-    if ($to && filter_var($to, FILTER_VALIDATE_EMAIL)) {
-      cms_send_mail($to, 'New website form submission', "Name: {$entry['name']}\nEmail: {$entry['email']}\nPhone: {$entry['phone']}\n\n{$entry['message']}");
+    $toRaw = trim((string)($data['settings']['forms']['emailTo'] ?? ''));
+    if ($toRaw === '') $toRaw = BREAKGLASS_ADMIN_EMAIL;
+    $sentCount = 0;
+    foreach (preg_split('/[;,]+/', $toRaw) ?: [] as $recipient) {
+      $recipient = trim((string)$recipient);
+      if ($recipient !== '' && filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+        if (cms_send_mail($recipient, 'New website form submission', "Type: {$entry['type']}\nName: {$entry['name']}\nEmail: {$entry['email']}\nPhone: {$entry['phone']}\n\n{$entry['message']}")) $sentCount++;
+      }
     }
-    cms_json(['ok' => true, 'message' => 'Thank you. Your request was sent.']);
+    cms_json(['ok' => true, 'message' => $sentCount > 0 ? 'Thank you. Your request was sent.' : 'Thank you. Your request was saved, but email delivery needs mail/SMTP configuration.']);
+  }
+
+  if ($api === 'maintenance' && $method === 'POST') {
+    cms_require_super_admin();
+    $payload = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
+    $action = (string)($payload['action'] ?? 'stats');
+    if ($action === 'clear-cache') {
+      $deleted = cms_clear_cache();
+      cms_json(['ok' => true, 'message' => 'Cache cleared. Deleted ' . $deleted . ' file(s).', 'cache' => cms_cache_stats(), 'media' => cms_media_stats(cms_load_data())]);
+    }
+    if ($action === 'stats') {
+      cms_json(['ok' => true, 'cache' => cms_cache_stats(), 'media' => cms_media_stats(cms_load_data())]);
+    }
+    if ($action === 'cleanup-old-cache') {
+      $settings = cms_cache_settings(cms_load_data());
+      $maxAge = max(1, (int)($settings['maxAgeDays'] ?? 14)) * 86400;
+      $deleted = 0;
+      foreach (glob(CACHE_DIR . '/*') ?: [] as $file) {
+        if (is_file($file) && filemtime($file) < time() - $maxAge && @unlink($file)) $deleted++;
+      }
+      cms_json(['ok' => true, 'message' => 'Old cache cleanup complete. Deleted ' . $deleted . ' file(s).', 'cache' => cms_cache_stats(), 'media' => cms_media_stats(cms_load_data())]);
+    }
+    cms_json(['ok' => false, 'error' => 'Unknown maintenance action'], 422);
   }
 
   if ($api === 'search') {
@@ -942,6 +1806,8 @@ if (isset($_GET['api'])) {
   cms_json(['ok' => false, 'error' => 'Unknown API'], 404);
 }
 
+cms_try_serve_page_cache($data);
+cms_start_page_cache($data);
 $meta = cms_find_meta($data);
 $base = cms_base_url($data);
 $metaImage = (string)($meta['image'] ?? '');
@@ -966,6 +1832,14 @@ $libs = $data['settings']['libraries'] ?? [];
   <meta property="og:url" content="<?= cms_e($canonical) ?>">
   <?php if ($metaImage): ?><meta property="og:image" content="<?= cms_e($metaImage) ?>"><?php endif; ?>
   <meta name="twitter:card" content="summary_large_image">
+  <?php $appSettings = cms_app_settings($data); if (!empty($appSettings['enabled'])): ?>
+  <meta name="theme-color" content="<?= cms_e((string)$appSettings['themeColor']) ?>">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="<?= cms_e((string)$appSettings['shortName']) ?>">
+  <link rel="manifest" href="<?= cms_e(rtrim(cms_route_prefix(), '/') . '/manifest.webmanifest') ?>">
+  <?php if (!empty($appSettings['icon'])): ?><link rel="apple-touch-icon" href="<?= cms_e((string)$appSettings['icon']) ?>"><?php endif; ?>
+  <?php endif; ?>
   <?php if (!empty($libs['bootstrap'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['bootstrapIcons'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet"><?php endif; ?>
@@ -995,10 +1869,11 @@ $libs = $data['settings']['libraries'] ?? [];
     .section{padding:96px 0;position:relative}.section-title{max-width:740px;margin:0 auto 2.75rem;text-align:center}.section-title h2{font-size:clamp(2rem,4vw,3rem);font-weight:760;line-height:1.08;margin:.35rem 0}.section-title p{color:var(--cms-muted);font-size:1.05rem;margin:0}.section-title,.cms-card,.hero-card,.contact-box,.cta{animation:cmsFadeUp .65s ease both}@keyframes cmsFadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
     .hero{min-height:88vh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 8%,rgba(13,110,253,.16),transparent 35%),radial-gradient(circle at 88% 18%,rgba(102,16,242,.15),transparent 34%),linear-gradient(180deg,#f8fbff,#fff)}.hero:before{content:"";position:absolute;inset:auto -12% -18% -12%;height:36%;background:linear-gradient(90deg,rgba(13,110,253,.06),rgba(102,16,242,.07));filter:blur(45px)}.hero-card{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);box-shadow:0 28px 78px rgba(15,23,42,.12);border-radius:calc(var(--cms-radius) + 12px);overflow:hidden}.hero h1,.hero .h1{font-size:clamp(2.55rem,6.5vw,5rem);font-weight:780;letter-spacing:-.055em;line-height:.98}.hero p{font-size:1.12rem;color:var(--cms-muted);max-width:640px}.hero-img{min-height:410px;background-size:cover;background-position:center;background-image:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));border-radius:var(--cms-radius);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.hero-dots{display:flex;gap:.45rem;margin-top:1.25rem}.hero-dots button{width:10px;height:10px;border:0;border-radius:999px;background:#cbd5e1}.hero-dots button.active{background:var(--cms-brand);width:28px}
     .cms-card{height:100%;border:1px solid rgba(15,23,42,.075);border-radius:var(--cms-radius);background:rgba(255,255,255,.92);padding:1.35rem;box-shadow:0 16px 42px rgba(15,23,42,.055);transition:.22s ease}.cms-card:hover{transform:translateY(-5px);box-shadow:0 24px 70px rgba(15,23,42,.1)}.cms-icon{width:48px;height:48px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:1.35rem;margin-bottom:1rem}.stat-card{text-align:center;padding:1.2rem}.stat-number{font-size:clamp(2rem,4vw,3rem);font-weight:770;color:var(--cms-brand);letter-spacing:-.04em}.feature-panel{border-radius:calc(var(--cms-radius) + 10px);background:linear-gradient(135deg,rgba(13,110,253,.92),rgba(102,16,242,.92));min-height:430px;box-shadow:0 25px 70px rgba(13,110,253,.18)}.timeline-step{position:relative}.timeline-step:before{content:"";position:absolute;left:24px;top:58px;bottom:-28px;width:1px;background:rgba(13,110,253,.14)}.timeline-step:last-child:before{display:none}.pricing-card.featured{border-color:rgba(13,110,253,.28);box-shadow:0 28px 90px rgba(13,110,253,.15)}.pricing-price{font-size:2.1rem;font-weight:780;color:#172033}.faq-item{border:1px solid rgba(15,23,42,.08);border-radius:18px;background:#fff;margin-bottom:.85rem;overflow:hidden}.faq-q{width:100%;border:0;background:#fff;padding:1rem 1.1rem;text-align:left;font-weight:690;display:flex;justify-content:space-between;align-items:center}.faq-a{padding:0 1.1rem 1.1rem;color:var(--cms-muted)}
-    .gallery-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);cursor:zoom-in;box-shadow:0 16px 38px rgba(15,23,42,.08)}.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--cms-soft)}.map-frame{width:100%;min-height:380px;border:0;border-radius:var(--cms-radius);box-shadow:0 16px 42px rgba(15,23,42,.055)}.contact-box{border-radius:var(--cms-radius);background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 18px 45px rgba(15,23,42,.06);padding:1.5rem}.cta{border-radius:calc(var(--cms-radius) + 14px);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;padding:3rem;overflow:hidden;position:relative}.cta:after{content:"";position:absolute;right:-10%;top:-25%;width:45%;height:80%;background:rgba(255,255,255,.14);border-radius:50%;filter:blur(12px)}.cta p{color:rgba(255,255,255,.84)}.site-footer{padding:40px 0;background:#0f172a;color:#cbd5e1}.site-footer a:hover{color:#fff}.scroll-up{position:fixed;right:18px;bottom:18px;z-index:60}.admin-login{position:fixed;left:18px;bottom:18px;z-index:60}
+    .gallery-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);cursor:zoom-in;box-shadow:0 16px 38px rgba(15,23,42,.08)}.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--cms-soft)}.map-frame{width:100%;min-height:380px;border:0;border-radius:var(--cms-radius);box-shadow:0 16px 42px rgba(15,23,42,.055)}.contact-box{border-radius:var(--cms-radius);background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 18px 45px rgba(15,23,42,.06);padding:1.5rem}.cta{border-radius:calc(var(--cms-radius) + 14px);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;padding:3rem;overflow:hidden;position:relative}.cta:after{content:"";position:absolute;right:-10%;top:-25%;width:45%;height:80%;background:rgba(255,255,255,.14);border-radius:50%;filter:blur(12px)}.cta p{color:rgba(255,255,255,.84)}.site-footer{padding:40px 0;background:#0f172a;color:#cbd5e1}.site-footer a:hover{color:#fff}.scroll-up{position:fixed;right:18px;bottom:18px;z-index:60}.admin-login{position:fixed;left:18px;bottom:18px;z-index:60}.install-app-btn{position:fixed;left:18px;bottom:72px;z-index:60}.role-badge{display:inline-flex;align-items:center;border-radius:999px;background:#eef4ff;color:#0d6efd;padding:.18rem .55rem;font-size:.72rem;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
     .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
     .admin-panel{position:fixed;top:0;left:0;height:100vh;width:min(540px,96vw);background:#f8fafc;z-index:110;box-shadow:26px 0 90px rgba(15,23,42,.18);transform:translateX(-110%);transition:.25s ease;overflow:auto}.admin-panel.open{transform:translateX(0)}.admin-panel header{position:sticky;top:0;background:rgba(248,250,252,.92);backdrop-filter:blur(14px);z-index:2;padding:1rem 1rem .85rem;border-bottom:1px solid rgba(15,23,42,.08)}.admin-title{font-weight:760;font-size:1.05rem}.admin-subtitle{font-size:.78rem;color:#64748b}.admin-panel .body{padding:1rem}.admin-actions{background:#fff;border:1px solid rgba(15,23,42,.07);border-radius:18px;padding:.75rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:.42rem;margin-top:.85rem}.admin-tab{border:1px solid rgba(15,23,42,.08);background:#fff;color:#41526b;padding:.58rem .65rem;border-radius:13px;font-weight:650;font-size:.84rem;text-align:left;display:flex;gap:.45rem;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.035)}.admin-tab.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff;box-shadow:0 14px 30px rgba(13,110,253,.2)}.admin-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;margin-bottom:1rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.form-control,.form-select{border-radius:12px;border-color:rgba(15,23,42,.12)}.form-control:focus,.form-select:focus{border-color:rgba(13,110,253,.5);box-shadow:0 0 0 .2rem rgba(13,110,253,.08)}.form-control-color{width:100%}.form-label .small{color:#40516b}.editor-card{border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff;overflow:hidden}.editor-toolbar{display:flex;gap:.35rem;flex-wrap:wrap;padding:.55rem;border-bottom:1px solid rgba(15,23,42,.08);background:#f8fafc}.editor-toolbar button{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:10px;padding:.42rem .58rem;font-weight:650}.rich-editor{min-height:170px;padding:1rem;outline:0}.rich-editor:focus{background:#fbfdff}.html-editor{border:0;border-top:1px solid rgba(15,23,42,.08);border-radius:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}.cookie-box{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(15,23,42,.18);border:1px solid rgba(15,23,42,.08);padding:1rem;max-width:720px;width:calc(100% - 32px)}
     .search-result{display:block;padding:.85rem;border-bottom:1px solid rgba(15,23,42,.08)}.share-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.share-row a{border:1px solid rgba(15,23,42,.1);border-radius:999px;padding:.5rem .8rem;font-weight:650}.load-more-wrap{text-align:center;margin-top:2rem}.product-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2))}.product-price{font-size:1.1rem;color:var(--cms-brand);font-weight:760}.old-price{text-decoration:line-through;color:var(--cms-muted);font-size:.92rem}.discount-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.25rem .55rem;background:rgba(32,201,151,.12);color:#047857;font-size:.78rem;font-weight:720}.product-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.product-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.75rem 0 1rem}.product-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:pointer}.basket-btn{position:fixed;right:18px;bottom:82px;z-index:60}.basket-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--cms-brand);font-size:.78rem;font-weight:800}.basket-line{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center;border-bottom:1px solid rgba(15,23,42,.08);padding:.75rem 0}
+    .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove{position:absolute;right:.55rem;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#be123c;box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-editor.is-admin:hover .cms-image-remove{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
     @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}}
     <?= $theme['customCss'] ?? '' ?>
   </style>
@@ -1046,6 +1921,110 @@ $libs = $data['settings']['libraries'] ?? [];
     function pretty(group,item){ const s=slug(item?.slug||item?.title||'item'); if(group==='blog') return '/blog/'+s; if(group==='products') return '/product/'+s; if(group==='pages') return '/page/'+s; return '?slug='+encodeURIComponent(s); }
     function icon(name, fallback){ return h('i',{className:name||fallback||'bi bi-circle'}); }
 
+    async function prepareImageForUpload(file){
+      const filename=String(file?.name||'');
+      const mime=String(file?.type||'').toLowerCase();
+      const imageLike=mime.startsWith('image/')||/\.(?:jpe?g|png|gif|webp|avif|heic|heif)$/i.test(filename);
+      if(!file || !imageLike) throw new Error('Please choose a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
+      if((window.__LPCMS_MEDIA_SETTINGS||{}).browserAvif===false) return file;
+      if(mime==='image/avif'||/\.avif$/i.test(filename)) return file;
+      let cleanup=()=>{};
+      try{
+        let source, width, height;
+        if(window.createImageBitmap){
+          source=await createImageBitmap(file,{imageOrientation:'from-image'});
+          width=source.width; height=source.height;
+          cleanup=()=>source.close?.();
+        }else{
+          const url=URL.createObjectURL(file);
+          cleanup=()=>URL.revokeObjectURL(url);
+          source=await new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=()=>reject(new Error('Image could not be read.')); img.src=url; });
+          width=source.naturalWidth; height=source.naturalHeight;
+        }
+        const mediaSettings=(window.__LPCMS_MEDIA_SETTINGS||{}); const maxW=Number(mediaSettings.maxImageWidth||1920); const ratio=Math.min(1,maxW/Math.max(1,width));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(width*ratio));
+        canvas.height=Math.max(1,Math.round(height*ratio));
+        const ctx=canvas.getContext('2d',{alpha:true});
+        if(!ctx) throw new Error('Image processing is unavailable in this browser.');
+        ctx.drawImage(source,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/avif',Math.max(.1,Math.min(1,Number((window.__LPCMS_MEDIA_SETTINGS||{}).avifQuality||72)/100))));
+        if(blob && blob.type==='image/avif'){
+          const base=filename.replace(/\.[^.]+$/,'')||'image';
+          return new File([blob],base+'.avif',{type:'image/avif',lastModified:Date.now()});
+        }
+      }catch(err){
+        // The server has GD/Imagick/ffmpeg fallbacks when browser AVIF encoding is unavailable.
+      }finally{
+        cleanup();
+      }
+      return file;
+    }
+
+    async function uploadCmsImage(api,file,target='img'){
+      const prepared=await prepareImageForUpload(file);
+      const fd=new FormData();
+      fd.append('file',prepared,prepared.name||file.name||'image');
+      fd.append('target',target);
+      const response=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});
+      let result={};
+      try{ result=await response.json(); }catch(err){ throw new Error('The upload server returned an invalid response.'); }
+      if(!response.ok || !result.ok) throw new Error(result.error||'Image upload failed.');
+      return result;
+    }
+
+    function EditableImage({api,path,alt='',className='',fallback=null,fallbackSrc='',target='img',hideWhenEmpty=false,onView=null,eager=false}){
+      const inputRef=useRef(null);
+      const [busy,setBusy]=useState(false);
+      const [dragging,setDragging]=useState(false);
+      const [status,setStatus]=useState('');
+      const stored=String(get(api.data,path)||'');
+      const value=stored||fallbackSrc||'';
+      if(!api.admin && !value && hideWhenEmpty) return null;
+      async function accept(file){
+        if(!file || busy) return;
+        setBusy(true); setStatus('Uploading image...');
+        try{
+          const result=await uploadCmsImage(api,file,target);
+          api.update(path,result.url);
+          setStatus(result.width?`${String(result.format||'image').toUpperCase()} ${result.width}×${result.height}`:`${String(result.format||'image').toUpperCase()} uploaded`);
+        }catch(err){
+          const message=err?.message||'Image upload failed.';
+          setStatus(message);
+          api.setNotice(message);
+        }finally{
+          setBusy(false); setDragging(false);
+          if(inputRef.current) inputRef.current.value='';
+        }
+      }
+      const wrapperProps={
+        className:cls('cms-image-editor',className,api.admin&&'is-admin',!value&&'is-empty',dragging&&'is-dragging',busy&&'is-busy'),
+        title:status||undefined,
+      };
+      if(api.admin){
+        wrapperProps.onDragEnter=e=>{e.preventDefault();setDragging(true)};
+        wrapperProps.onDragOver=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)};
+        wrapperProps.onDragLeave=e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)};
+        wrapperProps.onDrop=e=>{e.preventDefault();setDragging(false);accept(e.dataTransfer.files?.[0])};
+      }else if(onView && value){
+        wrapperProps.onClick=onView;
+        wrapperProps.role='button';
+        wrapperProps.tabIndex=0;
+        wrapperProps.onKeyDown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onView(e)}};
+      }
+      return h('div',wrapperProps,
+        value?h('img',{src:value,alt,loading:eager?'eager':'lazy'}):h('div',{className:'cms-image-fallback'},fallback||icon('bi bi-image')),
+        api.admin&&h(React.Fragment,null,
+          h('input',{ref:inputRef,type:'file',accept:'image/*,.avif,.heic,.heif',hidden:true,onChange:e=>accept(e.target.files?.[0])}),
+          h('button',{type:'button',className:'cms-image-overlay',disabled:busy,onClick:e=>{e.preventDefault();e.stopPropagation();inputRef.current?.click()}},
+            icon(busy?'bi bi-arrow-repeat':'bi bi-cloud-arrow-up'),
+            h('span',null,busy?'Converting...':dragging?'Drop image here':status||'Click or drop image')
+          ),
+          stored&&h('button',{type:'button',className:'cms-image-remove','aria-label':'Remove image',title:'Remove image',onClick:e=>{e.preventDefault();e.stopPropagation();api.update(path,'');setStatus('Image removed')}},icon('bi bi-trash'))
+        )
+      );
+    }
+
     function App(){
       const [boot,setBoot] = useState(initialBoot);
       const [data,setData] = useState(seed);
@@ -1058,6 +2037,7 @@ $libs = $data['settings']['libraries'] ?? [];
       const admin = boot.admin;
       const csrf = boot.csrf;
       const theme = data.settings.theme || {};
+      window.__LPCMS_MEDIA_SETTINGS = data.settings.media || {};
 
       useEffect(()=>{ fetch('?api=site').then(r=>r.json()).then(j=>{ if(j.ok){ setBoot(j); setData(j.data); } }); }, []);
       useEffect(()=>{ document.documentElement.style.setProperty('--cms-brand', theme.brand || '#0d6efd'); document.documentElement.style.setProperty('--cms-brand2', theme.brand2 || '#6610f2'); document.documentElement.style.setProperty('--cms-accent', theme.accent || '#20c997'); document.documentElement.style.setProperty('--cms-text', theme.text || '#1f2937'); document.documentElement.style.setProperty('--cms-muted', theme.muted || '#6b7280'); document.documentElement.style.setProperty('--cms-bg', theme.bg || '#fff'); document.documentElement.style.setProperty('--cms-soft', theme.softBg || '#f6f8fb'); document.documentElement.style.setProperty('--cms-radius', theme.radius || '22px'); }, [theme]);
@@ -1065,6 +2045,7 @@ $libs = $data['settings']['libraries'] ?? [];
       useEffect(()=>{ const styleId='cms-custom-live'; let st=document.getElementById(styleId); if(!st){ st=document.createElement('style'); st.id=styleId; document.head.appendChild(st);} st.textContent=data.settings.theme.customCss||''; }, [data.settings.theme.customCss]);
       useEffect(()=>{ maybeLoadGA(data); }, [data.settings.analytics, data.settings.cookies]);
       useEffect(()=>{ localStorage.setItem('cms_quote_items', JSON.stringify(quoteItems)); }, [quoteItems]);
+      useEffect(()=>{ if(data.settings?.app?.enabled && 'serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }, [data.settings?.app?.enabled]);
 
       function productPriceValue(item){ if(typeof item.price==='number') return item.price; const m=String(item.price||'').replace(',','.').match(/[0-9]+(?:\.[0-9]+)?/); return m ? Number(m[0]) : 0; }
       function formatProductPrice(item){ const currency=item.currency || data.products?.currency || 'EUR'; const price=productPriceValue(item); return price>0 ? new Intl.NumberFormat(undefined,{style:'currency',currency}).format(price) : 'Price on request'; }
@@ -1080,7 +2061,7 @@ $libs = $data['settings']['libraries'] ?? [];
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
       function Editable({path,tag='span',className='',html=false,placeholder=''}){ const Tag=tag; const val=get(data,path) ?? ''; const props={className:cls('cms-editable',admin&&'admin',className), suppressContentEditableWarning:true}; if(admin){ props.contentEditable=true; props.onBlur=e=>update(path, html?e.currentTarget.innerHTML:e.currentTarget.textContent); props.title='Click to edit'; }
         if(html) return h(Tag,{...props,dangerouslySetInnerHTML:{__html: val || placeholder}}); return h(Tag,props,val || placeholder); }
-      const api = {data,setData,update,replace,Editable,admin,email:boot.email,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,csrf,boot,setBoot,quoteItems,addToQuote,removeQuote,clearQuote,quoteMessage,formatProductPrice,productPriceValue};
+      const api = {data,setData,update,replace,Editable,admin,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,csrf,boot,setBoot,quoteItems,addToQuote,removeQuote,clearQuote,quoteMessage,formatProductPrice,productPriceValue};
       return h(React.Fragment,null,
         h(Header,{api}),
         boot.route?.item && h(RoutePage,{api,route:boot.route}),
@@ -1101,6 +2082,7 @@ $libs = $data['settings']['libraries'] ?? [];
         h(Footer,{api}),
         h('button',{className:'btn-cms scroll-up',onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
         admin && h('button',{className:'btn-cms admin-login',onClick:()=>setAdminOpen(true)}, icon('bi bi-sliders'), ' Admin'),
+        data.settings?.app?.enabled && !admin && h('button',{className:'btn-cms install-app-btn',onClick:()=>setModal({type:'install'})}, icon('bi bi-phone'), ' Install'),
         !admin && h(LoginButton),
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),
         h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
@@ -1120,7 +2102,7 @@ $libs = $data['settings']['libraries'] ?? [];
     }
 
     function translate(api,obj,key){ return obj?.i18n?.[api.lang]?.[key] || obj?.[key] || ''; }
-    function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const showBuy=isProduct && api.data.products?.showBuyButton && item.buyButton!==false && price>0; const showQuote=isProduct && api.data.products?.showQuoteButton && item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), item.image&&h('img',{src:item.image,alt:item.title,className:'img-fluid rounded-4 mb-4'}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&h('a',{className:'btn-cms',href:item.buyUrl||'#contact'},api.data.products?.buyButtonText||'Buy'), showQuote&&h('button',{className:'btn-ghost',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
+    function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const showBuy=isProduct && api.data.products?.showBuyButton && item.buyButton!==false && price>0; const showQuote=isProduct && api.data.products?.showQuoteButton && item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), h(EditableImage,{api,path:path+'.image',alt:item.title||'',className:'admin-image-field mb-4',hideWhenEmpty:true,eager:true}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&h('a',{className:'btn-cms',href:item.buyUrl||'#contact'},api.data.products?.buyButtonText||'Buy'), showQuote&&h('button',{className:'btn-ghost',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
     function Container({api,children,className=''}){ const grid=api.data.settings.theme.grid || 'container'; return h('div',{className:cls(grid,className)},children); }
     function SectionTitle({api,base}){ const E=api.Editable; return h('div',{className:'section-title'}, h('div',{className:'eyebrow'}, base), h(E,{path:base+'.title',tag:'h2'}), h(E,{path:base+'.subtitle',tag:'p'})); }
 
@@ -1133,16 +2115,16 @@ $libs = $data['settings']['libraries'] ?? [];
     }
 
     function Hero({api}){ const {data,update}=api; const slides=data.hero.slides||[]; const [idx,setIdx]=useState(0); const E=api.Editable; const slide=slides[idx]||slides[0]||{}; useEffect(()=>{ if(slides.length<2) return; const id=setInterval(()=>setIdx(i=>(i+1)%slides.length),5500); return()=>clearInterval(id); }, [slides.length]); const TitleTag=idx===0?'h1':'div'; const bg=slide.bg ? {backgroundImage:`linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.62)),url(${slide.bg})`} : {};
-      return h('section',{id:'home',className:'hero section',style:bg}, h(Container,{api}, h('div',{className:'row align-items-center g-4'}, h('div',{className:'col-lg-7'}, h('div',{className:'p-3 p-lg-5'}, h('div',{className:'eyebrow text-primary fw-bold mb-3'}, h(E,{path:`hero.slides.${idx}.eyebrow`})), h(E,{path:`hero.slides.${idx}.title`,tag:TitleTag,className:idx===0?'':'h1'}), h(E,{path:`hero.slides.${idx}.text`,tag:'p',className:'my-4'}), h('a',{className:'btn-cms',href:slide.buttonHref||'#about'}, h(E,{path:`hero.slides.${idx}.buttonText`})), slides.length>1 && h('div',{className:'hero-dots'}, slides.map((_,i)=>h('button',{key:i,className:i===idx?'active':'',onClick:()=>setIdx(i), 'aria-label':'Slide '+(i+1)}))))), h('div',{className:'col-lg-5'}, h('div',{className:'hero-card p-2'}, h('div',{className:'hero-img',style:{backgroundImage: slide.image?`url(${slide.image})`:'linear-gradient(135deg,var(--cms-brand),var(--cms-brand2))'}}))))));
+      return h('section',{id:'home',className:'hero section',style:bg}, h(Container,{api}, h('div',{className:'row align-items-center g-4'}, h('div',{className:'col-lg-7'}, h('div',{className:'p-3 p-lg-5'}, h('div',{className:'eyebrow text-primary fw-bold mb-3'}, h(E,{path:`hero.slides.${idx}.eyebrow`})), h(E,{path:`hero.slides.${idx}.title`,tag:TitleTag,className:idx===0?'':'h1'}), h(E,{path:`hero.slides.${idx}.text`,tag:'p',className:'my-4'}), h('a',{className:'btn-cms',href:slide.buttonHref||'#about'}, h(E,{path:`hero.slides.${idx}.buttonText`})), slides.length>1 && h('div',{className:'hero-dots'}, slides.map((_,i)=>h('button',{key:i,className:i===idx?'active':'',onClick:()=>setIdx(i), 'aria-label':'Slide '+(i+1)}))))), h('div',{className:'col-lg-5'}, h('div',{className:'hero-card p-2'}, h(EditableImage,{api,path:`hero.slides.${idx}.image`,alt:slide.title||'',className:'hero-img',eager:true}))))));
     }
 
-    function About({api}){ const d=api.data.about, E=api.Editable; return h('section',{id:'about',className:'section'}, h(Container,{api}, h('div',{className:'row align-items-center g-5'}, h('div',{className:'col-lg-6'}, d.image?h('img',{className:'img-fluid rounded-4 shadow-sm',src:d.image,alt:d.title}):h('div',{className:'feature-panel'})), h('div',{className:'col-lg-6'}, h('div',{className:'eyebrow mb-2'},'About'), h(E,{path:'about.title',tag:'h2',className:'display-5'}), h(E,{path:'about.subtitle',tag:'p',className:'lead muted'}), h(E,{path:'about.body',tag:'div',html:true,className:'fs-5'}))))); }
+    function About({api}){ const d=api.data.about, E=api.Editable; return h('section',{id:'about',className:'section'}, h(Container,{api}, h('div',{className:'row align-items-center g-5'}, h('div',{className:'col-lg-6'}, h(EditableImage,{api,path:'about.image',alt:d.title||'',className:'feature-panel'})), h('div',{className:'col-lg-6'}, h('div',{className:'eyebrow mb-2'},'About'), h(E,{path:'about.title',tag:'h2',className:'display-5'}), h(E,{path:'about.subtitle',tag:'p',className:'lead muted'}), h(E,{path:'about.body',tag:'div',html:true,className:'fs-5'}))))); }
 
     function Stats({api}){ const E=api.Editable; const items=api.data.stats?.items||[]; return h('section',{id:'stats',className:'section pt-0'}, h(Container,{api}, h(SectionTitle,{api,base:'stats'}), h('div',{className:'row g-4'}, items.map((it,i)=>h('div',{className:'col-6 col-lg-3',key:i}, h('div',{className:'cms-card stat-card'}, h(E,{path:`stats.items.${i}.number`,tag:'div',className:'stat-number'}), h(E,{path:`stats.items.${i}.label`,tag:'p',className:'muted mb-0'}))))))); }
 
-    function FeatureBlocks({api}){ const E=api.Editable; const d=api.data.features||{}; return h('section',{id:'features',className:'section cms-soft'}, h(Container,{api}, h('div',{className:'row g-5 align-items-center'}, h('div',{className:'col-lg-5'}, h('div',{className:'eyebrow mb-2'},'Features'), h(E,{path:'features.title',tag:'h2',className:'display-5'}), h(E,{path:'features.subtitle',tag:'p',className:'lead muted mb-4'}), h('div',{className:'row g-3'}, (d.items||[]).map((it,i)=>h('div',{className:'col-12',key:i}, h('article',{className:'cms-card d-flex gap-3'}, h('div',{className:'cms-icon flex-shrink-0'},icon(it.icon,'bi bi-check2-circle')), h('div',null, h(E,{path:`features.items.${i}.title`,tag:'h3',className:'h5'}), h(E,{path:`features.items.${i}.text`,tag:'p',className:'muted mb-0'}))))))), h('div',{className:'col-lg-7'}, d.image?h('img',{src:d.image,alt:d.title,className:'img-fluid rounded-4 shadow-sm'}):h('div',{className:'feature-panel'}))))); }
+    function FeatureBlocks({api}){ const E=api.Editable; const d=api.data.features||{}; return h('section',{id:'features',className:'section cms-soft'}, h(Container,{api}, h('div',{className:'row g-5 align-items-center'}, h('div',{className:'col-lg-5'}, h('div',{className:'eyebrow mb-2'},'Features'), h(E,{path:'features.title',tag:'h2',className:'display-5'}), h(E,{path:'features.subtitle',tag:'p',className:'lead muted mb-4'}), h('div',{className:'row g-3'}, (d.items||[]).map((it,i)=>h('div',{className:'col-12',key:i}, h('article',{className:'cms-card d-flex gap-3'}, h(EditableImage,{api,path:`features.items.${i}.image`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check2-circle')}), h('div',null, h(E,{path:`features.items.${i}.title`,tag:'h3',className:'h5'}), h(E,{path:`features.items.${i}.text`,tag:'p',className:'muted mb-0'}))))))), h('div',{className:'col-lg-7'}, h(EditableImage,{api,path:'features.image',alt:d.title||'',className:'feature-panel'}))))); }
 
-    function Process({api}){ const E=api.Editable; return h('section',{id:'process',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'process'}), h('div',{className:'row justify-content-center'}, h('div',{className:'col-lg-8'}, (api.data.process?.items||[]).map((it,i)=>h('article',{className:'timeline-step d-flex gap-3 mb-4',key:i}, h('div',{className:'cms-icon flex-shrink-0'},icon(it.icon,'bi bi-check')), h('div',{className:'cms-card flex-fill'}, h('div',{className:'small muted mb-1'},'0'+(i+1)), h(E,{path:`process.items.${i}.title`,tag:'h3',className:'h4'}), h(E,{path:`process.items.${i}.text`,tag:'p',className:'muted mb-0'})))))))); }
+    function Process({api}){ const E=api.Editable; return h('section',{id:'process',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'process'}), h('div',{className:'row justify-content-center'}, h('div',{className:'col-lg-8'}, (api.data.process?.items||[]).map((it,i)=>h('article',{className:'timeline-step d-flex gap-3 mb-4',key:i}, h(EditableImage,{api,path:`process.items.${i}.image`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check')}), h('div',{className:'cms-card flex-fill'}, h('div',{className:'small muted mb-1'},'0'+(i+1)), h(E,{path:`process.items.${i}.title`,tag:'h3',className:'h4'}), h(E,{path:`process.items.${i}.text`,tag:'p',className:'muted mb-0'})))))))); }
 
     function Pricing({api}){ const E=api.Editable; return h('section',{id:'pricing',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'pricing'}), h('div',{className:'row g-4'}, (api.data.pricing?.items||[]).map((it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:cls('cms-card pricing-card',i===1&&'featured')}, h(E,{path:`pricing.items.${i}.title`,tag:'h3',className:'h4'}), h('div',{className:'d-flex align-items-end gap-2 my-3'}, h(E,{path:`pricing.items.${i}.price`,tag:'div',className:'pricing-price'}), h(E,{path:`pricing.items.${i}.period`,tag:'div',className:'muted mb-2'})), h(E,{path:`pricing.items.${i}.text`,tag:'p',className:'muted'}), Array.isArray(it.features)&&h('ul',{className:'list-unstyled'},it.features.map((f,j)=>h('li',{key:j,className:'mb-2'},icon('bi bi-check2 text-primary me-2'),h(E,{path:`pricing.items.${i}.features.${j}`})))), h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`pricing.items.${i}.buttonText`})))))))); }
 
@@ -1150,18 +2132,18 @@ $libs = $data['settings']['libraries'] ?? [];
 
     function LoadMoreGrid({api,base,render,columns}){ const section=api.data[base]||{}; const startCount=section.homeLimit||section.batch||3; const addCount=section.batch||startCount; const items=section.items||[]; useEffect(()=>{},[base]); const [count,setCount]=useState(startCount); useEffect(()=>setCount(startCount),[base,startCount]); return h(React.Fragment,null, h('div',{className:'row g-4'}, items.slice(0,count).map((item,i)=>render(item,i,columns))), section.showButton && count<items.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>c+addCount)}, section.buttonText||'Load more'))); }
 
-    function Services({api}){ const E=api.Editable; return h('section',{id:'services',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'services'}), h(LoadMoreGrid,{api,base:'services',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i,'data-aos':'fade-up'}, h('article',{className:'cms-card'}, h('div',{className:'cms-icon'}, icon(it.icon,'bi bi-stars')), h(E,{path:`services.items.${i}.title`,tag:'h3',className:'h4 fw-bold'}), h(E,{path:`services.items.${i}.text`,tag:'p',className:'muted'}), it.buttonText && h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`services.items.${i}.buttonText`})) ))}))); }
+    function Services({api}){ const E=api.Editable; return h('section',{id:'services',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'services'}), h(LoadMoreGrid,{api,base:'services',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i,'data-aos':'fade-up'}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`services.items.${i}.image`,alt:it.title||'',className:'cms-icon cms-image-icon',fallback:icon(it.icon,'bi bi-stars')}), h(E,{path:`services.items.${i}.title`,tag:'h3',className:'h4 fw-bold'}), h(E,{path:`services.items.${i}.text`,tag:'p',className:'muted'}), it.buttonText && h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`services.items.${i}.buttonText`})) ))}))); }
 
-    function Gallery({api}){ const [light,setLight]=useState(null); const E=api.Editable; return h('section',{id:'gallery',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'gallery'}), h(LoadMoreGrid,{api,base:'gallery',render:(it,i)=>h('div',{className:'col-sm-6 col-lg-4',key:i}, h('img',{className:'gallery-img',src:it.src,alt:it.alt||'',onClick:()=>setLight(it)}), api.admin&&h(E,{path:`gallery.items.${i}.alt`,tag:'small',className:'d-block mt-2 muted'}))})), light&&h('div',{className:'cms-modal-backdrop',onClick:()=>setLight(null)}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:()=>setLight(null)},icon('bi bi-x-lg')), h('img',{src:light.src,alt:light.alt||'',className:'img-fluid rounded-4'}), h('p',{className:'mt-2 muted'},light.alt||'')))); }
+    function Gallery({api}){ const [light,setLight]=useState(null); const E=api.Editable; return h('section',{id:'gallery',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'gallery'}), h(LoadMoreGrid,{api,base:'gallery',render:(it,i)=>h('div',{className:'col-sm-6 col-lg-4',key:i}, h(EditableImage,{api,path:`gallery.items.${i}.src`,alt:it.alt||'',className:'gallery-img',target:'gallery',onView:()=>setLight({...it,src:get(api.data,`gallery.items.${i}.src`)||it.src})}), api.admin&&h(E,{path:`gallery.items.${i}.alt`,tag:'small',className:'d-block mt-2 muted'}))})), light&&h('div',{className:'cms-modal-backdrop',onClick:()=>setLight(null)}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:()=>setLight(null)},icon('bi bi-x-lg')), h('img',{src:light.src,alt:light.alt||'',className:'img-fluid rounded-4'}), h('p',{className:'mt-2 muted'},light.alt||'')))); }
 
-    function Testimonials({api}){ const E=api.Editable; return h('section',{id:'testimonials',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'testimonials'}), h(LoadMoreGrid,{api,base:'testimonials',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h('div',{className:'d-flex align-items-center gap-3 mb-3'}, it.photo?h('img',{src:it.photo,alt:it.name,className:'avatar'}):h('div',{className:'avatar'}), h('div',null,h(E,{path:`testimonials.items.${i}.name`,tag:'strong'}), h(E,{path:`testimonials.items.${i}.role`,tag:'div',className:'small muted'}))), h(E,{path:`testimonials.items.${i}.text`,tag:'p',className:'mb-0'}))) }))); }
+    function Testimonials({api}){ const E=api.Editable; return h('section',{id:'testimonials',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'testimonials'}), h(LoadMoreGrid,{api,base:'testimonials',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h('div',{className:'d-flex align-items-center gap-3 mb-3'}, h(EditableImage,{api,path:`testimonials.items.${i}.photo`,alt:it.name||'',className:'avatar cms-image-avatar',fallback:icon('bi bi-person')}), h('div',null,h(E,{path:`testimonials.items.${i}.name`,tag:'strong'}), h(E,{path:`testimonials.items.${i}.role`,tag:'div',className:'small muted'}))), h(E,{path:`testimonials.items.${i}.text`,tag:'p',className:'mb-0'}))) }))); }
 
     function ProductPrice({api,item,path}){ const price=api.productPriceValue(item); return h('div',{className:'d-flex align-items-center gap-2 flex-wrap mb-3'}, h('span',{className:'product-price'}, price>0 ? api.formatProductPrice(item) : 'Price on request'), Number(item.oldPrice||0)>price&&price>0&&h('span',{className:'old-price'}, new Intl.NumberFormat(undefined,{style:'currency',currency:item.currency||api.data.products?.currency||'EUR'}).format(Number(item.oldPrice))), item.discountLabel&&h('span',{className:'discount-badge'},item.discountLabel)); }
     function ProductButtons({api,item}){ const price=api.productPriceValue(item); const cfg=api.data.products||{}; const showBuy=cfg.showBuyButton && item.buyButton!==false && price>0; const showQuote=cfg.showQuoteButton && item.quoteButton!==false; return h('div',{className:'product-actions'}, showBuy&&h('a',{className:'btn-cms',href:item.buyUrl||'#contact'},cfg.buyButtonText||'Buy'), showQuote&&h('button',{className:showBuy?'btn-ghost':'btn-cms',onClick:()=>api.addToQuote(item)},cfg.quoteButtonText||'Add to quote')); }
-    function ProductCard({api,it,i}){ const E=api.Editable; const img=it.image||it.gallery?.[0]||''; return h('div',{className:'col-sm-6 col-lg-3',key:i}, h('article',{className:'cms-card'}, img?h('img',{src:img,alt:it.title,className:'product-card-img mb-3'}):h('div',{className:'product-card-img mb-3'}), it.discountLabel&&h('span',{className:'discount-badge mb-2'},it.discountLabel), h(E,{path:`products.items.${i}.title`,tag:'h3',className:'h5 fw-bold'}), h(ProductPrice,{api,item:it,path:`products.items.${i}`}), h(E,{path:`products.items.${i}.text`,tag:'p',className:'muted'}), h('div',{className:'product-actions'}, h('a',{className:'btn-ghost',href:pretty('products',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'products',index:i}); }}},'Details')), h(ProductButtons,{api,item:it}))); }
+    function ProductCard({api,it,i}){ const E=api.Editable; const img=it.image||it.gallery?.[0]||''; return h('div',{className:'col-sm-6 col-lg-3',key:i}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`products.items.${i}.image`,fallbackSrc:it.gallery?.[0]||'',alt:it.title||'',className:'product-card-img mb-3'}), it.discountLabel&&h('span',{className:'discount-badge mb-2'},it.discountLabel), h(E,{path:`products.items.${i}.title`,tag:'h3',className:'h5 fw-bold'}), h(ProductPrice,{api,item:it,path:`products.items.${i}`}), h(E,{path:`products.items.${i}.text`,tag:'p',className:'muted'}), h('div',{className:'product-actions'}, h('a',{className:'btn-ghost',href:pretty('products',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'products',index:i}); }}},'Details')), h(ProductButtons,{api,item:it}))); }
     function Products({api}){ return h('section',{id:'products',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'products'}), h(LoadMoreGrid,{api,base:'products',render:(it,i)=>h(ProductCard,{api,it,i})}))); }
 
-    function Blog({api}){ const E=api.Editable; return h('section',{id:'blog',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'blog'}), h(LoadMoreGrid,{api,base:'blog',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, it.image?h('img',{src:it.image,alt:it.title,className:'img-fluid rounded-4 mb-3'}):null, h('small',{className:'muted'},it.date), h(E,{path:`blog.items.${i}.title`,tag:'h3',className:'h4 fw-bold mt-2'}), h(E,{path:`blog.items.${i}.excerpt`,tag:'p',className:'muted'}), h('a',{className:'btn-ghost',href:pretty('blog',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'blog',index:i}); }}},'Read post')))}))); }
+    function Blog({api}){ const E=api.Editable; return h('section',{id:'blog',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'blog'}), h(LoadMoreGrid,{api,base:'blog',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'product-card-img mb-3',hideWhenEmpty:true}), h('small',{className:'muted'},it.date), h(E,{path:`blog.items.${i}.title`,tag:'h3',className:'h4 fw-bold mt-2'}), h(E,{path:`blog.items.${i}.excerpt`,tag:'p',className:'muted'}), h('a',{className:'btn-ghost',href:pretty('blog',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'blog',index:i}); }}},'Read post')))}))); }
 
     function Contact({api}){ const d=api.data.contact, E=api.Editable; return h('section',{id:'contact',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'contact'}), h('div',{className:'row g-4'}, h('div',{className:'col-lg-7'}, h('iframe',{className:'map-frame',loading:'lazy',src:d.mapEmbed||''})), h('div',{className:'col-lg-5'}, h('div',{className:'contact-box'}, ['address','phone','email','hours'].map(k=>h('p',{key:k,className:'mb-2'}, h('strong',null,k.charAt(0).toUpperCase()+k.slice(1)+': '), h(E,{path:`contact.details.${k}`}))), h('button',{className:'btn-cms mt-3',onClick:()=>api.setModal({type:'form'})}, d.formButtonText||'Send request'), h('div',{className:'share-row'}, shareLinks(location.href, api.data.settings.siteName).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))))); }
 
@@ -1172,7 +2154,7 @@ $libs = $data['settings']['libraries'] ?? [];
     function LoginButton(){ const [open,setOpen]=useState(false); const [email,setEmail]=useState(''); const [msg,setMsg]=useState(''); async function submit(e){ e.preventDefault(); setMsg('Sending...'); const r=await fetch('?api=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})}); const j=await r.json(); setMsg(j.error||j.message||'Check your email.'); }
       return h(React.Fragment,null, h('button',{className:'btn-cms admin-login',onClick:()=>setOpen(true),'aria-label':'Admin login'}, icon('bi bi-person-lock')), open&&h('div',{className:'cms-modal-backdrop',onClick:()=>setOpen(false)}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Admin login'), h('button',{type:'button',className:'icon-btn',onClick:()=>setOpen(false)},icon('bi bi-x-lg'))), h('p',{className:'muted'},'Enter an administrator email. A secure login URL will be sent to that address.'), h('input',{className:'form-control mb-3',type:'email',value:email,onChange:e=>setEmail(e.target.value),placeholder:'admin@example.com',required:true}), h('button',{className:'btn-cms w-100'},'Send login link'), msg&&h('p',{className:'mt-3 mb-0'},msg)))); }
 
-    function Modal({modal,setModal,api}){ if(modal.type==='search') return h(SearchModal,{api,onClose:()=>setModal(null)}); if(modal.type==='form') return h(FormModal,{api,modal,onClose:()=>setModal(null)}); if(modal.type==='basket') return h(BasketModal,{api,onClose:()=>setModal(null)}); if(modal.type==='item') return h(ItemModal,{api,modal,onClose:()=>setModal(null)}); return null; }
+    function Modal({modal,setModal,api}){ if(modal.type==='search') return h(SearchModal,{api,onClose:()=>setModal(null)}); if(modal.type==='form') return h(FormModal,{api,modal,onClose:()=>setModal(null)}); if(modal.type==='basket') return h(BasketModal,{api,onClose:()=>setModal(null)}); if(modal.type==='install') return h(InstallModal,{api,onClose:()=>setModal(null)}); if(modal.type==='item') return h(ItemModal,{api,modal,onClose:()=>setModal(null)}); return null; }
     function SearchModal({api,onClose}){ const [q,setQ]=useState(''); const results=useMemo(()=>{ if(!q.trim()) return []; const low=q.toLowerCase(); const out=[]; ['services','features','process','pricing','faq','products','blog','gallery','pages'].forEach(group=>(api.data[group]?.items||[]).forEach((it,i)=>{ if(JSON.stringify(it).toLowerCase().includes(low)) out.push({group,i,title:it.title||it.alt||group,text:it.excerpt||it.text||it.alt||'',href:['blog','products','pages'].includes(group)?pretty(group,it):'#'+group}); })); return out.slice(0,20); },[q,api.data]); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Ajax search'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('input',{autoFocus:true,className:'form-control form-control-lg',placeholder:'Search this page...',value:q,onChange:e=>setQ(e.target.value)}), h('div',{className:'mt-3'}, results.map((r,i)=>h('a',{key:i,className:'search-result',href:r.href,onClick:onClose}, h('strong',null,r.title), h('span',{className:'badge text-bg-light ms-2'},r.group), h('p',{className:'muted mb-0'},r.text)))))); }
 
     function ItemModal({api,modal,onClose}){ const item=api.data[modal.group]?.items?.[modal.index]||{}; const path=`${modal.group}.items.${modal.index}`; const E=api.Editable; const url=absolute(pretty(modal.group,item)); const isProduct=modal.group==='products'; const imgs=[item.image,...(item.gallery||[])].filter(Boolean); const [active,setActive]=useState(imgs[0]||''); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('article',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:onClose},icon('bi bi-x-lg')), active&&h('img',{src:active,alt:item.title,className:'img-fluid rounded-4 mb-3'}), isProduct&&imgs.length>1&&h('div',{className:'product-gallery'},imgs.map((src,i)=>h('img',{key:i,src,alt:item.title,onClick:()=>setActive(src)}))), h(E,{path:path+'.title',tag:'h2',className:'fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct?h(ProductPrice,{api,item,path}):(item.price&&h(E,{path:path+'.price',tag:'strong',className:'text-primary d-block mb-3'})), item.sku&&h('p',{className:'small muted mb-2'},'SKU: ',item.sku), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h(ProductButtons,{api,item}), h('div',{className:'share-row'}, shareLinks(url,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label))))); }
@@ -1184,29 +2166,37 @@ $libs = $data['settings']['libraries'] ?? [];
     function FormModal({api,modal,onClose}){ const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():''); const [form,setForm]=useState({name:'',email:'',phone:'',message:initialMessage}); const [msg,setMsg]=useState(''); const hc=api.data.settings.hcaptcha||{}; async function submit(e){ e.preventDefault(); setMsg('Sending...'); const token=document.querySelector('[name="h-captcha-response"]')?.value||''; const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:token,type:modal?.formType||'contact'})}); const j=await r.json(); setMsg(j.error||j.message||'Sent'); if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); if(modal?.formType==='quote') api.clearQuote(); } }
       return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,modal?.formType==='quote'?'Send quote request':'Send request'), h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})), h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}), api.data.settings.libraries.hcaptcha && hc.siteKey && h('div',{className:'h-captcha mb-3','data-sitekey':hc.siteKey}), h('button',{className:'btn-cms w-100'},modal?.formType==='quote'?'Send quote request':'Send'), msg&&h('p',{className:'mt-3 mb-0'},msg)) ); }
 
+    function InstallModal({api,onClose}){ const app=api.data.settings.app||{}; const [promptEvent,setPromptEvent]=useState(window.__lpcmsInstallPrompt||null); useEffect(()=>{ const fn=e=>{e.preventDefault();window.__lpcmsInstallPrompt=e;setPromptEvent(e)}; window.addEventListener('beforeinstallprompt',fn); return()=>window.removeEventListener('beforeinstallprompt',fn); },[]); async function install(){ if(promptEvent){ promptEvent.prompt(); await promptEvent.userChoice; window.__lpcmsInstallPrompt=null; setPromptEvent(null); } else { location.href='?install='+(/iphone|ipad|ipod/i.test(navigator.userAgent)?'apple':'android'); } } return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Install mobile app'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('p',{className:'muted'},app.description||'Install this website as a mobile app.'), h('div',{className:'d-grid gap-2'}, h('button',{className:'btn-cms',onClick:install}, icon('bi bi-download'), promptEvent?'Install now':'Open install guide'), h('a',{className:'btn-ghost text-center',href:app.androidInstallUrl||'?install=android'},'Android guide'), h('a',{className:'btn-ghost text-center',href:app.appleInstallUrl||'?install=apple'},'Apple guide')))); }
+
     function CookieBanner({data}){ const cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},cfg.acceptText||'Accept')))); }
 
-    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); if(!api.admin) return null; const tabs=[['site','bi bi-house','Site'],['theme','bi bi-palette','Theme'],['menu','bi bi-list-ul','Menu'],['content','bi bi-layout-text-window','Content'],['products','bi bi-bag','Products'],['blog','bi bi-journal-text','Blog'],['media','bi bi-images','Media'],['seo','bi bi-search','SEO'],['forms','bi bi-envelope','Forms'],['libraries','bi bi-plugin','Libraries'],['redirects','bi bi-signpost','Redirects'],['server','bi bi-hdd-network','Server'],['json','bi bi-braces','JSON']]; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin'), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
+    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Theme','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['seo','bi bi-search','SEO','all'],['forms','bi bi-envelope','Forms','all'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
 
     function Field({label,children}){ return h('label',{className:'form-label w-100 mb-3'}, h('span',{className:'small fw-bold d-block mb-1'},label), children); }
     function Txt({api,path,label,type='text'}){ return h(Field,{label}, h('input',{className:'form-control',type,value:get(api.data,path)||'',onChange:e=>api.update(path,e.target.value)})); }
     function Bool({api,path,label}){ return h('div',{className:'form-check form-switch mb-2'}, h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,path),onChange:e=>api.update(path,e.target.checked),id:path}), h('label',{className:'form-check-label',htmlFor:path},label)); }
     function RichText({api,path,label}){ const start=get(api.data,path)||''; const [html,setHtml]=useState(start); const ref=useRef(null); useEffect(()=>{ const v=get(api.data,path)||''; setHtml(v); if(ref.current && ref.current.innerHTML!==v) ref.current.innerHTML=v; },[path,get(api.data,path)]); function save(){ if(ref.current) api.update(path,ref.current.innerHTML); } function cmd(name,arg){ if(ref.current) ref.current.focus(); document.execCommand(name,false,arg||null); save(); } function link(){ const url=prompt('Link URL','https://'); if(url) cmd('createLink',url); } const buttons=[['bold','B'],['italic','I'],['underline','U'],['insertUnorderedList','• List'],['insertOrderedList','1. List']]; return h(Field,{label}, h('div',{className:'editor-card'}, h('div',{className:'editor-toolbar'}, buttons.map(([c,t])=>h('button',{type:'button',key:c,onClick:()=>cmd(c)},t)), h('button',{type:'button',onClick:()=>cmd('formatBlock','<h2>')},'H2'), h('button',{type:'button',onClick:()=>cmd('formatBlock','<h3>')},'H3'), h('button',{type:'button',onClick:link},'Link'), h('button',{type:'button',onClick:()=>cmd('removeFormat')},'Clear')), h('div',{ref,className:'rich-editor',contentEditable:true,suppressContentEditableWarning:true,onBlur:save,dangerouslySetInnerHTML:{__html:html}}), h('textarea',{className:'form-control html-editor',rows:4,value:html,onChange:e=>{setHtml(e.target.value);api.update(path,e.target.value)}},null))); }
-    function SiteTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.siteName',label:'Site name'}), h(Txt,{api,path:'settings.baseUrl',label:'Base URL'}), h(Txt,{api,path:'header.logoText',label:'Logo text'}), h(Txt,{api,path:'header.logoImage',label:'Logo image URL'}), h('p',{className:'small muted'},'Tip: upload a logo in Media, copy the URL, and paste it here.')) }
+    function SiteTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.siteName',label:'Site name'}), h(Txt,{api,path:'settings.baseUrl',label:'Base URL'}), h(Txt,{api,path:'header.logoText',label:'Logo text'}), h('div',{className:'small fw-bold mb-1'},'Logo image'), h(EditableImage,{api,path:'header.logoImage',alt:api.data.settings.siteName||'',className:'admin-image-field'}), h(Txt,{api,path:'header.logoImage',label:'Logo image URL (optional)'}), h('p',{className:'small muted'},'Click or drop a logo above. Uploaded images are stored as AVIF when available, otherwise as the original safe image format.')) }
     function ThemeTab({api}){ const colors=['brand','brand2','accent','text','muted','bg','softBg']; return h(React.Fragment,null, colors.map(k=>h(Field,{key:k,label:k}, h('input',{className:'form-control form-control-color',type:'color',value:get(api.data,'settings.theme.'+k)||'#000000',onChange:e=>api.update('settings.theme.'+k,e.target.value)}))), h(Txt,{api,path:'settings.theme.radius',label:'Radius'}), h(Txt,{api,path:'settings.theme.grid',label:'Bootstrap grid class: container / container-fluid'}), h(Field,{label:'Custom CSS'}, h('textarea',{className:'form-control',rows:6,value:get(api.data,'settings.theme.customCss')||'',onChange:e=>api.update('settings.theme.customCss',e.target.value)})), h(Field,{label:'Custom SCSS source (stored only unless Sass library is enabled)'}, h('textarea',{className:'form-control',rows:6,value:get(api.data,'settings.theme.customScss')||'',onChange:e=>api.update('settings.theme.customScss',e.target.value)})), h('button',{className:'btn-ghost',onClick:()=>compileScss(api)},'Compile SCSS to CSS')) }
     function compileScss(api){ if(!window.Sass){ api.setNotice('Enable Sass Builder in Libraries, save, and reload.'); return; } Sass.compile(api.data.settings.theme.customScss||'', res=>{ if(res.status===0) api.update('settings.theme.customCss',res.text); else api.setNotice(res.formatted||'SCSS error'); }); }
     function MenuTab({api}){ const menu=api.data.header.menu||[]; function upd(i,k,v){ const next=[...menu]; next[i]={...next[i],[k]:v}; api.update('header.menu',next); } function add(){ api.update('header.menu',[...menu,{label:'New item',href:'#section',children:[]}]); } function remove(i){ api.update('header.menu',menu.filter((_,x)=>x!==i)); } return h(React.Fragment,null, menu.map((m,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h('input',{className:'form-control mb-2',value:m.label||'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Label'}), h('input',{className:'form-control mb-2',value:m.href||'',onChange:e=>upd(i,'href',e.target.value),placeholder:'#section or URL'}), h(Field,{label:'Submenu JSON'}, h('textarea',{className:'form-control',rows:3,value:JSON.stringify(m.children||[],null,2),onChange:e=>{try{upd(i,'children',JSON.parse(e.target.value))}catch(err){}}})), h('button',{className:'btn-ghost',onClick:()=>remove(i)},'Remove'))), h('button',{className:'btn-cms',onClick:add},'Add menu item')); }
-    function ContentTab({api}){ const secs=['hero','about','stats','features','services','process','gallery','testimonials','products','pricing','blog','faq','contact','cta']; return h(React.Fragment,null, h('div',{className:'admin-card'}, h('h5',null,'Section visibility'), secs.map(s=>h(Bool,{key:s,api,path:s+'.enabled',label:'Show '+s}))), h('div',{className:'admin-card'}, h('h5',null,'Visual text editor'), h(RichText,{api,path:'about.body',label:'About body'}), h(RichText,{api,path:'cta.text',label:'CTA text / HTML'}), h('p',{className:'small muted mb-0'},'Headings and card text are still editable directly on the public page. Rich text fields support bold, italic, lists, headings, links, and HTML editing.'))); }
+    function ContentTab({api}){ const secs=['hero','about','stats','features','services','process','gallery','testimonials','products','pricing','blog','faq','contact','cta']; const slides=api.data.hero?.slides||[]; return h(React.Fragment,null, h('div',{className:'admin-card'}, h('h5',null,'Section visibility'), secs.map(s=>h(Bool,{key:s,api,path:s+'.enabled',label:'Show '+s}))), h('div',{className:'admin-card'}, h('h5',null,'Section images'), h('p',{className:'small muted'},'Click an image area or drag a file onto it. Images are converted to compressed AVIF when available. If AVIF is unavailable on the server, JPG/PNG/WebP uploads still work and are saved as originals.'), slides.map((slide,i)=>h('div',{key:i},h('div',{className:'small fw-bold mb-1'},'Hero slide '+(i+1)),h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'}))), h('div',{className:'small fw-bold mb-1'},'About image'), h(EditableImage,{api,path:'about.image',alt:api.data.about?.title||'',className:'admin-image-field'}), h('div',{className:'small fw-bold mb-1'},'Features image'), h(EditableImage,{api,path:'features.image',alt:api.data.features?.title||'',className:'admin-image-field'})), h('div',{className:'admin-card'}, h('h5',null,'Visual text editor'), h(RichText,{api,path:'about.body',label:'About body'}), h(RichText,{api,path:'cta.text',label:'CTA text / HTML'}), h('p',{className:'small muted mb-0'},'Headings and card text are still editable directly on the public page. Rich text fields support bold, italic, lists, headings, links, and HTML editing.'))); }
 
     function ProductsTab({api}){ const arr=api.data.products?.items||[]; const cfg=api.data.products||{}; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('products.items',next); } function add(){ api.update('products.items',[...arr,{title:'New product',slug:'new-product',sku:'',price:0,oldPrice:0,discountLabel:'',currency:cfg.currency||'EUR',image:'',gallery:[],text:'Short product text.',body:'<p>Product description.</p>',features:[],buyUrl:'',buyButton:false,quoteButton:true,seo:{title:'New product',description:'',image:''}}]); }
-      return h(React.Fragment,null, h('div',{className:'alert alert-info'},'Products can run like blog posts with SEO URLs, modal windows, gallery, prices, discounts, buy buttons, and quote basket.'), h(Bool,{api,path:'products.enabled',label:'Enable products section'}), h(Txt,{api,path:'products.homeLimit',label:'Homepage initial products',type:'number'}), h(Txt,{api,path:'products.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'products.showButton',label:'Show load more button'}), h(Bool,{api,path:'products.showBuyButton',label:'Enable Buy buttons'}), h(Bool,{api,path:'products.showQuoteButton',label:'Enable Add to quote buttons'}), h(Bool,{api,path:'products.basketEnabled',label:'Enable quote basket'}), h(Txt,{api,path:'products.buyButtonText',label:'Buy button text'}), h(Txt,{api,path:'products.quoteButtonText',label:'Quote button text'}), h(Txt,{api,path:'products.currency',label:'Default currency'}), h('hr'), arr.map((it,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h('div',{className:'d-flex justify-content-between gap-2'}, h('strong',null,it.title||'Product'), h('button',{className:'btn-ghost',onClick:()=>api.update('products.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control my-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Product title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('div',{className:'row g-2'}, h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.price||0,onChange:e=>upd(i,'price',Number(e.target.value||0)),placeholder:'Price'})), h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.oldPrice||0,onChange:e=>upd(i,'oldPrice',Number(e.target.value||0)),placeholder:'Old price'}))), h('input',{className:'form-control mb-2',value:it.discountLabel||'',onChange:e=>upd(i,'discountLabel',e.target.value),placeholder:'Discount label, e.g. -20%'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Main image URL'}), h('input',{className:'form-control mb-2',value:it.buyUrl||'',onChange:e=>upd(i,'buyUrl',e.target.value),placeholder:'Buy URL'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.text||'',onChange:e=>upd(i,'text',e.target.value),placeholder:'Card text'}), h(RichText,{api,path:`products.items.${i}.body`,label:'Visual product description'}), h(Field,{label:'Gallery JSON array'}, h('textarea',{className:'form-control',rows:2,value:JSON.stringify(it.gallery||[],null,2),onChange:e=>{try{upd(i,'gallery',JSON.parse(e.target.value))}catch(err){}}})), h('div',{className:'row'}, h('div',{className:'col-6'},h(Bool,{api,path:`products.items.${i}.buyButton`,label:'Buy button'})), h('div',{className:'col-6'},h(Bool,{api,path:`products.items.${i}.quoteButton`,label:'Quote button'}))), h('p',{className:'small muted'},'Use price 0 to hide Buy and show quote-only flow. Edit full description/body and SEO in JSON or inline modal.'))), h('button',{className:'btn-cms',onClick:add},'Add product')); }
+      return h(React.Fragment,null, h('div',{className:'alert alert-info'},'Products can run like blog posts with SEO URLs, modal windows, gallery, prices, discounts, buy buttons, and quote basket.'), h(Bool,{api,path:'products.enabled',label:'Enable products section'}), h(Txt,{api,path:'products.homeLimit',label:'Homepage initial products',type:'number'}), h(Txt,{api,path:'products.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'products.showButton',label:'Show load more button'}), h(Bool,{api,path:'products.showBuyButton',label:'Enable Buy buttons'}), h(Bool,{api,path:'products.showQuoteButton',label:'Enable Add to quote buttons'}), h(Bool,{api,path:'products.basketEnabled',label:'Enable quote basket'}), h(Txt,{api,path:'products.buyButtonText',label:'Buy button text'}), h(Txt,{api,path:'products.quoteButtonText',label:'Quote button text'}), h(Txt,{api,path:'products.currency',label:'Default currency'}), h('hr'), arr.map((it,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h('div',{className:'d-flex justify-content-between gap-2'}, h('strong',null,it.title||'Product'), h('button',{className:'btn-ghost',onClick:()=>api.update('products.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control my-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Product title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('div',{className:'row g-2'}, h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.price||0,onChange:e=>upd(i,'price',Number(e.target.value||0)),placeholder:'Price'})), h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.oldPrice||0,onChange:e=>upd(i,'oldPrice',Number(e.target.value||0)),placeholder:'Old price'}))), h('input',{className:'form-control mb-2',value:it.discountLabel||'',onChange:e=>upd(i,'discountLabel',e.target.value),placeholder:'Discount label, e.g. -20%'}), h(EditableImage,{api,path:`products.items.${i}.image`,alt:it.title||'',className:'admin-image-field'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Main image URL (optional)'}), h('input',{className:'form-control mb-2',value:it.buyUrl||'',onChange:e=>upd(i,'buyUrl',e.target.value),placeholder:'Buy URL'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.text||'',onChange:e=>upd(i,'text',e.target.value),placeholder:'Card text'}), h(RichText,{api,path:`products.items.${i}.body`,label:'Visual product description'}), h(Field,{label:'Gallery JSON array'}, h('textarea',{className:'form-control',rows:2,value:JSON.stringify(it.gallery||[],null,2),onChange:e=>{try{upd(i,'gallery',JSON.parse(e.target.value))}catch(err){}}})), h('div',{className:'row'}, h('div',{className:'col-6'},h(Bool,{api,path:`products.items.${i}.buyButton`,label:'Buy button'})), h('div',{className:'col-6'},h(Bool,{api,path:`products.items.${i}.quoteButton`,label:'Quote button'}))), h('p',{className:'small muted'},'Use price 0 to hide Buy and show quote-only flow. Edit full description/body and SEO in JSON or inline modal.'))), h('button',{className:'btn-cms',onClick:add},'Add product')); }
 
-    function BlogTab({api}){ const arr=api.data.blog?.items||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('blog.items',next); } function add(){ api.update('blog.items',[...arr,{title:'New post',slug:'new-post',date:new Date().toISOString().slice(0,10),image:'',excerpt:'Short post excerpt.',body:'<p>Write the post content here.</p>',seo:{title:'New post',description:'',image:''}}]); } return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'blog.enabled',label:'Enable blog section'}), h(Txt,{api,path:'blog.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'blog.showButton',label:'Show load more button'})), arr.map((it,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,it.title||'Post'), h('button',{className:'btn-ghost',onClick:()=>api.update('blog.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Post title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('input',{className:'form-control mb-2',value:it.date||'',onChange:e=>upd(i,'date',e.target.value),placeholder:'YYYY-MM-DD'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Image URL'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.excerpt||'',onChange:e=>upd(i,'excerpt',e.target.value),placeholder:'Excerpt'}), h(RichText,{api,path:`blog.items.${i}.body`,label:'Visual post body'}), h('div',{className:'row g-2'}, h('div',{className:'col-12'},h('input',{className:'form-control mb-2',value:it.seo?.title||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),title:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO title'})), h('div',{className:'col-12'},h('textarea',{className:'form-control',rows:2,value:it.seo?.description||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),description:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO description'}))))), h('button',{className:'btn-cms',onClick:add},'Add blog post')); }
+    function BlogTab({api}){ const arr=api.data.blog?.items||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('blog.items',next); } function add(){ api.update('blog.items',[...arr,{title:'New post',slug:'new-post',date:new Date().toISOString().slice(0,10),image:'',excerpt:'Short post excerpt.',body:'<p>Write the post content here.</p>',seo:{title:'New post',description:'',image:''}}]); } return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'blog.enabled',label:'Enable blog section'}), h(Txt,{api,path:'blog.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'blog.showButton',label:'Show load more button'})), arr.map((it,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,it.title||'Post'), h('button',{className:'btn-ghost',onClick:()=>api.update('blog.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Post title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('input',{className:'form-control mb-2',value:it.date||'',onChange:e=>upd(i,'date',e.target.value),placeholder:'YYYY-MM-DD'}), h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'admin-image-field'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Image URL (optional)'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.excerpt||'',onChange:e=>upd(i,'excerpt',e.target.value),placeholder:'Excerpt'}), h(RichText,{api,path:`blog.items.${i}.body`,label:'Visual post body'}), h('div',{className:'row g-2'}, h('div',{className:'col-12'},h('input',{className:'form-control mb-2',value:it.seo?.title||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),title:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO title'})), h('div',{className:'col-12'},h('textarea',{className:'form-control',rows:2,value:it.seo?.description||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),description:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO description'}))))), h('button',{className:'btn-cms',onClick:add},'Add blog post')); }
 
-    function MediaTab({api}){ const [target,setTarget]=useState('uploads'); const [out,setOut]=useState(''); async function upload(e){ const file=e.target.files[0]; if(!file) return; const fd=new FormData(); fd.append('file',file); fd.append('target',target); const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd}); const j=await r.json(); if(j.ok){setOut(j.url); if(target==='gallery'){ const items=api.data.gallery.items||[]; api.update('gallery.items',[...items,{src:j.url,alt:file.name}]); }} else setOut(j.error); }
-      return h(React.Fragment,null, h(Field,{label:'Upload target'}, h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)}, h('option',{value:'uploads'},'assets/uploads'), h('option',{value:'img'},'assets/img'), h('option',{value:'gallery'},'assets/gallery'), h('option',{value:'docs'},'assets/docs'))), h('input',{className:'form-control',type:'file',onChange:upload}), out&&h('div',{className:'alert alert-info mt-3'},'URL: ',h('code',null,out))); }
+    function MediaTab({api}){ const [target,setTarget]=useState('uploads'); const [out,setOut]=useState(null); const [dragging,setDragging]=useState(false); const inputRef=useRef(null); async function uploadFile(file){ if(!file)return; setOut({message:'Preparing upload...'}); try{ let j; if(target==='docs'){ const fd=new FormData(); fd.append('file',file,file.name||'document.pdf'); fd.append('target',target); const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd}); j=await r.json(); if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.'); }else{ j=await uploadCmsImage(api,file,target); } setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes}); if(target==='gallery'){ const items=api.data.gallery.items||[]; api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]); } }catch(err){ setOut({error:err?.message||'Upload failed.'}); }finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; } }
+      return h(React.Fragment,null, h(Field,{label:'Upload target'}, h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null)}}, h('option',{value:'uploads'},'assets/uploads'), h('option',{value:'img'},'assets/img'), h('option',{value:'gallery'},'assets/gallery'), h('option',{value:'docs'},'assets/docs'))), h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}}, icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-cloud-arrow-up'), h('strong',null,dragging?'Drop file here':'Click or drag & drop'), h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Images are optimized to AVIF when available; otherwise original JPG/PNG/WebP is saved'), h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf': 'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])})), out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')}, out.error||out.message, out.url&&h(React.Fragment,null,h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:''}))))); }
     function SeoTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.seo.title',label:'Default meta title'}), h(Field,{label:'Default meta description'}, h('textarea',{className:'form-control',rows:3,value:get(api.data,'settings.seo.description')||'',onChange:e=>api.update('settings.seo.description',e.target.value)})), h(Txt,{api,path:'settings.seo.keywords',label:'Keywords'}), h(Txt,{api,path:'settings.seo.image',label:'OG image'}), h(Txt,{api,path:'settings.seo.canonical',label:'Canonical override'}), h(Txt,{api,path:'settings.seo.robots',label:'Robots'}), h('p',{className:'small muted'},'Blog and product SEO fields live inside each item in JSON. Pretty routes: /blog/post-slug, /product/product-slug, and /page/page-slug. Fallback query route: ?slug=slug.')) }
     function FormsTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.forms.emailTo',label:'Send form submissions to email'}), h(Bool,{api,path:'settings.forms.storeSubmissions',label:'Store submissions in data.json'}), h(Txt,{api,path:'settings.hcaptcha.siteKey',label:'hCaptcha site key'}), h(Txt,{api,path:'settings.hcaptcha.secret',label:'hCaptcha secret'}), h('p',{className:'small muted'},'The public API never exposes the hCaptcha secret.')) }
+    function AppTab({api}){ return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.app.enabled',label:'Enable mobile app install option'}), h(Txt,{api,path:'settings.app.name',label:'App name'}), h(Txt,{api,path:'settings.app.shortName',label:'Short name'}), h(Txt,{api,path:'settings.app.icon',label:'App icon URL'}), h(Txt,{api,path:'settings.app.themeColor',label:'Theme color'}), h(Txt,{api,path:'settings.app.backgroundColor',label:'Background color'}), h(Txt,{api,path:'settings.app.androidInstallUrl',label:'Android install URL'}), h(Txt,{api,path:'settings.app.appleInstallUrl',label:'Apple install URL'}), h(Field,{label:'Offline message'}, h('textarea',{className:'form-control',rows:2,value:get(api.data,'settings.app.offlineMessage')||'',onChange:e=>api.update('settings.app.offlineMessage',e.target.value)})), h('p',{className:'small muted'},'Public guides: /?install=android and /?install=apple. PWA files are generated by index.php as /manifest.webmanifest and /service-worker.js.'))); }
+
+    function CacheTab({api}){ const [stats,setStats]=useState(null); const [msg,setMsg]=useState(''); async function run(action){ setMsg('Working...'); const r=await fetch('?api=maintenance',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action})}); const j=await r.json(); setStats(j); setMsg(j.message||j.error||'Done'); } useEffect(()=>{ if(api.isSuper) run('stats'); },[]); return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.cache.enabled',label:'Enable anonymous page cache'}), h(Txt,{api,path:'settings.cache.htmlTtl',label:'HTML cache TTL seconds',type:'number'}), h(Bool,{api,path:'settings.cache.autoClearOnSave',label:'Clear cache after Save JSON'}), h(Txt,{api,path:'settings.cache.maxAgeDays',label:'Old cache cleanup days',type:'number'}), h('div',{className:'d-flex flex-wrap gap-2 mt-2'}, h('button',{className:'btn-cms',onClick:()=>run('stats')},'Refresh stats'), h('button',{className:'btn-ghost',onClick:()=>run('clear-cache')},'Clear cache'), h('button',{className:'btn-ghost',onClick:()=>run('cleanup-old-cache')},'Clean old cache')), msg&&h('p',{className:'small mt-3'},msg)), h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Media optimization settings'), h(Txt,{api,path:'settings.media.maxImageWidth',label:'Browser resize max width',type:'number'}), h(Txt,{api,path:'settings.media.avifQuality',label:'Browser AVIF quality 1-100',type:'number'}), h(Bool,{api,path:'settings.media.browserAvif',label:'Convert images to AVIF before upload in browser'}), h('p',{className:'small muted'},'Server uploads are protected and converted to AVIF when available. If AVIF is unavailable, original JPG/PNG/WebP files are accepted. Existing files are scanned here so you can monitor media weight.')), stats&&h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Stats'), h('pre',{className:'small mb-0',style:{whiteSpace:'pre-wrap'}}, JSON.stringify(stats.cache||stats.media?stats:null,null,2)))); }
+
+    function UsersTab({api}){ const users=get(api.data,'settings.users.items')||[]; function upd(i,k,v){ const next=[...users]; next[i]={...next[i],[k]:v}; api.update('settings.users.items',next); } function add(){ api.update('settings.users.items',[...users,{email:'editor@example.com',name:'Editor',role:'editor',active:true}]); } return h(React.Fragment,null, h('div',{className:'alert alert-info'},'Super admin login: open /?admin, enter password LPCMS@admin, then confirm the 5-character code sent to raivis@63.lv. Editors use the footer email login link and can edit basic content only.'), users.map((u,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,u.email||'User'), (String(u.email||'').toLowerCase()!=='raivis@63.lv')&&h('button',{className:'btn-ghost',onClick:()=>api.update('settings.users.items',users.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:u.name||'',onChange:e=>upd(i,'name',e.target.value),placeholder:'Name'}), h('input',{className:'form-control mb-2',value:u.email||'',onChange:e=>upd(i,'email',e.target.value),placeholder:'email@example.com',disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}), h('select',{className:'form-select mb-2',value:u.role||'editor',onChange:e=>upd(i,'role',e.target.value),disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}, h('option',{value:'editor'},'Editor'), h('option',{value:'super'},'Super')), h(Bool,{api,path:`settings.users.items.${i}.active`,label:'Active'}))), h('button',{className:'btn-cms',onClick:add},'Add editor')); }
+
     function LibrariesTab({api}){ return h(React.Fragment,null, Object.keys(api.data.settings.libraries||{}).map(k=>h(Bool,{key:k,api,path:'settings.libraries.'+k,label:k})), h(Txt,{api,path:'settings.analytics.ga4Id',label:'Google Analytics GA4 ID'}), h(Bool,{api,path:'settings.analytics.loadAfterCookieConsent',label:'Load GA only after cookie consent'}), h(Bool,{api,path:'settings.cookies.enabled',label:'Enable cookie banner'})); }
     function RedirectsTab({api}){ const arr=api.data.redirects||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('redirects',next); } return h(React.Fragment,null, arr.map((r,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h(Bool,{api,path:`redirects.${i}.enabled`,label:'Enabled'}), h('input',{className:'form-control mb-2',value:r.from||'',onChange:e=>upd(i,'from',e.target.value),placeholder:'/old'}), h('input',{className:'form-control mb-2',value:r.to||'',onChange:e=>upd(i,'to',e.target.value),placeholder:'/new'}), h('input',{className:'form-control mb-2',value:r.status||301,onChange:e=>upd(i,'status',parseInt(e.target.value||301,10)),placeholder:'301'}), h('button',{className:'btn-ghost',onClick:()=>api.update('redirects',arr.filter((_,x)=>x!==i))},'Remove'))), h('button',{className:'btn-cms',onClick:()=>api.update('redirects',[...arr,{from:'/old-page',to:'/',status:301,enabled:true}])},'Add redirect')); }
     function ServerTab({api}){ const status=api.boot.server||{}; async function sync(){ const r=await fetch('?api=sync-htaccess',{method:'POST',headers:{'X-CMS-CSRF':api.csrf}}); const j=await r.json(); if(j.server) api.setBoot({...api.boot,server:j.server}); api.setNotice(j.message||'Server config checked.'); } return h(React.Fragment,null, h('div',{className:'alert alert-info'},'index.php auto-generates root .htaccess and assets/.htaccess. Custom rules outside the FlatCMS marker block are preserved.'), h(Bool,{api,path:'settings.htaccess.autoSync',label:'Auto-sync .htaccess files'}), h(Bool,{api,path:'settings.htaccess.prettyUrls',label:'Pretty SEO URLs enabled'}), h(Bool,{api,path:'settings.htaccess.forceHttps',label:'Force HTTPS redirect'}), h(Bool,{api,path:'settings.htaccess.removeWww',label:'Redirect www to non-www'}), h(Txt,{api,path:'settings.htaccess.assetCacheDays',label:'Asset cache days',type:'number'}), h(Bool,{api,path:'settings.htaccess.protectJson',label:'Block direct access to data.json'}), h('button',{className:'btn-cms mt-2',onClick:sync},'Sync .htaccess now'), h('div',{className:'small muted mt-3'}, 'Root .htaccess: ', String(!!status.rootExists), ' / Assets .htaccess: ', String(!!status.assetsExists), ' / Root writable: ', String(!!status.rootWritable), ' / Assets writable: ', String(!!status.assetsWritable))); }

@@ -13,6 +13,10 @@ FileETag None
 # To force HTTPS from the CMS admin, enable settings.htaccess.forceHttps.
 # To redirect www to non-www, enable settings.htaccess.removeWww.
 
+  # PWA app endpoints served by index.php.
+  RewriteRule ^manifest\.webmanifest$ index.php?pwa=manifest [L,QSA]
+  RewriteRule ^service-worker\.js$ index.php?pwa=sw [L,QSA]
+
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -53,6 +57,7 @@ FileETag None
   AddType image/webp webp
   AddType image/svg+xml svg svgz
   AddType font/woff2 woff2
+  AddType application/manifest+json webmanifest
 </IfModule>
 
 <IfModule mod_deflate.c>

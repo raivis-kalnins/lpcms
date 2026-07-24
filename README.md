@@ -1,6 +1,6 @@
 # LPCMS
 
-Landing Page CMS — a flat-file, single-entry PHP CMS with a React-powered one-page frontend, JSON content storage, visual inline editing, optional blog/product catalogues, and quote-basket forms.
+Landing Page CMS — a flat-file, single-entry PHP CMS with a React-powered one-page frontend, JSON content storage, visual inline editing, optional AVIF image processing with safe JPG/PNG fallback, optional blog/product catalogues, and quote-basket forms.
 
 LPCMS is designed for fast landing pages, small business websites, product pages, portfolios, service websites, galleries, and blogs where you want a lightweight CMS without a database. The application logic lives in `index.php`; content, theme settings, SEO options, menus, redirects, and sections are stored in JSON.
 
@@ -15,18 +15,55 @@ LPCMS works like a compact headless CMS:
 
 The goal is to keep deployment simple: upload the project to PHP hosting, open the site, configure admin email access, and edit content inline.
 
-## What is new in v0.4.0
+## What is new in v0.6.2
 
-This package focuses on visual polish and a cleaner admin workflow.
+This is a media upload hotfix release.
+
+- JPG, PNG, GIF, WebP, AVIF, HEIC, and HEIF uploads no longer fail when the server has no AVIF encoder.
+- LPCMS still tries browser AVIF conversion first, then server Imagick, GD, ImageMagick CLI, and ffmpeg.
+- If AVIF conversion is unavailable, the original safe image file is saved and returned to the editor instead of blocking the upload.
+- Media upload messages now show the actual saved format, such as JPG, PNG, WebP, or AVIF.
+
+## What is new in v0.6.1
+
+This is a hotfix release for the v0.6.0 admin panel.
+
+- Fixed React minified error #310 in the admin panel by keeping React hook order stable before/after login.
+- The admin panel can now open from `/?admin` without crashing after the super-admin or editor session becomes active.
+- No database or extra PHP application files are added; the CMS logic remains in `index.php`.
+
+## What is new in v0.6.0
+
+This package adds mobile app installation support, a page cache/maintenance area, and a stronger role-based administrator model.
+
+- Mobile app installation guides are available at `/?install=android` and `/?install=apple`.
+- `index.php` now generates the PWA manifest and service worker endpoints as `/manifest.webmanifest` and `/service-worker.js`; no extra app PHP files are needed.
+- Super admin login is now opened with `/?admin`.
+- Super admin password is fixed as `LPCMS@admin`, then a random 5-character confirmation code is emailed to `raivis@63.lv`.
+- Client/editor users still login only with secure email links.
+- Super admin can add, remove, enable, and disable editor users from the Users tab.
+- Editors can change basic website content, products, blogs, media, SEO text, and forms, but protected settings are preserved server-side.
+- New App tab controls the mobile app name, icon URL, colors, install links, and offline message.
+- New Cache tab controls anonymous HTML page cache, cache TTL, auto-clear-on-save, cleanup age, and media/cache statistics.
+- Media settings now expose browser resize width, AVIF quality, and browser-side AVIF conversion toggle.
+- The package now includes `assets/cache/` for generated cache files.
+
+The v0.5.0 features remain included:
+
+- Direct visual image replacement on live sections and admin image fields.
+- Image uploads are converted to compressed AVIF and resized proportionally when the browser or server supports AVIF.
+- Browser-side AVIF conversion is attempted first; PHP GD, Imagick, ImageMagick CLI, and ffmpeg are supported as server fallbacks.
+- If no AVIF encoder exists on the server and the browser cannot send AVIF, LPCMS now saves the original safe JPG/PNG/GIF/WebP/HEIC/HEIF file instead of failing the upload.
+- The Media tab has a visual drag-and-drop uploader and reports output format, dimensions, and file size.
+- Visual rich text editor tools for headings, bold, italic, underline, lists, links, images, clear formatting, and source HTML.
+
+The visual and editing improvements from v0.4.0 remain included:
 
 - Softer Bootstrap/iLanding-style frontend design with lighter typography, smoother spacing, card animations, gradient panels, and more modern buttons.
 - Cleaner Tabler-inspired admin panel with card groups, icon tabs, softer controls, and better form spacing.
-- New editable homepage sections: stats, features, process/timeline, pricing cards, and FAQ accordion.
+- Editable homepage sections: stats, features, process/timeline, pricing cards, and FAQ accordion.
 - Existing editable sections remain: hero, about, services, gallery, testimonials, products, blog, contact, CTA, and footer.
-- Visual rich text editor added inside admin for HTML fields. It supports bold, italic, underline, headings, ordered/unordered lists, links, remove formatting, and direct HTML editing.
-- Blog admin tab added for creating/editing posts, slugs, dates, excerpts, SEO fields, and rich post body content.
-- Product admin editor now includes rich product body editing, keeping product modals, galleries, price/discount fields, buy/quote logic, and quote basket behavior.
-- AOS animation library is enabled by default in fresh installs and can still be disabled from the Libraries tab.
+- Blog and product admin editors include rich body editing, slugs, SEO fields, modal content, galleries, pricing/discount fields, buy/quote logic, and quote basket behavior.
 
 
 ## Current package structure
@@ -34,10 +71,13 @@ This package focuses on visual polish and a cleaner admin workflow.
 ```text
 lpcms/
 ├── index.php              # Main CMS application, API, admin, frontend shell
+├── data.json              # Editable content and configuration
 ├── .htaccess              # SEO URLs, performance, security, cache/compression rules
+├── mail-test.php          # Localhost-only development mail diagnostic
 ├── README.md              # Project documentation
 └── assets/
     ├── .htaccess          # Blocks script execution and protects uploaded files
+    ├── cache/             # Generated anonymous page cache and temporary cache files
     ├── css/               # Optional generated/custom CSS files
     ├── docs/              # Documents and downloadable files
     ├── fonts/             # Local fonts
@@ -51,10 +91,11 @@ When installed on a writable server, LPCMS can automatically create missing runt
 
 ## Requirements
 
-- PHP 8.0 or newer recommended.
+- PHP 8.0 or newer.
 - Apache or LiteSpeed hosting for `.htaccess` URL rewrites.
 - Writable project directory for automatic JSON, upload, and `.htaccess` generation.
 - PHP `mail()` support for passwordless login links, or SMTP integration inside `cms_send_mail()`.
+- Optional AVIF encoder for best media optimization: PHP GD with `imageavif()`, Imagick with AVIF support, ImageMagick with AVIF support, or ffmpeg with AV1/AVIF support. If AVIF is unavailable, normal JPG/PNG/GIF/WebP uploads still work and are saved as originals.
 - HTTPS strongly recommended for admin login and secure cookies.
 
 Nginx-only hosting can run the PHP application, but the `.htaccess` rules must be translated into an Nginx server block.
@@ -62,43 +103,68 @@ Nginx-only hosting can run the PHP application, but the `.htaccess` rules must b
 ## Installation
 
 1. Upload all package files to your hosting root or subdirectory.
-2. Open `index.php` and change the secret value:
+2. Open `index.php` and replace the included generated secret with a unique value for the deployed website:
 
 ```php
-define('CMS_SECRET', 'CHANGE_THIS_TO_A_RANDOM_64_CHARACTER_SECRET');
+define('CMS_SECRET', 'your-unique-random-64-character-or-longer-secret');
 ```
 
-3. Add allowed admin emails manually in `index.php`:
+3. Confirm the super administrator settings in `index.php`:
 
 ```php
+define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
+define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
+
 const ADMIN_EMAILS = [
-  'admin@example.com',
+  'raivis@63.lv',
 ];
 ```
 
 4. Open the website in your browser.
 5. LPCMS creates missing JSON/config directories automatically when permissions allow it.
-6. Click the admin user icon in the footer.
-7. Enter an approved admin email address.
-8. Open the secure login link sent to that email.
-9. Start editing content inline.
+6. Confirm that PHP `mail()` or your SMTP replacement can deliver mail to `raivis@63.lv`.
+7. Open `/?admin`, enter `LPCMS@admin`, then enter the 5-character code sent to `raivis@63.lv`.
+8. Add editor/client users from the Users tab.
+9. Editors can login from the footer user icon with secure email links.
+10. Start editing text and replacing images directly on the page.
 
-If the entered email is not listed in `ADMIN_EMAILS`, the login modal shows an access message asking the user to contact the administrator.
+If an entered editor email is not added by the super admin, the login modal shows an access message asking the user to contact the administrator.
 
 ## Admin login
 
-LPCMS uses passwordless email login.
+LPCMS supports two administrator roles.
 
-Admin flow:
+### Super administrator
 
-1. Visitor clicks the footer admin icon.
+The super administrator controls protected settings, users, server/cache settings, libraries, redirects, and raw JSON.
+
+Super admin login flow:
+
+1. Open `/?admin`.
+2. Enter the super admin password: `LPCMS@admin`.
+3. LPCMS generates a random 5-character code.
+4. The code is emailed only to `raivis@63.lv`.
+5. Enter the code within 10 minutes.
+6. LPCMS opens the admin panel with the `super` role.
+
+The super admin can add and remove editor/client users from the Users tab. Only the super admin should have access to user management, server settings, cache settings, library settings, redirects, and raw JSON.
+
+### Editor / client users
+
+Editors are added by the super admin and login only by secure email link.
+
+Editor flow:
+
+1. User clicks the footer admin icon.
 2. Login modal asks for an email address.
-3. `index.php` checks the email against the manual whitelist.
+3. `index.php` checks the email against JSON-managed active users.
 4. If approved, a signed secure login URL is generated.
-5. The login link is emailed to the admin.
-6. The admin opens the link and receives an admin session.
+5. The login link is emailed to the user.
+6. The user opens the link and receives an editor session.
 
-This keeps the CMS simple while avoiding a visible password form. For production, confirm that outgoing email works reliably on your hosting. SMTP is recommended if PHP `mail()` is disabled or unreliable.
+Editors can change normal site content, products, blog posts, media, SEO text, and form content. Protected settings are preserved on the server even if an editor attempts to change them manually.
+
+For production, confirm that outgoing email works reliably on your hosting. SMTP is recommended if PHP `mail()` is disabled or unreliable.
 
 ## Public website functionality
 
@@ -210,6 +276,32 @@ Editable areas include:
 - Library toggles.
 - Redirects.
 
+## Click and drag image replacement
+
+When an administrator is logged in, editable image areas receive a dashed outline. Hover over an existing image, click an empty gradient block, or drag an image file directly onto the area.
+
+Supported visual replacements include:
+
+- Hero slide images.
+- About and Features visual panels.
+- Feature, service, and process icon blocks.
+- Gallery images.
+- Testimonial photos.
+- Product and blog card images.
+- Page/detail images.
+- Logo, section, product, and blog image controls inside the admin panel.
+
+Upload processing:
+
+1. The browser attempts to resize the image proportionally to a maximum width of 1920 pixels and encode it as AVIF at a compressed quality setting.
+2. If browser AVIF encoding is unavailable, the original image is sent to the server.
+3. The server tries Imagick, GD, ImageMagick CLI, and ffmpeg in that order until an AVIF encoder succeeds.
+4. If no AVIF encoder is available, LPCMS saves the original safe image file instead of blocking the upload.
+4. The saved filename always ends in `.avif` for image targets.
+5. The JSON image path is updated in the editor; use **Save JSON** to publish the content change.
+
+Accepted source formats are JPG/JPEG, PNG, GIF, WebP, AVIF, HEIC, and HEIF. SVG uploads are intentionally not accepted through the image endpoint. PDF files remain available through the `assets/docs/` target.
+
 ## JSON content storage
 
 LPCMS stores content in `data.json`. This file is created automatically if missing.
@@ -315,6 +407,8 @@ The `assets/` directory is organized for clean media management:
 
 The `assets/.htaccess` file disables PHP/script execution inside uploads and blocks dangerous file types where Apache/LiteSpeed supports the rules.
 
+Image uploads placed in `assets/img/`, `assets/gallery/`, or `assets/uploads/` are normalized to AVIF when conversion is available. If AVIF conversion is unavailable, original JPG/PNG/GIF/WebP files are accepted and saved. Document uploads to `assets/docs/` remain PDF files.
+
 ## Theme settings
 
 Theme settings are stored in JSON and applied dynamically.
@@ -388,6 +482,56 @@ Use redirects for:
 
 Where possible, use permanent `301` redirects for moved content.
 
+## Mobile app / PWA install
+
+LPCMS can show mobile installation instructions without adding extra PHP application files.
+
+Public install URLs:
+
+```text
+/?install=android
+/?install=apple
+```
+
+Generated app endpoints:
+
+```text
+/manifest.webmanifest
+/service-worker.js
+```
+
+These endpoints are served by `index.php` and mapped through `.htaccess`. The App admin tab controls:
+
+- mobile app enabled/disabled state;
+- app name and short name;
+- app icon URL;
+- theme/background colors;
+- Android and Apple install URLs;
+- offline message.
+
+When enabled, visitors see an Install button and the site registers a service worker on HTTPS or localhost.
+
+## Cache and media maintenance
+
+The super admin Cache tab includes:
+
+- anonymous HTML page cache toggle;
+- cache TTL in seconds;
+- automatic cache clearing after saving JSON;
+- cleanup age for old cache files;
+- refresh stats;
+- clear cache;
+- clean old cache;
+- media/cache directory size statistics.
+
+The Media settings in the Cache tab include:
+
+- browser resize maximum width;
+- browser AVIF quality;
+- browser-side AVIF conversion toggle.
+
+Uploaded images continue to be validated and converted by the server. Existing media can be scanned from the maintenance stats panel so you can see storage size by directory.
+
 ## Performance notes
 
 The generated `.htaccess` improves speed by enabling:
@@ -400,8 +544,7 @@ The generated `.htaccess` improves speed by enabling:
 
 Additional performance recommendations:
 
-- Compress uploaded images before publishing.
-- Prefer WebP or AVIF for large images.
+- Use the inline image controls or Media tab so images are automatically optimized to AVIF when available, with safe original-format fallback on hosts without AVIF support.
 - Disable unused frontend libraries.
 - Keep gallery image dimensions reasonable.
 - Use a CDN for high-traffic sites.
@@ -415,13 +558,15 @@ Recommended production checklist:
 
 - Change `CMS_SECRET` before launch.
 - Use a strong random secret of at least 64 characters.
-- Add only trusted emails to `ADMIN_EMAILS`.
+- Add editor/client users only from the super admin Users tab.
+- Keep `BREAKGLASS_ADMIN_EMAIL` set to `raivis@63.lv` or another protected super admin mailbox.
 - Serve the site over HTTPS.
 - Confirm `.htaccess` protection is working.
 - Keep file permissions tight.
 - Back up `data.json` and `assets/` regularly.
-- Use SMTP for login links and form mail.
-- Consider rate limiting login requests at the server or CDN level.
+- Use SMTP for login links, verification codes, and form mail.
+- Keep the built-in login throttling enabled and add server/CDN rate limiting for public production sites.
+- Treat the `/?admin` password as the first step only; mailbox security and the one-time code provide the essential second factor.
 - Review custom HTML embeds before publishing.
 
 ## Backup
@@ -459,6 +604,7 @@ Possible next improvements:
 
 - First-class tabs block manager.
 - Product variants and related products manager.
+- More advanced media optimizer/unused-media cleanup workflow.
 - Sitemap XML generator.
 - Robots.txt generator.
 - Better image crop/resize workflow.

@@ -1,8 +1,15 @@
 <?php
 /**
  * Local Mailpit test page for Docker/WSL.
- * Open /mail-test.php, send a test message, then check Mailpit.
+ * Open /mail-test.php from localhost, send a test message, then check Mailpit.
  */
+
+$remoteAddress = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+if (!in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("This development mail test is available only from localhost.\n");
+}
 
 $to = filter_input(INPUT_POST, 'to', FILTER_VALIDATE_EMAIL) ?: 'test@example.local';
 $sent = null;
@@ -13,9 +20,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $body = "This is a local PHP mail() test from LPCMS Docker.\n\n" .
             "Host: " . ($_SERVER['HTTP_HOST'] ?? 'localhost') . "\n" .
             "Time: " . date('c') . "\n";
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $host = preg_replace('/:\d+$/', '', $host);
+    $host = preg_replace('/^www\./', '', $host);
+    $host = trim((string)preg_replace('/[^a-z0-9.-]/', '', $host), '.-');
+    if ($host === '' || !str_contains($host, '.')) $host = 'localhost.localdomain';
     $headers = "MIME-Version: 1.0\r\n" .
                "Content-Type: text/plain; charset=UTF-8\r\n" .
-               "From: no-reply@" . preg_replace('/^www\./', '', $_SERVER['HTTP_HOST'] ?? 'localhost') . "\r\n";
+               "From: LPCMS <no-reply@{$host}>\r\n";
     $sent = mail($to, $subject, $body, $headers);
     if (!$sent) {
         $error = 'mail() returned false. Check: docker compose logs php';
