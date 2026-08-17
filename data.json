@@ -1,1746 +1,1792 @@
 {
-  "version": "0.7.4",
-  "settings": {
-    "siteName": "Flat React JSON CMS",
-    "baseUrl": "",
-    "defaultLang": "en",
-    "languages": [
-      {
-        "code": "en",
-        "label": "EN"
-      },
-      {
-        "code": "lv",
-        "label": "LV"
-      },
-      {
-        "code": "ru",
-        "label": "RU"
-      }
-    ],
-    "seo": {
-      "title": "Flat React JSON CMS - Fast one page CMS",
-      "description": "A fast single-file PHP and JSON headless CMS rendered by React.",
-      "keywords": "flat file cms, react cms, json cms, bootstrap cms",
-      "image": "/assets/img/og.jpg",
-      "canonical": "",
-      "robots": "index,follow"
+    "version": "0.8.7",
+    "settings": {
+        "siteName": "Flat React JSON CMS",
+        "baseUrl": "",
+        "defaultLang": "en",
+        "languages": [
+            {
+                "code": "en",
+                "label": "EN"
+            },
+            {
+                "code": "lv",
+                "label": "LV"
+            },
+            {
+                "code": "ru",
+                "label": "RU"
+            }
+        ],
+        "seo": {
+            "title": "Flat React JSON CMS - Fast one page CMS",
+            "description": "A fast single-file PHP and JSON headless CMS rendered by React.",
+            "keywords": "flat file cms, react cms, json cms, bootstrap cms",
+            "image": "/assets/img/og.jpg",
+            "canonical": "",
+            "robots": "index,follow"
+        },
+        "htaccess": {
+            "autoSync": true,
+            "prettyUrls": true,
+            "forceHttps": false,
+            "removeWww": false,
+            "assetCacheDays": 365,
+            "protectJson": true
+        },
+        "theme": {
+            "brand": "#f4623a",
+            "brand2": "#6c757d",
+            "accent": "#dc3545",
+            "text": "#1f2937",
+            "muted": "#6b7280",
+            "bg": "#ffffff",
+            "softBg": "#f6f8fb",
+            "radius": "22px",
+            "grid": "container",
+            "font": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+            "customScss": "",
+            "customCss": ""
+        },
+        "themeManager": {
+            "active": "theme-creative-175b79",
+            "loadImportedCss": true,
+            "loadImportedJs": true,
+            "installed": [
+                {
+                    "id": "theme-creative-175b79",
+                    "title": "Creative",
+                    "sourceType": "free",
+                    "sourceLabel": "https://github.com/StartBootstrap/startbootstrap-creative",
+                    "license": "MIT",
+                    "installedAt": "2026-08-17T15:38:53+00:00",
+                    "index": "startbootstrap-creative-master/dist/index.html.lpcms-source.txt",
+                    "bootstrap": "5",
+                    "compatibilityScore": 100,
+                    "warnings": [
+                        "Theme JavaScript was found but is disabled by default for safety. Enable imported JS only after reviewing it."
+                    ],
+                    "css": [
+                        "startbootstrap-creative-master/dist/css/styles.css",
+                        "lpcms-adapter.css"
+                    ],
+                    "js": [
+                        "startbootstrap-creative-master/dist/js/scripts.js"
+                    ],
+                    "palette": {
+                        "brand": "#f4623a",
+                        "brand2": "#6c757d",
+                        "accent": "#dc3545"
+                    },
+                    "files": 59,
+                    "bytes": 2867963,
+                    "archiveEngine": "ZipArchive"
+                }
+            ]
+        },
+        "headless": {
+            "enabled": true,
+            "restEnabled": true,
+            "graphqlEnabled": true,
+            "corsOrigins": [],
+            "cacheSeconds": 60
+        },
+        "libraries": {
+            "bootstrap": true,
+            "bootstrapIcons": true,
+            "swiper": false,
+            "aos": false,
+            "glightbox": false,
+            "sassBuilder": false,
+            "hcaptcha": false
+        },
+        "analytics": {
+            "ga4Id": "",
+            "loadAfterCookieConsent": true
+        },
+        "cookies": {
+            "enabled": true,
+            "message": "We use cookies for analytics and site functionality.",
+            "acceptText": "Accept",
+            "declineText": "Decline"
+        },
+        "hcaptcha": {
+            "siteKey": "",
+            "secret": ""
+        },
+        "app": {
+            "enabled": true,
+            "name": "LPCMS",
+            "shortName": "LPCMS",
+            "description": "Install this website as a mobile app.",
+            "themeColor": "#0d6efd",
+            "backgroundColor": "#ffffff",
+            "icon": "/assets/img/app-icon.png",
+            "androidInstallUrl": "/?install=android",
+            "appleInstallUrl": "/?install=apple",
+            "offlineMessage": "You are offline. Please reconnect to continue editing."
+        },
+        "cache": {
+            "enabled": true,
+            "htmlTtl": 300,
+            "autoClearOnSave": true,
+            "maxAgeDays": 14
+        },
+        "media": {
+            "maxImageWidth": 1920,
+            "avifQuality": 72,
+            "browserAvif": true,
+            "keepOriginals": false
+        },
+        "users": {
+            "items": [
+                {
+                    "email": "raivis@63.lv",
+                    "name": "Super administrator",
+                    "role": "super",
+                    "active": true
+                }
+            ]
+        },
+        "forms": {
+            "emailTo": "",
+            "storeSubmissions": true,
+            "submissions": []
+        }
     },
-    "htaccess": {
-      "autoSync": true,
-      "prettyUrls": true,
-      "forceHttps": false,
-      "removeWww": false,
-      "assetCacheDays": 365,
-      "protectJson": true
-    },
-    "theme": {
-      "brand": "#0d6efd",
-      "brand2": "#6610f2",
-      "accent": "#20c997",
-      "text": "#1f2937",
-      "muted": "#6b7280",
-      "bg": "#ffffff",
-      "softBg": "#f6f8fb",
-      "radius": "22px",
-      "grid": "container",
-      "font": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
-      "customScss": "",
-      "customCss": ""
-    },
-    "libraries": {
-      "bootstrap": true,
-      "bootstrapIcons": true,
-      "swiper": false,
-      "aos": false,
-      "glightbox": false,
-      "sassBuilder": false,
-      "hcaptcha": false
-    },
-    "analytics": {
-      "ga4Id": "",
-      "loadAfterCookieConsent": true
-    },
-    "cookies": {
-      "enabled": true,
-      "message": "We use cookies for analytics and site functionality.",
-      "acceptText": "Accept",
-      "declineText": "Decline"
-    },
-    "hcaptcha": {
-      "siteKey": "",
-      "secret": ""
-    },
-    "app": {
-      "enabled": true,
-      "name": "LPCMS",
-      "shortName": "LPCMS",
-      "description": "Install this website as a mobile app.",
-      "themeColor": "#0d6efd",
-      "backgroundColor": "#ffffff",
-      "icon": "/assets/img/app-icon.png",
-      "androidInstallUrl": "/?install=android",
-      "appleInstallUrl": "/?install=apple",
-      "offlineMessage": "You are offline. Please reconnect to continue editing."
-    },
-    "cache": {
-      "enabled": true,
-      "htmlTtl": 300,
-      "autoClearOnSave": true,
-      "maxAgeDays": 14
-    },
-    "media": {
-      "maxImageWidth": 1920,
-      "avifQuality": 72,
-      "browserAvif": true,
-      "keepOriginals": false
-    },
-    "users": {
-      "items": [
-        {
-          "email": "raivis@63.lv",
-          "name": "Super administrator",
-          "role": "super",
-          "active": true
-        }
-      ]
-    },
-    "forms": {
-      "emailTo": "",
-      "storeSubmissions": true,
-      "submissions": []
-    }
-  },
-  "header": {
-    "logoText": "FlatCMS",
-    "logoImage": "",
-    "sticky": true,
-    "menu": [
-      {
-        "label": "Home",
-        "href": "#home",
-        "children": []
-      },
-      {
-        "label": "About",
-        "href": "#about",
-        "children": []
-      },
-      {
-        "label": "Services",
-        "href": "#services",
-        "children": []
-      },
-      {
-        "label": "Gallery",
-        "href": "#gallery",
-        "children": []
-      },
-      {
-        "label": "Blog",
-        "href": "#blog",
-        "children": []
-      },
-      {
-        "label": "Contact",
-        "href": "#contact",
-        "children": []
-      },
-      {
-        "label": "Blog",
-        "href": "#blog",
-        "children": []
-      },
-      {
-        "label": "Contact",
-        "href": "#contact",
-        "children": []
-      }
-    ]
-  },
-  "hero": {
-    "enabled": true,
-    "slides": [
-      {
-        "eyebrow": "One file CMS",
-        "title": "Flat Headless React CMS powered by JSON",
-        "text": "Inline edit content, manage SEO, build sections, galleries, blogs, products, and forms without a database.",
-        "buttonText": "Start editing",
-        "buttonHref": "#about",
-        "image": "",
-        "bg": "",
-        "seoH1": true
-      }
-    ]
-  },
-  "about": {
-    "enabled": true,
-    "title": "About us",
-    "subtitle": "A clean Bootstrap-style landing page with inline admin UX.",
-    "image": "",
-    "body": "<p>Login securely, then click text or image blocks directly on the page. Images can be clicked or dragged into place and are automatically converted to compressed AVIF files.</p>"
-  },
-  "stats": {
-    "enabled": true,
-    "title": "Numbers that matter",
-    "subtitle": "Small animated counters for trust, speed, and proof points.",
-    "items": [
-      {
-        "number": "100%",
-        "label": "Flat-file JSON content"
-      },
-      {
-        "number": "1",
-        "label": "PHP application file"
-      },
-      {
-        "number": "0",
-        "label": "Database tables"
-      },
-      {
-        "number": "SEO",
-        "label": "Clean URLs and meta controls"
-      }
-    ]
-  },
-  "features": {
-    "enabled": true,
-    "title": "Built for fast landing pages",
-    "subtitle": "Reusable editable feature rows with icons, text, and actions.",
-    "image": "",
-    "items": [
-      {
-        "title": "Visual inline editing",
-        "text": "Click headings, paragraphs, cards, and modal content directly on the page.",
-        "icon": "bi bi-magic",
-        "image": ""
-      },
-      {
-        "title": "Product catalogue mode",
-        "text": "Run products like blog posts with modals, prices, discounts, galleries, buy links, and quote baskets.",
-        "icon": "bi bi-bag-check",
-        "image": ""
-      },
-      {
-        "title": "Performance first",
-        "text": "Optional libraries, asset cache headers, compression rules, and JSON-only content keep the page lightweight.",
-        "icon": "bi bi-speedometer2",
-        "image": ""
-      }
-    ]
-  },
-  "process": {
-    "enabled": true,
-    "title": "How it works",
-    "subtitle": "A simple editable process timeline.",
-    "items": [
-      {
-        "title": "Upload",
-        "text": "Upload index.php and open the site once to create JSON and assets.",
-        "icon": "bi bi-cloud-arrow-up",
-        "image": ""
-      },
-      {
-        "title": "Edit",
-        "text": "Login securely and edit content inline or from the admin tabs.",
-        "icon": "bi bi-pencil-square",
-        "image": ""
-      },
-      {
-        "title": "Publish",
-        "text": "Save JSON, sync .htaccess, and publish fast SEO-ready pages.",
-        "icon": "bi bi-rocket-takeoff",
-        "image": ""
-      }
-    ]
-  },
-  "pricing": {
-    "enabled": true,
-    "title": "Pricing blocks",
-    "subtitle": "Optional editable pricing cards for services, subscriptions, or packages.",
-    "items": [
-      {
-        "title": "Starter",
-        "price": "€550",
-        "period": "one time",
-        "text": "Landing page setup with inline editing.",
-        "features": [
-          "One-page website",
-          "SEO basics",
-          "Contact form"
-        ],
-        "buttonText": "Request offer",
-        "buttonHref": "#contact"
-      },
-      {
-        "title": "Business",
-        "price": "€990",
-        "period": "one time",
-        "text": "More sections, products, gallery, and quote flow.",
-        "features": [
-          "Product catalogue",
-          "Quote basket",
-          "Analytics/cookies"
-        ],
-        "buttonText": "Request offer",
-        "buttonHref": "#contact"
-      },
-      {
-        "title": "Custom",
-        "price": "Quote",
-        "period": "project",
-        "text": "Custom blocks, integrations, and design polish.",
-        "features": [
-          "Custom sections",
-          "Advanced forms",
-          "Theme tuning"
-        ],
-        "buttonText": "Add to quote",
-        "buttonHref": "#products"
-      }
-    ]
-  },
-  "faq": {
-    "enabled": true,
-    "title": "Frequently asked questions",
-    "subtitle": "Bootstrap-style accordion content managed from JSON.",
-    "items": [
-      {
-        "question": "Can LPCMS run without a database?",
-        "answer": "Yes. Content, settings, SEO, products, redirects, and forms are stored in JSON."
-      },
-      {
-        "question": "Can products be quote-only?",
-        "answer": "Yes. Set product price to 0 and the buy button is hidden while Add to quote stays available."
-      },
-      {
-        "question": "Can I disable libraries?",
-        "answer": "Yes. Admin library settings let you connect or disconnect optional frontend libraries."
-      }
-    ]
-  },
-  "services": {
-    "enabled": true,
-    "title": "Services",
-    "subtitle": "Cards with AJAX-style load more.",
-    "batch": 3,
-    "showButton": true,
-    "buttonText": "Load more services",
-    "items": [
-      {
-        "title": "Headless JSON content",
-        "text": "All editable content is stored in data.json.",
-        "icon": "bi bi-braces",
-        "image": "",
-        "buttonText": "Read more",
-        "buttonHref": "#contact"
-      },
-      {
-        "title": "Inline editing",
-        "text": "Edit headings, text, cards, and HTML blocks directly on the page.",
-        "icon": "bi bi-pencil-square",
-        "image": "",
-        "buttonText": "Read more",
-        "buttonHref": "#contact"
-      },
-      {
-        "title": "SEO controls",
-        "text": "Set global and post-level meta title, descriptions, OG images, canonical URLs, and JSON-LD.",
-        "icon": "bi bi-search-heart",
-        "image": "",
-        "buttonText": "Read more",
-        "buttonHref": "#contact"
-      }
-    ]
-  },
-  "gallery": {
-    "enabled": true,
-    "title": "Gallery",
-    "subtitle": "Directory-based photos from assets/gallery or uploaded files.",
-    "batch": 6,
-    "showButton": true,
-    "buttonText": "Load more photos",
-    "items": [
-      {
-        "src": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80",
-        "alt": "Office workspace"
-      },
-      {
-        "src": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80",
-        "alt": "Team meeting"
-      },
-      {
-        "src": "https://images.unsplash.com/photo-1521737852567-6949f3f9f2b5?auto=format&fit=crop&w=900&q=80",
-        "alt": "Creative team"
-      }
-    ]
-  },
-  "testimonials": {
-    "enabled": true,
-    "title": "Testimonials",
-    "subtitle": "Customer quote cards with load more.",
-    "batch": 3,
-    "showButton": true,
-    "buttonText": "Load more testimonials",
-    "items": [
-      {
-        "name": "Client Name",
-        "role": "Founder",
-        "text": "This CMS gives us a simple editing flow without a database.",
-        "photo": ""
-      }
-    ]
-  },
-  "products": {
-    "enabled": true,
-    "title": "Your Products",
-    "subtitle": "Ajax catalogue with compact dropdown filters, product search, price range, categories, variation filters, modal details, cart, quote basket, and bank transfer order flow.",
-    "mode": "catalog",
-    "homeLimit": 12,
-    "batch": 12,
-    "desktopColumns": 4,
-    "showButton": true,
-    "buttonText": "Load more products",
-    "showBuyButton": true,
-    "showQuoteButton": true,
-    "buyButtonText": "Buy",
-    "quoteButtonText": "Add to quote",
-    "basketEnabled": true,
-    "basketTitle": "Quote basket",
-    "basketButtonText": "Send quote request",
-    "currency": "EUR",
-    "items": [
-      {
-        "title": "Starter Website Package",
-        "slug": "starter-website-package",
-        "id": "1001",
-        "sku": "STARTER-WEBSITE-PA",
-        "type": "variable",
-        "category": "website-packages",
-        "brand": "LPCMS",
-        "tags": [
-          "website-packages",
-          "digital",
-          "blue",
-          "xs"
-        ],
-        "price": 550,
-        "oldPrice": 690,
-        "discountLabel": "-20%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Blue",
-          "size": "XS",
-          "material": "Digital",
-          "license": "Standard"
-        },
-        "variations": [
-          {
-            "id": "starter-website-package-a",
-            "sku": "STARTER-WEBSITE-PA-A",
-            "attributes": {
-              "size": "XS",
-              "colour": "Blue"
+    "header": {
+        "logoText": "FlatCMS",
+        "logoImage": "",
+        "sticky": true,
+        "menu": [
+            {
+                "label": "Home",
+                "href": "#home",
+                "children": []
             },
-            "price": 550,
-            "oldPrice": 690,
-            "stock": 5,
-            "image": ""
-          },
-          {
-            "id": "starter-website-package-b",
-            "sku": "STARTER-WEBSITE-PA-B",
-            "attributes": {
-              "size": "S",
-              "colour": "Navy"
+            {
+                "label": "About",
+                "href": "#about",
+                "children": []
             },
-            "price": 600,
-            "oldPrice": 760,
-            "stock": 3,
-            "image": ""
-          }
-        ],
-        "stock": 10,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Starter Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Starter Website Package",
-          "description": "Starter Website Package demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Business Website Package",
-        "slug": "business-website-package",
-        "id": "1002",
-        "sku": "BUSINESS-WEBSITE-P",
-        "type": "variable",
-        "category": "website-packages",
-        "brand": "LPCMS",
-        "tags": [
-          "website-packages",
-          "service",
-          "black",
-          "s"
-        ],
-        "price": 990,
-        "oldPrice": 1290,
-        "discountLabel": "-23%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Black",
-          "size": "S",
-          "material": "Service",
-          "license": "Business"
-        },
-        "variations": [
-          {
-            "id": "business-website-package-a",
-            "sku": "BUSINESS-WEBSITE-P-A",
-            "attributes": {
-              "size": "S",
-              "colour": "Black"
+            {
+                "label": "Services",
+                "href": "#services",
+                "children": []
             },
-            "price": 990,
-            "oldPrice": 1290,
-            "stock": 6,
-            "image": ""
-          },
-          {
-            "id": "business-website-package-b",
-            "sku": "BUSINESS-WEBSITE-P-B",
-            "attributes": {
-              "size": "M",
-              "colour": "Purple"
+            {
+                "label": "Gallery",
+                "href": "#gallery",
+                "children": []
             },
-            "price": 1040,
-            "oldPrice": 1360,
-            "stock": 4,
-            "image": ""
-          }
-        ],
-        "stock": 12,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Business Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Business Website Package",
-          "description": "Business Website Package demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Custom Quote Project",
-        "slug": "custom-quote-project",
-        "id": "1003",
-        "sku": "CUSTOM-QUOTE-PROJE",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "LPCMS",
-        "tags": [
-          "custom-services",
-          "cotton",
-          "white",
-          "m"
-        ],
-        "price": 0,
-        "oldPrice": 0,
-        "discountLabel": "Quote only",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "White",
-          "size": "M",
-          "material": "Cotton",
-          "duration": "Project"
-        },
-        "variations": [],
-        "stock": 0,
-        "inStock": true,
-        "text": "Quote-only custom product.",
-        "body": "<p>Custom Quote Project is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": false,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Custom Quote Project",
-          "description": "Custom Quote Project demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "SEO Audit Service",
-        "slug": "seo-audit-service",
-        "id": "1004",
-        "sku": "SEO-AUDIT-SERVICE",
-        "type": "simple",
-        "category": "seo-tools",
-        "brand": "LPCMS",
-        "tags": [
-          "seo-tools",
-          "leather",
-          "navy",
-          "l"
-        ],
-        "price": 180,
-        "oldPrice": 240,
-        "discountLabel": "-25%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1432888622747-4eb9a8f2c287?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Navy",
-          "size": "L",
-          "material": "Leather",
-          "duration": "One-off"
-        },
-        "variations": [],
-        "stock": 16,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>SEO Audit Service is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "SEO Audit Service",
-          "description": "SEO Audit Service demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Speed Optimization",
-        "slug": "speed-optimization",
-        "id": "1005",
-        "sku": "SPEED-OPTIMIZATION",
-        "type": "simple",
-        "category": "seo-tools",
-        "brand": "LPCMS",
-        "tags": [
-          "seo-tools",
-          "aluminum",
-          "purple",
-          "xl"
-        ],
-        "price": 320,
-        "oldPrice": 420,
-        "discountLabel": "-24%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Purple",
-          "size": "XL",
-          "material": "Aluminum",
-          "duration": "Monthly"
-        },
-        "variations": [],
-        "stock": 18,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Speed Optimization is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Speed Optimization",
-          "description": "Speed Optimization demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Monthly Care Plan",
-        "slug": "monthly-care-plan",
-        "id": "1006",
-        "sku": "MONTHLY-CARE-PLAN",
-        "type": "variable",
-        "category": "subscriptions",
-        "brand": "LPCMS",
-        "tags": [
-          "subscriptions",
-          "glass",
-          "green",
-          "custom"
-        ],
-        "price": 79,
-        "oldPrice": 99,
-        "discountLabel": "-20%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Green",
-          "size": "Custom",
-          "material": "Glass",
-          "duration": "Project"
-        },
-        "variations": [
-          {
-            "id": "monthly-care-plan-a",
-            "sku": "MONTHLY-CARE-PLAN-A",
-            "attributes": {
-              "size": "Custom",
-              "colour": "Green"
+            {
+                "label": "Blog",
+                "href": "#blog",
+                "children": []
             },
-            "price": 79,
-            "oldPrice": 99,
-            "stock": 10,
-            "image": ""
-          },
-          {
-            "id": "monthly-care-plan-b",
-            "sku": "MONTHLY-CARE-PLAN-B",
-            "attributes": {
-              "size": "XS",
-              "colour": "Orange"
+            {
+                "label": "Contact",
+                "href": "#contact",
+                "children": []
             },
-            "price": 84,
-            "oldPrice": 107,
-            "stock": 6,
-            "image": ""
-          }
-        ],
-        "stock": 20,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Monthly Care Plan is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Monthly Care Plan",
-          "description": "Monthly Care Plan demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Logo Design Add-on",
-        "slug": "logo-design-add-on",
-        "id": "1007",
-        "sku": "LOGO-DESIGN-ADD-ON",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "Studio",
-        "tags": [
-          "custom-services",
-          "digital",
-          "red",
-          "xs"
-        ],
-        "price": 250,
-        "oldPrice": 0,
-        "discountLabel": "",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Red",
-          "size": "XS",
-          "material": "Digital",
-          "duration": "One-off"
-        },
-        "variations": [],
-        "stock": 22,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Logo Design Add-on is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Logo Design Add-on",
-          "description": "Logo Design Add-on demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Brochure PDF Design",
-        "slug": "brochure-pdf-design",
-        "id": "1008",
-        "sku": "BROCHURE-PDF-DESIG",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "Studio",
-        "tags": [
-          "custom-services",
-          "service",
-          "gold",
-          "s"
-        ],
-        "price": 390,
-        "oldPrice": 490,
-        "discountLabel": "-20%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Gold",
-          "size": "S",
-          "material": "Service",
-          "duration": "Monthly"
-        },
-        "variations": [],
-        "stock": 24,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Brochure PDF Design is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Brochure PDF Design",
-          "description": "Brochure PDF Design demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Cotton Promo T-Shirt",
-        "slug": "cotton-promo-t-shirt",
-        "id": "1009",
-        "sku": "COTTON-PROMO-T-SHI",
-        "type": "variable",
-        "category": "merch",
-        "brand": "Garilla",
-        "tags": [
-          "merch",
-          "cotton",
-          "orange",
-          "m"
-        ],
-        "price": 24,
-        "oldPrice": 34,
-        "discountLabel": "-29%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Orange",
-          "size": "M",
-          "material": "Cotton"
-        },
-        "variations": [
-          {
-            "id": "cotton-promo-t-shirt-a",
-            "sku": "COTTON-PROMO-T-SHI-A",
-            "attributes": {
-              "size": "M",
-              "colour": "Orange"
+            {
+                "label": "Blog",
+                "href": "#blog",
+                "children": []
             },
-            "price": 24,
-            "oldPrice": 34,
-            "stock": 13,
-            "image": ""
-          },
-          {
-            "id": "cotton-promo-t-shirt-b",
-            "sku": "COTTON-PROMO-T-SHI-B",
-            "attributes": {
-              "size": "L",
-              "colour": "Silver"
-            },
-            "price": 29,
-            "oldPrice": 42,
-            "stock": 8,
-            "image": ""
-          }
-        ],
-        "stock": 26,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Cotton Promo T-Shirt is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Cotton Promo T-Shirt",
-          "description": "Cotton Promo T-Shirt demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Premium Hoodie",
-        "slug": "premium-hoodie",
-        "id": "1010",
-        "sku": "PREMIUM-HOODIE",
-        "type": "variable",
-        "category": "merch",
-        "brand": "Garilla",
-        "tags": [
-          "merch",
-          "leather",
-          "grey",
-          "l"
-        ],
-        "price": 54,
-        "oldPrice": 69,
-        "discountLabel": "-22%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Grey",
-          "size": "L",
-          "material": "Leather"
-        },
-        "variations": [
-          {
-            "id": "premium-hoodie-a",
-            "sku": "PREMIUM-HOODIE-A",
-            "attributes": {
-              "size": "L",
-              "colour": "Grey"
-            },
-            "price": 54,
-            "oldPrice": 69,
-            "stock": 14,
-            "image": ""
-          },
-          {
-            "id": "premium-hoodie-b",
-            "sku": "PREMIUM-HOODIE-B",
-            "attributes": {
-              "size": "XL",
-              "colour": "Pink"
-            },
-            "price": 59,
-            "oldPrice": 77,
-            "stock": 9,
-            "image": ""
-          }
-        ],
-        "stock": 28,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Premium Hoodie is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Premium Hoodie",
-          "description": "Premium Hoodie demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Leather Notebook",
-        "slug": "leather-notebook",
-        "id": "1011",
-        "sku": "LEATHER-NOTEBOOK",
-        "type": "simple",
-        "category": "merch",
-        "brand": "Garilla",
-        "tags": [
-          "merch",
-          "aluminum",
-          "brown",
-          "xl"
-        ],
-        "price": 18,
-        "oldPrice": 25,
-        "discountLabel": "-28%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Brown",
-          "size": "XL",
-          "material": "Aluminum"
-        },
-        "variations": [],
-        "stock": 30,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Leather Notebook is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Leather Notebook",
-          "description": "Leather Notebook demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Aluminium Water Bottle",
-        "slug": "aluminium-water-bottle",
-        "id": "1012",
-        "sku": "ALUMINIUM-WATER-BO",
-        "type": "variable",
-        "category": "merch",
-        "brand": "Garilla",
-        "tags": [
-          "merch",
-          "glass",
-          "silver",
-          "custom"
-        ],
-        "price": 15,
-        "oldPrice": 22,
-        "discountLabel": "-32%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Silver",
-          "size": "Custom",
-          "material": "Glass"
-        },
-        "variations": [
-          {
-            "id": "aluminium-water-bottle-a",
-            "sku": "ALUMINIUM-WATER-BO-A",
-            "attributes": {
-              "size": "Custom",
-              "colour": "Silver"
-            },
-            "price": 15,
-            "oldPrice": 22,
-            "stock": 16,
-            "image": ""
-          },
-          {
-            "id": "aluminium-water-bottle-b",
-            "sku": "ALUMINIUM-WATER-BO-B",
-            "attributes": {
-              "size": "XS",
-              "colour": "Beige"
-            },
-            "price": 20,
-            "oldPrice": 30,
-            "stock": 10,
-            "image": ""
-          }
-        ],
-        "stock": 32,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Aluminium Water Bottle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Aluminium Water Bottle",
-          "description": "Aluminium Water Bottle demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Glass Desk Sign",
-        "slug": "glass-desk-sign",
-        "id": "1013",
-        "sku": "GLASS-DESK-SIGN",
-        "type": "simple",
-        "category": "merch",
-        "brand": "Studio",
-        "tags": [
-          "merch",
-          "digital",
-          "pink",
-          "xs"
-        ],
-        "price": 48,
-        "oldPrice": 0,
-        "discountLabel": "",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Pink",
-          "size": "XS",
-          "material": "Digital"
-        },
-        "variations": [],
-        "stock": 34,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Glass Desk Sign is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Glass Desk Sign",
-          "description": "Glass Desk Sign demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Digital Download Pack",
-        "slug": "digital-download-pack",
-        "id": "1014",
-        "sku": "DIGITAL-DOWNLOAD-P",
-        "type": "simple",
-        "category": "digital-products",
-        "brand": "LPCMS",
-        "tags": [
-          "digital-products",
-          "service",
-          "sky",
-          "s"
-        ],
-        "price": 39,
-        "oldPrice": 59,
-        "discountLabel": "-34%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Sky",
-          "size": "S",
-          "material": "Service",
-          "license": "Business"
-        },
-        "variations": [],
-        "stock": 36,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Digital Download Pack is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Digital Download Pack",
-          "description": "Digital Download Pack demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Premium Template Bundle",
-        "slug": "premium-template-bundle",
-        "id": "1015",
-        "sku": "PREMIUM-TEMPLATE-B",
-        "type": "variable",
-        "category": "digital-products",
-        "brand": "LPCMS",
-        "tags": [
-          "digital-products",
-          "cotton",
-          "beige",
-          "m"
-        ],
-        "price": 89,
-        "oldPrice": 129,
-        "discountLabel": "-31%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Beige",
-          "size": "M",
-          "material": "Cotton",
-          "license": "Enterprise"
-        },
-        "variations": [
-          {
-            "id": "premium-template-bundle-a",
-            "sku": "PREMIUM-TEMPLATE-B-A",
-            "attributes": {
-              "size": "M",
-              "colour": "Beige"
-            },
-            "price": 89,
-            "oldPrice": 129,
-            "stock": 19,
-            "image": ""
-          },
-          {
-            "id": "premium-template-bundle-b",
-            "sku": "PREMIUM-TEMPLATE-B-B",
-            "attributes": {
-              "size": "L",
-              "colour": "Lime"
-            },
-            "price": 94,
-            "oldPrice": 199,
-            "stock": 12,
-            "image": ""
-          }
-        ],
-        "stock": 38,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Premium Template Bundle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Premium Template Bundle",
-          "description": "Premium Template Bundle demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Photo Gallery Setup",
-        "slug": "photo-gallery-setup",
-        "id": "1016",
-        "sku": "PHOTO-GALLERY-SETU",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "Studio",
-        "tags": [
-          "custom-services",
-          "leather",
-          "rose",
-          "l"
-        ],
-        "price": 160,
-        "oldPrice": 0,
-        "discountLabel": "",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Rose",
-          "size": "L",
-          "material": "Leather",
-          "duration": "One-off"
-        },
-        "variations": [],
-        "stock": 40,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Photo Gallery Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Photo Gallery Setup",
-          "description": "Photo Gallery Setup demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Contact Form Setup",
-        "slug": "contact-form-setup",
-        "id": "1017",
-        "sku": "CONTACT-FORM-SETUP",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "LPCMS",
-        "tags": [
-          "custom-services",
-          "aluminum",
-          "yellow",
-          "xl"
-        ],
-        "price": 120,
-        "oldPrice": 150,
-        "discountLabel": "-20%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Yellow",
-          "size": "XL",
-          "material": "Aluminum",
-          "duration": "Monthly"
-        },
-        "variations": [],
-        "stock": 42,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Contact Form Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Contact Form Setup",
-          "description": "Contact Form Setup demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Multilingual Setup",
-        "slug": "multilingual-setup",
-        "id": "1018",
-        "sku": "MULTILINGUAL-SETUP",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "LPCMS",
-        "tags": [
-          "custom-services",
-          "glass",
-          "lime",
-          "custom"
-        ],
-        "price": 280,
-        "oldPrice": 350,
-        "discountLabel": "-20%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Lime",
-          "size": "Custom",
-          "material": "Glass",
-          "duration": "Project"
-        },
-        "variations": [],
-        "stock": 44,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Multilingual Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Multilingual Setup",
-          "description": "Multilingual Setup demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "PWA Install Setup",
-        "slug": "pwa-install-setup",
-        "id": "1019",
-        "sku": "PWA-INSTALL-SETUP",
-        "type": "simple",
-        "category": "custom-services",
-        "brand": "LPCMS",
-        "tags": [
-          "custom-services",
-          "digital",
-          "clear",
-          "xs"
-        ],
-        "price": 210,
-        "oldPrice": 260,
-        "discountLabel": "-19%",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Clear",
-          "size": "XS",
-          "material": "Digital",
-          "duration": "One-off"
-        },
-        "variations": [],
-        "stock": 46,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>PWA Install Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "PWA Install Setup",
-          "description": "PWA Install Setup demo product.",
-          "image": ""
-        }
-      },
-      {
-        "title": "Enterprise Custom Build",
-        "slug": "enterprise-custom-build",
-        "id": "1020",
-        "sku": "ENTERPRISE-CUSTOM-",
-        "type": "variable",
-        "category": "website-packages",
-        "brand": "LPCMS",
-        "tags": [
-          "website-packages",
-          "service",
-          "cream",
-          "s"
-        ],
-        "price": 2500,
-        "oldPrice": 0,
-        "discountLabel": "Popular",
-        "currency": "EUR",
-        "image": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80",
-        "gallery": [],
-        "attributes": {
-          "colour": "Cream",
-          "size": "S",
-          "material": "Service",
-          "license": "Custom"
-        },
-        "variations": [
-          {
-            "id": "enterprise-custom-build-a",
-            "sku": "ENTERPRISE-CUSTOM--A",
-            "attributes": {
-              "size": "S",
-              "colour": "Cream"
-            },
-            "price": 2500,
-            "oldPrice": 0,
-            "stock": 24,
-            "image": ""
-          },
-          {
-            "id": "enterprise-custom-build-b",
-            "sku": "ENTERPRISE-CUSTOM--B",
-            "attributes": {
-              "size": "M",
-              "colour": "White"
-            },
-            "price": 2550,
-            "oldPrice": 0,
-            "stock": 16,
-            "image": ""
-          }
-        ],
-        "stock": 48,
-        "inStock": true,
-        "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
-        "body": "<p>Enterprise Custom Build is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
-        "features": [
-          "Ajax filter demo",
-          "Modal product details",
-          "Cart / quote support"
-        ],
-        "buyUrl": "#contact",
-        "buyButton": true,
-        "quoteButton": true,
-        "related": [],
-        "seo": {
-          "title": "Enterprise Custom Build",
-          "description": "Enterprise Custom Build demo product.",
-          "image": ""
-        }
-      }
-    ],
-    "shopEnabled": true,
-    "catalogEnabled": true,
-    "searchEnabled": true,
-    "filterEnabled": true,
-    "tabletColumns": 2,
-    "mobileColumns": 1,
-    "cartEnabled": true,
-    "cartTitle": "Shopping cart",
-    "cartButtonText": "Checkout",
-    "checkoutButtonText": "Send order",
-    "categories": [
-      {
-        "slug": "website-packages",
-        "title": "Website Packages"
-      },
-      {
-        "slug": "custom-services",
-        "title": "Custom Services"
-      },
-      {
-        "slug": "seo-tools",
-        "title": "SEO & Performance"
-      },
-      {
-        "slug": "subscriptions",
-        "title": "Subscriptions"
-      },
-      {
-        "slug": "merch",
-        "title": "Merchandise"
-      },
-      {
-        "slug": "digital-products",
-        "title": "Digital Products"
-      }
-    ],
-    "attributeFilters": [
-      {
-        "key": "colour",
-        "label": "Colour",
-        "options": [
-          "Blue",
-          "Black",
-          "White",
-          "Navy",
-          "Purple",
-          "Green",
-          "Red",
-          "Gold",
-          "Orange",
-          "Grey",
-          "Brown",
-          "Silver",
-          "Pink",
-          "Sky",
-          "Beige",
-          "Rose",
-          "Yellow",
-          "Lime",
-          "Clear",
-          "Cream"
+            {
+                "label": "Contact",
+                "href": "#contact",
+                "children": []
+            }
         ]
-      },
-      {
-        "key": "size",
-        "label": "Size",
-        "options": [
-          "XS",
-          "S",
-          "M",
-          "L",
-          "XL",
-          "Custom"
-        ]
-      },
-      {
-        "key": "material",
-        "label": "Material",
-        "options": [
-          "Digital",
-          "Service",
-          "Cotton",
-          "Leather",
-          "Aluminum",
-          "Glass"
-        ]
-      },
-      {
-        "key": "license",
-        "label": "License",
-        "options": [
-          "Standard",
-          "Business",
-          "Enterprise",
-          "Custom"
-        ]
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "options": [
-          "One-off",
-          "Monthly",
-          "Project"
-        ]
-      }
-    ],
-    "payment": {
-      "directDebit": {
+    },
+    "hero": {
         "enabled": true,
-        "title": "Direct bank transfer / direct debit",
-        "instructions": "Submit the order form and we will confirm payment details. Add your order reference to the payment message.",
-        "accountName": "Your Company Ltd",
-        "iban": "",
-        "swift": "",
-        "bankName": "",
-        "referencePrefix": "LPCMS"
-      }
-    }
-  },
-  "blog": {
-    "enabled": true,
-    "title": "Blog",
-    "subtitle": "JSON posts with modal views, SEO fields, and share buttons.",
-    "batch": 3,
-    "showButton": true,
-    "buttonText": "Load more posts",
-    "items": [
-      {
-        "title": "How this flat CMS works",
-        "slug": "how-flat-cms-works",
-        "date": "2026-06-26",
-        "image": "",
-        "excerpt": "PHP handles JSON storage and admin APIs. React renders the one-page DOM.",
-        "body": "<p>This CMS keeps content in JSON and renders it with React. The same index.php serves the frontend, APIs, admin login, uploads, forms, redirects, and SEO metadata.</p>",
-        "seo": {
-          "title": "How this flat CMS works",
-          "description": "Learn how a one-file React and PHP flat CMS works.",
-          "image": ""
-        }
-      }
-    ]
-  },
-  "pages": {
-    "enabled": true,
-    "items": [
-      {
-        "title": "Privacy Policy",
-        "slug": "privacy-policy",
-        "excerpt": "Privacy policy page managed from JSON.",
-        "body": "<p>Update this privacy policy from the JSON editor or through future page block controls.</p>",
-        "seo": {
-          "title": "Privacy Policy",
-          "description": "Privacy policy for this website.",
-          "image": ""
-        }
-      }
-    ]
-  },
-  "contact": {
-    "enabled": true,
-    "title": "Contact us",
-    "subtitle": "Map, details, modal form, and social share/follow.",
-    "mapEmbed": "https://www.google.com/maps?q=Riga%2C%20Latvia&output=embed",
-    "details": {
-      "address": "Riga, Latvia",
-      "phone": "+371 00 000 000",
-      "email": "hello@example.com",
-      "hours": "Mon-Fri 09:00-18:00"
+        "slides": [
+            {
+                "eyebrow": "One file CMS",
+                "title": "Flat Headless React CMS powered by JSON",
+                "text": "Inline edit content, manage SEO, build sections, galleries, blogs, products, and forms without a database.",
+                "buttonText": "Start editing",
+                "buttonHref": "#about",
+                "image": "",
+                "bg": "",
+                "seoH1": true
+            }
+        ]
     },
-    "formButtonText": "Send request"
-  },
-  "cta": {
-    "enabled": true,
-    "title": "Ready to launch a fast",
-    "text": "Open the admin panel, change the content, upload images, and publish.",
-    "buttonText": "Open contact form"
-  },
-  "footer": {
-    "copy": "Copyright {year} FlatCMS. All rights reserved.",
-    "menu": [
-      {
-        "label": "Privacy",
-        "href": "/page/privacy-policy"
-      },
-      {
-        "label": "Contact",
-        "href": "#contact"
-      }
+    "about": {
+        "enabled": true,
+        "title": "About us",
+        "subtitle": "A clean Bootstrap-style landing page with inline admin UX.",
+        "image": "",
+        "body": "<p>Login securely, then click text or image blocks directly on the page. Images can be clicked or dragged into place and are automatically converted to compressed AVIF files.</p>"
+    },
+    "stats": {
+        "enabled": true,
+        "title": "Numbers that matter",
+        "subtitle": "Small animated counters for trust, speed, and proof points.",
+        "items": [
+            {
+                "number": "100%",
+                "label": "Flat-file JSON content"
+            },
+            {
+                "number": "1",
+                "label": "PHP application file"
+            },
+            {
+                "number": "0",
+                "label": "Database tables"
+            },
+            {
+                "number": "SEO",
+                "label": "Clean URLs and meta controls"
+            }
+        ]
+    },
+    "features": {
+        "enabled": true,
+        "title": "Built for fast landing pages",
+        "subtitle": "Reusable editable feature rows with icons, text, and actions.",
+        "image": "",
+        "items": [
+            {
+                "title": "Visual inline editing",
+                "text": "Click headings, paragraphs, cards, and modal content directly on the page.",
+                "icon": "bi bi-magic",
+                "image": ""
+            },
+            {
+                "title": "Product catalogue mode",
+                "text": "Run products like blog posts with modals, prices, discounts, galleries, buy links, and quote baskets.",
+                "icon": "bi bi-bag-check",
+                "image": ""
+            },
+            {
+                "title": "Performance first",
+                "text": "Optional libraries, asset cache headers, compression rules, and JSON-only content keep the page lightweight.",
+                "icon": "bi bi-speedometer2",
+                "image": ""
+            }
+        ]
+    },
+    "process": {
+        "enabled": true,
+        "title": "How it works",
+        "subtitle": "A simple editable process timeline.",
+        "items": [
+            {
+                "title": "Upload",
+                "text": "Upload index.php and open the site once to create JSON and assets.",
+                "icon": "bi bi-cloud-arrow-up",
+                "image": ""
+            },
+            {
+                "title": "Edit",
+                "text": "Login securely and edit content inline or from the admin tabs.",
+                "icon": "bi bi-pencil-square",
+                "image": ""
+            },
+            {
+                "title": "Publish",
+                "text": "Save JSON, sync .htaccess, and publish fast SEO-ready pages.",
+                "icon": "bi bi-rocket-takeoff",
+                "image": ""
+            }
+        ]
+    },
+    "pricing": {
+        "enabled": true,
+        "title": "Pricing blocks",
+        "subtitle": "Optional editable pricing cards for services, subscriptions, or packages.",
+        "items": [
+            {
+                "title": "Starter",
+                "price": "€550",
+                "period": "one time",
+                "text": "Landing page setup with inline editing.",
+                "features": [
+                    "One-page website",
+                    "SEO basics",
+                    "Contact form"
+                ],
+                "buttonText": "Request offer",
+                "buttonHref": "#contact"
+            },
+            {
+                "title": "Business",
+                "price": "€990",
+                "period": "one time",
+                "text": "More sections, products, gallery, and quote flow.",
+                "features": [
+                    "Product catalogue",
+                    "Quote basket",
+                    "Analytics/cookies"
+                ],
+                "buttonText": "Request offer",
+                "buttonHref": "#contact"
+            },
+            {
+                "title": "Custom",
+                "price": "Quote",
+                "period": "project",
+                "text": "Custom blocks, integrations, and design polish.",
+                "features": [
+                    "Custom sections",
+                    "Advanced forms",
+                    "Theme tuning"
+                ],
+                "buttonText": "Add to quote",
+                "buttonHref": "#products"
+            }
+        ]
+    },
+    "faq": {
+        "enabled": true,
+        "title": "Frequently asked questions",
+        "subtitle": "Bootstrap-style accordion content managed from JSON.",
+        "items": [
+            {
+                "question": "Can LPCMS run without a database?",
+                "answer": "Yes. Content, settings, SEO, products, redirects, and forms are stored in JSON."
+            },
+            {
+                "question": "Can products be quote-only?",
+                "answer": "Yes. Set product price to 0 and the buy button is hidden while Add to quote stays available."
+            },
+            {
+                "question": "Can I disable libraries?",
+                "answer": "Yes. Admin library settings let you connect or disconnect optional frontend libraries."
+            }
+        ]
+    },
+    "services": {
+        "enabled": true,
+        "title": "Services",
+        "subtitle": "Cards with AJAX-style load more.",
+        "batch": 3,
+        "showButton": true,
+        "buttonText": "Load more services",
+        "items": [
+            {
+                "title": "Headless JSON content",
+                "text": "All editable content is stored in data.json.",
+                "icon": "bi bi-braces",
+                "image": "",
+                "buttonText": "Read more",
+                "buttonHref": "#contact"
+            },
+            {
+                "title": "Inline editing",
+                "text": "Edit headings, text, cards, and HTML blocks directly on the page.",
+                "icon": "bi bi-pencil-square",
+                "image": "",
+                "buttonText": "Read more",
+                "buttonHref": "#contact"
+            },
+            {
+                "title": "SEO controls",
+                "text": "Set global and post-level meta title, descriptions, OG images, canonical URLs, and JSON-LD.",
+                "icon": "bi bi-search-heart",
+                "image": "",
+                "buttonText": "Read more",
+                "buttonHref": "#contact"
+            }
+        ]
+    },
+    "gallery": {
+        "enabled": true,
+        "title": "Gallery",
+        "subtitle": "Directory-based photos from assets/gallery or uploaded files.",
+        "batch": 6,
+        "showButton": true,
+        "buttonText": "Load more photos",
+        "items": [
+            {
+                "src": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80",
+                "alt": "Office workspace"
+            },
+            {
+                "src": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80",
+                "alt": "Team meeting"
+            },
+            {
+                "src": "https://images.unsplash.com/photo-1521737852567-6949f3f9f2b5?auto=format&fit=crop&w=900&q=80",
+                "alt": "Creative team"
+            }
+        ]
+    },
+    "testimonials": {
+        "enabled": true,
+        "title": "Testimonials",
+        "subtitle": "Customer quote cards with load more.",
+        "batch": 3,
+        "showButton": true,
+        "buttonText": "Load more testimonials",
+        "items": [
+            {
+                "name": "Client Name",
+                "role": "Founder",
+                "text": "This CMS gives us a simple editing flow without a database.",
+                "photo": ""
+            }
+        ]
+    },
+    "products": {
+        "enabled": true,
+        "title": "Your Products",
+        "subtitle": "Ajax catalogue with compact dropdown filters, product search, price range, categories, variation filters, modal details, cart, quote basket, and bank transfer order flow.",
+        "mode": "catalog",
+        "shopEnabled": true,
+        "catalogEnabled": true,
+        "searchEnabled": true,
+        "filterEnabled": true,
+        "homeLimit": 12,
+        "batch": 12,
+        "desktopColumns": 4,
+        "tabletColumns": 2,
+        "mobileColumns": 1,
+        "showButton": true,
+        "buttonText": "Load more products",
+        "showBuyButton": true,
+        "showQuoteButton": true,
+        "buyButtonText": "Buy",
+        "quoteButtonText": "Add to quote",
+        "basketEnabled": true,
+        "basketTitle": "Quote basket",
+        "basketButtonText": "Send quote request",
+        "cartEnabled": true,
+        "cartTitle": "Shopping cart",
+        "cartButtonText": "Checkout",
+        "checkoutButtonText": "Send order",
+        "currency": "EUR",
+        "categories": [
+            {
+                "slug": "website-packages",
+                "title": "Website Packages"
+            },
+            {
+                "slug": "custom-services",
+                "title": "Custom Services"
+            },
+            {
+                "slug": "seo-tools",
+                "title": "SEO & Performance"
+            },
+            {
+                "slug": "subscriptions",
+                "title": "Subscriptions"
+            },
+            {
+                "slug": "merch",
+                "title": "Merchandise"
+            },
+            {
+                "slug": "digital-products",
+                "title": "Digital Products"
+            }
+        ],
+        "attributeFilters": [
+            {
+                "key": "colour",
+                "label": "Colour",
+                "options": [
+                    "Blue",
+                    "Black",
+                    "White",
+                    "Navy",
+                    "Purple",
+                    "Green",
+                    "Red",
+                    "Gold",
+                    "Orange",
+                    "Grey",
+                    "Brown",
+                    "Silver",
+                    "Pink",
+                    "Sky",
+                    "Beige",
+                    "Rose",
+                    "Yellow",
+                    "Lime",
+                    "Clear",
+                    "Cream"
+                ]
+            },
+            {
+                "key": "size",
+                "label": "Size",
+                "options": [
+                    "XS",
+                    "S",
+                    "M",
+                    "L",
+                    "XL",
+                    "Custom"
+                ]
+            },
+            {
+                "key": "material",
+                "label": "Material",
+                "options": [
+                    "Digital",
+                    "Service",
+                    "Cotton",
+                    "Leather",
+                    "Aluminum",
+                    "Glass"
+                ]
+            },
+            {
+                "key": "license",
+                "label": "License",
+                "options": [
+                    "Standard",
+                    "Business",
+                    "Enterprise",
+                    "Custom"
+                ]
+            },
+            {
+                "key": "duration",
+                "label": "Duration",
+                "options": [
+                    "One-off",
+                    "Monthly",
+                    "Project"
+                ]
+            }
+        ],
+        "payment": {
+            "directDebit": {
+                "enabled": true,
+                "title": "Direct bank transfer / direct debit",
+                "instructions": "Submit the order form and we will confirm payment details. Add your order reference to the payment message.",
+                "accountName": "Your Company Ltd",
+                "iban": "",
+                "swift": "",
+                "bankName": "",
+                "referencePrefix": "LPCMS"
+            }
+        },
+        "items": [
+            {
+                "title": "Starter Website Package",
+                "slug": "starter-website-package",
+                "id": "1001",
+                "sku": "STARTER-WEBSITE-PA",
+                "type": "variable",
+                "category": "website-packages",
+                "brand": "LPCMS",
+                "tags": [
+                    "website-packages",
+                    "digital",
+                    "blue",
+                    "xs"
+                ],
+                "price": 550,
+                "oldPrice": 690,
+                "discountLabel": "-20%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Blue",
+                    "size": "XS",
+                    "material": "Digital",
+                    "license": "Standard"
+                },
+                "variations": [
+                    {
+                        "id": "starter-website-package-a",
+                        "sku": "STARTER-WEBSITE-PA-A",
+                        "attributes": {
+                            "size": "XS",
+                            "colour": "Blue"
+                        },
+                        "price": 550,
+                        "oldPrice": 690,
+                        "stock": 5,
+                        "image": ""
+                    },
+                    {
+                        "id": "starter-website-package-b",
+                        "sku": "STARTER-WEBSITE-PA-B",
+                        "attributes": {
+                            "size": "S",
+                            "colour": "Navy"
+                        },
+                        "price": 600,
+                        "oldPrice": 760,
+                        "stock": 3,
+                        "image": ""
+                    }
+                ],
+                "stock": 10,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Starter Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Starter Website Package",
+                    "description": "Starter Website Package demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Business Website Package",
+                "slug": "business-website-package",
+                "id": "1002",
+                "sku": "BUSINESS-WEBSITE-P",
+                "type": "variable",
+                "category": "website-packages",
+                "brand": "LPCMS",
+                "tags": [
+                    "website-packages",
+                    "service",
+                    "black",
+                    "s"
+                ],
+                "price": 990,
+                "oldPrice": 1290,
+                "discountLabel": "-23%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Black",
+                    "size": "S",
+                    "material": "Service",
+                    "license": "Business"
+                },
+                "variations": [
+                    {
+                        "id": "business-website-package-a",
+                        "sku": "BUSINESS-WEBSITE-P-A",
+                        "attributes": {
+                            "size": "S",
+                            "colour": "Black"
+                        },
+                        "price": 990,
+                        "oldPrice": 1290,
+                        "stock": 6,
+                        "image": ""
+                    },
+                    {
+                        "id": "business-website-package-b",
+                        "sku": "BUSINESS-WEBSITE-P-B",
+                        "attributes": {
+                            "size": "M",
+                            "colour": "Purple"
+                        },
+                        "price": 1040,
+                        "oldPrice": 1360,
+                        "stock": 4,
+                        "image": ""
+                    }
+                ],
+                "stock": 12,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Business Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Business Website Package",
+                    "description": "Business Website Package demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Custom Quote Project",
+                "slug": "custom-quote-project",
+                "id": "1003",
+                "sku": "CUSTOM-QUOTE-PROJE",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "LPCMS",
+                "tags": [
+                    "custom-services",
+                    "cotton",
+                    "white",
+                    "m"
+                ],
+                "price": 0,
+                "oldPrice": 0,
+                "discountLabel": "Quote only",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "White",
+                    "size": "M",
+                    "material": "Cotton",
+                    "duration": "Project"
+                },
+                "variations": [],
+                "stock": 0,
+                "inStock": true,
+                "text": "Quote-only custom product.",
+                "body": "<p>Custom Quote Project is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": false,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Custom Quote Project",
+                    "description": "Custom Quote Project demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "SEO Audit Service",
+                "slug": "seo-audit-service",
+                "id": "1004",
+                "sku": "SEO-AUDIT-SERVICE",
+                "type": "simple",
+                "category": "seo-tools",
+                "brand": "LPCMS",
+                "tags": [
+                    "seo-tools",
+                    "leather",
+                    "navy",
+                    "l"
+                ],
+                "price": 180,
+                "oldPrice": 240,
+                "discountLabel": "-25%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1432888622747-4eb9a8f2c287?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Navy",
+                    "size": "L",
+                    "material": "Leather",
+                    "duration": "One-off"
+                },
+                "variations": [],
+                "stock": 16,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>SEO Audit Service is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "SEO Audit Service",
+                    "description": "SEO Audit Service demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Speed Optimization",
+                "slug": "speed-optimization",
+                "id": "1005",
+                "sku": "SPEED-OPTIMIZATION",
+                "type": "simple",
+                "category": "seo-tools",
+                "brand": "LPCMS",
+                "tags": [
+                    "seo-tools",
+                    "aluminum",
+                    "purple",
+                    "xl"
+                ],
+                "price": 320,
+                "oldPrice": 420,
+                "discountLabel": "-24%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Purple",
+                    "size": "XL",
+                    "material": "Aluminum",
+                    "duration": "Monthly"
+                },
+                "variations": [],
+                "stock": 18,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Speed Optimization is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Speed Optimization",
+                    "description": "Speed Optimization demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Monthly Care Plan",
+                "slug": "monthly-care-plan",
+                "id": "1006",
+                "sku": "MONTHLY-CARE-PLAN",
+                "type": "variable",
+                "category": "subscriptions",
+                "brand": "LPCMS",
+                "tags": [
+                    "subscriptions",
+                    "glass",
+                    "green",
+                    "custom"
+                ],
+                "price": 79,
+                "oldPrice": 99,
+                "discountLabel": "-20%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Green",
+                    "size": "Custom",
+                    "material": "Glass",
+                    "duration": "Project"
+                },
+                "variations": [
+                    {
+                        "id": "monthly-care-plan-a",
+                        "sku": "MONTHLY-CARE-PLAN-A",
+                        "attributes": {
+                            "size": "Custom",
+                            "colour": "Green"
+                        },
+                        "price": 79,
+                        "oldPrice": 99,
+                        "stock": 10,
+                        "image": ""
+                    },
+                    {
+                        "id": "monthly-care-plan-b",
+                        "sku": "MONTHLY-CARE-PLAN-B",
+                        "attributes": {
+                            "size": "XS",
+                            "colour": "Orange"
+                        },
+                        "price": 84,
+                        "oldPrice": 107,
+                        "stock": 6,
+                        "image": ""
+                    }
+                ],
+                "stock": 20,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Monthly Care Plan is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Monthly Care Plan",
+                    "description": "Monthly Care Plan demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Logo Design Add-on",
+                "slug": "logo-design-add-on",
+                "id": "1007",
+                "sku": "LOGO-DESIGN-ADD-ON",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "Studio",
+                "tags": [
+                    "custom-services",
+                    "digital",
+                    "red",
+                    "xs"
+                ],
+                "price": 250,
+                "oldPrice": 0,
+                "discountLabel": "",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Red",
+                    "size": "XS",
+                    "material": "Digital",
+                    "duration": "One-off"
+                },
+                "variations": [],
+                "stock": 22,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Logo Design Add-on is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Logo Design Add-on",
+                    "description": "Logo Design Add-on demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Brochure PDF Design",
+                "slug": "brochure-pdf-design",
+                "id": "1008",
+                "sku": "BROCHURE-PDF-DESIG",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "Studio",
+                "tags": [
+                    "custom-services",
+                    "service",
+                    "gold",
+                    "s"
+                ],
+                "price": 390,
+                "oldPrice": 490,
+                "discountLabel": "-20%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Gold",
+                    "size": "S",
+                    "material": "Service",
+                    "duration": "Monthly"
+                },
+                "variations": [],
+                "stock": 24,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Brochure PDF Design is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Brochure PDF Design",
+                    "description": "Brochure PDF Design demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Cotton Promo T-Shirt",
+                "slug": "cotton-promo-t-shirt",
+                "id": "1009",
+                "sku": "COTTON-PROMO-T-SHI",
+                "type": "variable",
+                "category": "merch",
+                "brand": "Garilla",
+                "tags": [
+                    "merch",
+                    "cotton",
+                    "orange",
+                    "m"
+                ],
+                "price": 24,
+                "oldPrice": 34,
+                "discountLabel": "-29%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Orange",
+                    "size": "M",
+                    "material": "Cotton"
+                },
+                "variations": [
+                    {
+                        "id": "cotton-promo-t-shirt-a",
+                        "sku": "COTTON-PROMO-T-SHI-A",
+                        "attributes": {
+                            "size": "M",
+                            "colour": "Orange"
+                        },
+                        "price": 24,
+                        "oldPrice": 34,
+                        "stock": 13,
+                        "image": ""
+                    },
+                    {
+                        "id": "cotton-promo-t-shirt-b",
+                        "sku": "COTTON-PROMO-T-SHI-B",
+                        "attributes": {
+                            "size": "L",
+                            "colour": "Silver"
+                        },
+                        "price": 29,
+                        "oldPrice": 42,
+                        "stock": 8,
+                        "image": ""
+                    }
+                ],
+                "stock": 26,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Cotton Promo T-Shirt is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Cotton Promo T-Shirt",
+                    "description": "Cotton Promo T-Shirt demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Premium Hoodie",
+                "slug": "premium-hoodie",
+                "id": "1010",
+                "sku": "PREMIUM-HOODIE",
+                "type": "variable",
+                "category": "merch",
+                "brand": "Garilla",
+                "tags": [
+                    "merch",
+                    "leather",
+                    "grey",
+                    "l"
+                ],
+                "price": 54,
+                "oldPrice": 69,
+                "discountLabel": "-22%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Grey",
+                    "size": "L",
+                    "material": "Leather"
+                },
+                "variations": [
+                    {
+                        "id": "premium-hoodie-a",
+                        "sku": "PREMIUM-HOODIE-A",
+                        "attributes": {
+                            "size": "L",
+                            "colour": "Grey"
+                        },
+                        "price": 54,
+                        "oldPrice": 69,
+                        "stock": 14,
+                        "image": ""
+                    },
+                    {
+                        "id": "premium-hoodie-b",
+                        "sku": "PREMIUM-HOODIE-B",
+                        "attributes": {
+                            "size": "XL",
+                            "colour": "Pink"
+                        },
+                        "price": 59,
+                        "oldPrice": 77,
+                        "stock": 9,
+                        "image": ""
+                    }
+                ],
+                "stock": 28,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Premium Hoodie is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Premium Hoodie",
+                    "description": "Premium Hoodie demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Leather Notebook",
+                "slug": "leather-notebook",
+                "id": "1011",
+                "sku": "LEATHER-NOTEBOOK",
+                "type": "simple",
+                "category": "merch",
+                "brand": "Garilla",
+                "tags": [
+                    "merch",
+                    "aluminum",
+                    "brown",
+                    "xl"
+                ],
+                "price": 18,
+                "oldPrice": 25,
+                "discountLabel": "-28%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Brown",
+                    "size": "XL",
+                    "material": "Aluminum"
+                },
+                "variations": [],
+                "stock": 30,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Leather Notebook is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Leather Notebook",
+                    "description": "Leather Notebook demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Aluminium Water Bottle",
+                "slug": "aluminium-water-bottle",
+                "id": "1012",
+                "sku": "ALUMINIUM-WATER-BO",
+                "type": "variable",
+                "category": "merch",
+                "brand": "Garilla",
+                "tags": [
+                    "merch",
+                    "glass",
+                    "silver",
+                    "custom"
+                ],
+                "price": 15,
+                "oldPrice": 22,
+                "discountLabel": "-32%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Silver",
+                    "size": "Custom",
+                    "material": "Glass"
+                },
+                "variations": [
+                    {
+                        "id": "aluminium-water-bottle-a",
+                        "sku": "ALUMINIUM-WATER-BO-A",
+                        "attributes": {
+                            "size": "Custom",
+                            "colour": "Silver"
+                        },
+                        "price": 15,
+                        "oldPrice": 22,
+                        "stock": 16,
+                        "image": ""
+                    },
+                    {
+                        "id": "aluminium-water-bottle-b",
+                        "sku": "ALUMINIUM-WATER-BO-B",
+                        "attributes": {
+                            "size": "XS",
+                            "colour": "Beige"
+                        },
+                        "price": 20,
+                        "oldPrice": 30,
+                        "stock": 10,
+                        "image": ""
+                    }
+                ],
+                "stock": 32,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Aluminium Water Bottle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Aluminium Water Bottle",
+                    "description": "Aluminium Water Bottle demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Glass Desk Sign",
+                "slug": "glass-desk-sign",
+                "id": "1013",
+                "sku": "GLASS-DESK-SIGN",
+                "type": "simple",
+                "category": "merch",
+                "brand": "Studio",
+                "tags": [
+                    "merch",
+                    "digital",
+                    "pink",
+                    "xs"
+                ],
+                "price": 48,
+                "oldPrice": 0,
+                "discountLabel": "",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Pink",
+                    "size": "XS",
+                    "material": "Digital"
+                },
+                "variations": [],
+                "stock": 34,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Glass Desk Sign is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Glass Desk Sign",
+                    "description": "Glass Desk Sign demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Digital Download Pack",
+                "slug": "digital-download-pack",
+                "id": "1014",
+                "sku": "DIGITAL-DOWNLOAD-P",
+                "type": "simple",
+                "category": "digital-products",
+                "brand": "LPCMS",
+                "tags": [
+                    "digital-products",
+                    "service",
+                    "sky",
+                    "s"
+                ],
+                "price": 39,
+                "oldPrice": 59,
+                "discountLabel": "-34%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Sky",
+                    "size": "S",
+                    "material": "Service",
+                    "license": "Business"
+                },
+                "variations": [],
+                "stock": 36,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Digital Download Pack is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Digital Download Pack",
+                    "description": "Digital Download Pack demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Premium Template Bundle",
+                "slug": "premium-template-bundle",
+                "id": "1015",
+                "sku": "PREMIUM-TEMPLATE-B",
+                "type": "variable",
+                "category": "digital-products",
+                "brand": "LPCMS",
+                "tags": [
+                    "digital-products",
+                    "cotton",
+                    "beige",
+                    "m"
+                ],
+                "price": 89,
+                "oldPrice": 129,
+                "discountLabel": "-31%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Beige",
+                    "size": "M",
+                    "material": "Cotton",
+                    "license": "Enterprise"
+                },
+                "variations": [
+                    {
+                        "id": "premium-template-bundle-a",
+                        "sku": "PREMIUM-TEMPLATE-B-A",
+                        "attributes": {
+                            "size": "M",
+                            "colour": "Beige"
+                        },
+                        "price": 89,
+                        "oldPrice": 129,
+                        "stock": 19,
+                        "image": ""
+                    },
+                    {
+                        "id": "premium-template-bundle-b",
+                        "sku": "PREMIUM-TEMPLATE-B-B",
+                        "attributes": {
+                            "size": "L",
+                            "colour": "Lime"
+                        },
+                        "price": 94,
+                        "oldPrice": 199,
+                        "stock": 12,
+                        "image": ""
+                    }
+                ],
+                "stock": 38,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Premium Template Bundle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Premium Template Bundle",
+                    "description": "Premium Template Bundle demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Photo Gallery Setup",
+                "slug": "photo-gallery-setup",
+                "id": "1016",
+                "sku": "PHOTO-GALLERY-SETU",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "Studio",
+                "tags": [
+                    "custom-services",
+                    "leather",
+                    "rose",
+                    "l"
+                ],
+                "price": 160,
+                "oldPrice": 0,
+                "discountLabel": "",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Rose",
+                    "size": "L",
+                    "material": "Leather",
+                    "duration": "One-off"
+                },
+                "variations": [],
+                "stock": 40,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Photo Gallery Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Photo Gallery Setup",
+                    "description": "Photo Gallery Setup demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Contact Form Setup",
+                "slug": "contact-form-setup",
+                "id": "1017",
+                "sku": "CONTACT-FORM-SETUP",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "LPCMS",
+                "tags": [
+                    "custom-services",
+                    "aluminum",
+                    "yellow",
+                    "xl"
+                ],
+                "price": 120,
+                "oldPrice": 150,
+                "discountLabel": "-20%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Yellow",
+                    "size": "XL",
+                    "material": "Aluminum",
+                    "duration": "Monthly"
+                },
+                "variations": [],
+                "stock": 42,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Contact Form Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Contact Form Setup",
+                    "description": "Contact Form Setup demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Multilingual Setup",
+                "slug": "multilingual-setup",
+                "id": "1018",
+                "sku": "MULTILINGUAL-SETUP",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "LPCMS",
+                "tags": [
+                    "custom-services",
+                    "glass",
+                    "lime",
+                    "custom"
+                ],
+                "price": 280,
+                "oldPrice": 350,
+                "discountLabel": "-20%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Lime",
+                    "size": "Custom",
+                    "material": "Glass",
+                    "duration": "Project"
+                },
+                "variations": [],
+                "stock": 44,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Multilingual Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Multilingual Setup",
+                    "description": "Multilingual Setup demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "PWA Install Setup",
+                "slug": "pwa-install-setup",
+                "id": "1019",
+                "sku": "PWA-INSTALL-SETUP",
+                "type": "simple",
+                "category": "custom-services",
+                "brand": "LPCMS",
+                "tags": [
+                    "custom-services",
+                    "digital",
+                    "clear",
+                    "xs"
+                ],
+                "price": 210,
+                "oldPrice": 260,
+                "discountLabel": "-19%",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Clear",
+                    "size": "XS",
+                    "material": "Digital",
+                    "duration": "One-off"
+                },
+                "variations": [],
+                "stock": 46,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>PWA Install Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "PWA Install Setup",
+                    "description": "PWA Install Setup demo product.",
+                    "image": ""
+                }
+            },
+            {
+                "title": "Enterprise Custom Build",
+                "slug": "enterprise-custom-build",
+                "id": "1020",
+                "sku": "ENTERPRISE-CUSTOM-",
+                "type": "variable",
+                "category": "website-packages",
+                "brand": "LPCMS",
+                "tags": [
+                    "website-packages",
+                    "service",
+                    "cream",
+                    "s"
+                ],
+                "price": 2500,
+                "oldPrice": 0,
+                "discountLabel": "Popular",
+                "currency": "EUR",
+                "image": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80",
+                "gallery": [],
+                "attributes": {
+                    "colour": "Cream",
+                    "size": "S",
+                    "material": "Service",
+                    "license": "Custom"
+                },
+                "variations": [
+                    {
+                        "id": "enterprise-custom-build-a",
+                        "sku": "ENTERPRISE-CUSTOM--A",
+                        "attributes": {
+                            "size": "S",
+                            "colour": "Cream"
+                        },
+                        "price": 2500,
+                        "oldPrice": 0,
+                        "stock": 24,
+                        "image": ""
+                    },
+                    {
+                        "id": "enterprise-custom-build-b",
+                        "sku": "ENTERPRISE-CUSTOM--B",
+                        "attributes": {
+                            "size": "M",
+                            "colour": "White"
+                        },
+                        "price": 2550,
+                        "oldPrice": 0,
+                        "stock": 16,
+                        "image": ""
+                    }
+                ],
+                "stock": 48,
+                "inStock": true,
+                "text": "Demo product showing catalogue filters, modal details and order/quote flow.",
+                "body": "<p>Enterprise Custom Build is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>",
+                "features": [
+                    "Ajax filter demo",
+                    "Modal product details",
+                    "Cart / quote support"
+                ],
+                "buyUrl": "#contact",
+                "buyButton": true,
+                "quoteButton": true,
+                "related": [],
+                "seo": {
+                    "title": "Enterprise Custom Build",
+                    "description": "Enterprise Custom Build demo product.",
+                    "image": ""
+                }
+            }
+        ]
+    },
+    "blog": {
+        "enabled": true,
+        "title": "Blog",
+        "subtitle": "JSON posts with modal views, SEO fields, and share buttons.",
+        "batch": 3,
+        "showButton": true,
+        "buttonText": "Load more posts",
+        "items": [
+            {
+                "title": "How this flat CMS works",
+                "slug": "how-flat-cms-works",
+                "date": "2026-06-26",
+                "image": "",
+                "excerpt": "PHP handles JSON storage and admin APIs. React renders the one-page DOM.",
+                "body": "<p>This CMS keeps content in JSON and renders it with React. The same index.php serves the frontend, APIs, admin login, uploads, forms, redirects, and SEO metadata.</p>",
+                "seo": {
+                    "title": "How this flat CMS works",
+                    "description": "Learn how a one-file React and PHP flat CMS works.",
+                    "image": ""
+                }
+            }
+        ]
+    },
+    "pages": {
+        "enabled": true,
+        "items": [
+            {
+                "title": "Privacy Policy",
+                "slug": "privacy-policy",
+                "excerpt": "Privacy policy page managed from JSON.",
+                "body": "<p>Update this privacy policy from the JSON editor or through future page block controls.</p>",
+                "seo": {
+                    "title": "Privacy Policy",
+                    "description": "Privacy policy for this website.",
+                    "image": ""
+                }
+            }
+        ]
+    },
+    "contact": {
+        "enabled": true,
+        "title": "Contact us",
+        "subtitle": "Map, details, modal form, and social share/follow.",
+        "mapEmbed": "https://www.google.com/maps?q=Riga%2C%20Latvia&output=embed",
+        "details": {
+            "address": "Riga, Latvia",
+            "phone": "+371 00 000 000",
+            "email": "hello@example.com",
+            "hours": "Mon-Fri 09:00-18:00"
+        },
+        "formButtonText": "Send request"
+    },
+    "cta": {
+        "enabled": true,
+        "title": "Ready to launch a fast",
+        "text": "Open the admin panel, change the content, upload images, and publish.",
+        "buttonText": "Open contact form",
+        "titleStyle": {
+            "color": "#f4f7fa"
+        }
+    },
+    "footer": {
+        "copy": "Copyright {year} FlatCMS. All rights reserved.",
+        "menu": [
+            {
+                "label": "Privacy",
+                "href": "/page/privacy-policy"
+            },
+            {
+                "label": "Contact",
+                "href": "#contact"
+            }
+        ],
+        "social": [
+            {
+                "label": "Facebook",
+                "url": "#",
+                "icon": "bi bi-facebook"
+            },
+            {
+                "label": "Instagram",
+                "url": "#",
+                "icon": "bi bi-instagram"
+            },
+            {
+                "label": "LinkedIn",
+                "url": "#",
+                "icon": "bi bi-linkedin"
+            }
+        ]
+    },
+    "redirects": [
+        {
+            "from": "/old-page",
+            "to": "/",
+            "status": 301,
+            "enabled": false
+        }
     ],
-    "social": [
-      {
-        "label": "Facebook",
-        "url": "#",
-        "icon": "bi bi-facebook"
-      },
-      {
-        "label": "Instagram",
-        "url": "#",
-        "icon": "bi bi-instagram"
-      },
-      {
-        "label": "LinkedIn",
-        "url": "#",
-        "icon": "bi bi-linkedin"
-      }
-    ]
-  },
-  "redirects": [
-    {
-      "from": "/old-page",
-      "to": "/",
-      "status": 301,
-      "enabled": false
-    }
-  ],
-  "embeds": []
+    "embeds": []
 }

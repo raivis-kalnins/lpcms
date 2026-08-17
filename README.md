@@ -10,33 +10,32 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.7.4 - Colour swatch UI hotfix**
+**v0.8.4 - ZIP import fallback without php-zip**
 
-This hotfix keeps the v0.7.x shop/catalogue functionality and improves colour attributes so colour filters, product badges, and product variation choices show visual swatches/chips instead of plain text labels.
+This release removes the hard dependency on PHP ZipArchive for theme imports. LPCMS now uses ZipArchive when available and automatically falls back to the standard PHP PharData ZIP reader when php-zip is missing. The inline save-confirmation and WSL2/Docker setup from v0.8.3 remain included.
 
 Highlights:
 
-- Optional admin-side Shop mode.
-- Products can still work as simple landing-page cards or as a full catalogue.
-- Product archive/catalogue section named **Your Products**.
-- Fast React/Ajax product search.
-- Search by title, product ID, SKU, category, brand, tags, attributes, and variation data.
-- Category filter.
-- Attribute/variation filters, such as colour, size, material, capacity, package, etc.
-- Colour filters render as clickable colour swatches instead of normal text dropdown options.
-- Product modal for every product.
-- Product galleries.
-- Simple and variable products.
-- Variation-specific SKU, attributes, price, old price, stock, and image.
-- Discounts and old price display.
-- Cart for priced products.
-- Quote basket for quote-only products.
-- Price `0` products are quote-only.
-- Direct bank transfer / direct debit instructions for order forms.
-- Cart and quote items are inserted into the form textarea automatically.
-- Catalogue grid: desktop 4 per row, tablet 2 per row, mobile 1 per row.
-- Initial catalogue items: 12.
-- Load more: 12 more products.
+- Read-only REST-style headless endpoint: `?api=headless`.
+- Read-only GraphQL endpoint: `?api=graphql` with variables and nested selection sets.
+- GraphQL schema endpoint: `?api=graphql-schema`.
+- CORS allowlist and public API cache controls in **Admin > Headless**.
+- All public API responses pass through `cms_public_data()` so users, saved form submissions, and hCaptcha secrets are not exposed.
+- New **Themes** admin workflow and floating admin **Themes** button.
+- Five built-in LPCMS colour/design presets.
+- One-click activation of built-in or installed themes.
+- ZIP importer for Bootstrap/HTML themes, including licensed ThemeForest HTML ZIPs supplied by the site owner.
+- Theme importer safely ignores executable server-side files, blocks ZIP path traversal, enforces file/count/size limits, and copies only normal web assets.
+- Automatic `index.html` discovery, Bootstrap-version detection, local CSS/JS discovery, compatibility scoring, warnings, colour extraction, and generated `lpcms-adapter.css`.
+- Imported theme JavaScript is copied but disabled by default. Enable it only after reviewing the imported scripts.
+- One-click **Free online Bootstrap themes** catalogue based on allowlisted Start Bootstrap GitHub repositories.
+- Free catalogue entries use MIT-licensed Start Bootstrap themes and are downloaded server-side only when the administrator clicks Import.
+- Installed themes are stored under `assets/themes/<theme-id>/` and registered in `settings.themeManager.installed`.
+- Existing inline editing, products, cart, quote basket, SEO, PWA, forms, caching, media tools, multilingual data, redirects, and Bootstrap 5 frontend remain available.
+
+### Important theme-import limitation
+
+Arbitrary HTML themes cannot be perfectly converted into a dynamic CMS layout automatically. LPCMS v0.8.4 performs a **safe automated adaptation**: it imports the theme assets, analyses Bootstrap compatibility, discovers its styles/scripts, derives design colours, creates an LPCMS adapter stylesheet, and applies those assets to LPCMS's existing React/Bootstrap component structure. Theme-specific static HTML content is retained in the imported theme folder as a reference, but LPCMS continues rendering CMS content from `data.json` through its own components. Complex templates may still need manual CSS/component tuning.
 
 ---
 
@@ -71,6 +70,7 @@ lpcms/
     ├── gallery/           # Gallery images
     ├── img/               # Logo, hero, section, product, and general images
     ├── js/                # Optional custom JavaScript
+    ├── themes/            # Imported/adapted HTML and Bootstrap themes
     └── uploads/           # General uploaded media
 ```
 
@@ -87,6 +87,8 @@ Recommended:
 - HTTPS enabled.
 - Writable project directory for JSON saving, upload folders, cache, and `.htaccess` sync.
 - PHP `mail()` or custom SMTP inside `cms_send_mail()`.
+- Theme ZIP extraction uses **ZipArchive** when `php-zip` is installed, otherwise LPCMS automatically falls back to PHP **PharData + zlib**. Most standard PHP installations already include Phar and zlib. At least one extraction engine must be available.
+- Outbound HTTPS from PHP (cURL or `allow_url_fopen`) for one-click free online theme imports. Local ZIP uploads do not need outbound access.
 
 Optional but useful:
 
@@ -95,6 +97,168 @@ Optional but useful:
 - If AVIF is unavailable, JPG, PNG, GIF, and WebP uploads still work and are saved safely as originals.
 
 Nginx can run the PHP app, but `.htaccess` rules must be translated into an Nginx server block.
+
+### Windows 11 + WSL2 + Docker
+
+This package includes `Dockerfile` and `docker-compose.yml` for a local Apache/PHP environment with PHP ZipArchive enabled. ZipArchive is now optional for LPCMS theme imports when PharData + zlib are available.
+
+Recommended workflow:
+
+```bash
+# Run these commands inside Ubuntu/WSL2, preferably from the Linux filesystem.
+cd ~/projects/lpcms
+docker compose up --build -d
+docker compose exec lpcms php -r 'var_dump(class_exists("ZipArchive"));'
+```
+
+Open `http://localhost:8080`. The verification command should print `bool(true)`.
+
+Keep the project under the WSL Linux filesystem (for example `~/projects/lpcms`) rather than `/mnt/c/...` when possible. File permissions and bind-mount performance are usually better there. The included Docker image installs `libzip-dev`, builds the PHP `zip` extension with `docker-php-ext-install zip`, and enables Apache rewrite/headers/expires modules.
+
+If you already have your own official PHP Apache image, the essential Dockerfile step is:
+
+```dockerfile
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzip-dev \
+    && docker-php-ext-install zip \
+    && rm -rf /var/lib/apt/lists/*
+```
+
+---
+
+## Headless / GraphQL API
+
+Headless APIs are controlled under **Admin > Headless**.
+
+### REST-style public content API
+
+```text
+GET /?api=headless&resource=site
+GET /?api=headless&resource=settings
+GET /?api=headless&resource=settings.seo
+GET /?api=headless&resource=products
+GET /?api=headless&resource=products&slug=starter-website-package
+GET /?api=headless&resource=blog&slug=how-flat-cms-works
+```
+
+The response format is:
+
+```json
+{
+  "ok": true,
+  "resource": "products",
+  "slug": null,
+  "data": {},
+  "version": "0.8.3"
+}
+```
+
+### GraphQL
+
+Endpoint:
+
+```text
+POST /?api=graphql
+```
+
+Example request body:
+
+```json
+{
+  "query": "query($slug:String!){ product(slug:$slug) { title slug price } }",
+  "variables": {
+    "slug": "starter-website-package"
+  }
+}
+```
+
+Another example:
+
+```graphql
+{
+  settings {
+    siteName
+    defaultLang
+  }
+  products {
+    title
+    items
+  }
+}
+```
+
+Schema helper:
+
+```text
+GET /?api=graphql-schema
+```
+
+Supported GraphQL root fields are intentionally read-only and lightweight: `site`, `settings`, `header`, `footer`, `sections`, `products`, `product(slug:)`, `blog`, `post(slug:)`, `pages`, `page(slug:)`, `search(query:)`, and `path(value:)`.
+
+This is a compact built-in GraphQL reader designed to preserve LPCMS's single-file deployment model. It is not intended to replace a full GraphQL server with mutations, subscriptions, directives, federation, or a Composer dependency stack.
+
+### CORS
+
+`settings.headless.corsOrigins` is an allowlist. Add exact origins such as:
+
+```text
+https://app.example.com
+https://www.example.net
+```
+
+Use `*` only when the content is intentionally public to every origin.
+
+---
+
+## Theme Manager
+
+Open **Admin > Themes** or use the floating **Themes** button while logged in.
+
+### Built-in themes
+
+LPCMS includes multiple built-in presets. Clicking **Switch theme** saves the selected design immediately and reloads the page.
+
+### Import a ThemeForest or other Bootstrap HTML theme
+
+1. Obtain/download the HTML theme ZIP under a licence that allows you to use it.
+2. Open **Admin > Themes**.
+3. Open **Themes → Import themes → Import Bootstrap / ThemeForest ZIP**.
+4. Choose the ZIP in the modal window.
+5. Add a theme name and licence/reference note.
+6. Click **Import & rebuild for LPCMS**.
+7. LPCMS extracts only safe static web files, stores imported HTML as non-executable `*.lpcms-source.txt`, finds the source `index.html`, detects Bootstrap, discovers local assets, scores compatibility, creates an adapter CSS file, registers the theme, and activates it.
+8. Review the compatibility warnings in the theme card.
+9. Imported JavaScript stays disabled unless you explicitly enable **Load imported theme JavaScript** and save.
+
+Theme ZIP imports have conservative security limits: 40MB archive/total extraction limit, 8MB per extracted file, 3000 extracted files, path-traversal protection, and no PHP/server executable extraction.
+
+### Free online Bootstrap themes
+
+Open **Themes → Import themes → Browse free Bootstrap themes**. LPCMS now opens a dedicated modal catalogue; choose a theme and click **Import theme**. Free online themes do not ask you to choose a local ZIP: LPCMS downloads the allowlisted archive on the server, analyses it, adapts it, installs it, and activates it.
+
+LPCMS does not accept an arbitrary remote URL for this feature. The download URL must match the built-in allowlist, which prevents the theme downloader from becoming an SSRF/general-purpose remote fetch endpoint.
+
+### Theme files
+
+Imported themes are stored under:
+
+```text
+assets/themes/<generated-theme-id>/
+```
+
+Each installed theme includes an LPCMS manifest:
+
+```text
+lpcms-theme.json
+```
+
+and an automatically generated adapter:
+
+```text
+lpcms-adapter.css
+```
+
+The original imported CSS/assets are retained inside the theme directory. Imported HTML is retained as `*.lpcms-source.txt` so LPCMS can analyse and compare it without exposing a directly executable same-origin HTML page. A developer can still open the source file as text and manually tune the adaptation when needed.
 
 ---
 
@@ -1168,6 +1332,52 @@ For real payment gateways, stock reservation, tax/VAT rules, invoicing, shipping
 
 ## Release history
 
+### v0.8.4
+
+- Removed the hard `php-zip` requirement from the Bootstrap/ThemeForest and free online theme import workflows.
+- Added a native PHP **PharData + zlib** ZIP extraction fallback for servers where `ZipArchive` is not enabled.
+- Import capability is now reported by the API as `archiveSupport`, including the preferred/available extraction engines.
+- Theme import modals stay enabled when PharData is available and show which fallback engine LPCMS will use.
+- Imported theme manifests record the archive extraction engine used for the installation.
+- The PharData path keeps the same allowlisted extensions, path-traversal protection, non-executable HTML storage, 8MB-per-file, 40MB-total, and 3,000-file limits.
+- `ZipArchive` remains the preferred engine when available; WSL2/Docker users can still use the included Docker setup to enable it.
+
+### v0.8.3
+
+- Added an inline-edit **Save changes?** modal. Text, alignment, colour, font weight, and clear-format changes can be previewed together; when the editor is exited LPCMS asks whether to save them to `data.json` or keep editing.
+- The save confirmation is independent from product/search/theme modals, so inline editing inside an existing content modal does not destroy the previous modal state.
+- Added silent save handling for the confirmation dialog, with inline error feedback instead of opening a second acknowledgement modal.
+- Added `Dockerfile` and `docker-compose.yml` for Windows 11 + WSL2 + Docker, including PHP ZipArchive support.
+- Added a WSL2/Docker setup and ZipArchive verification guide to the README.
+
+### v0.8.2
+
+- Fixed inline title/heading formatting controls disappearing after the first alignment, colour, or font-weight action.
+- Moved the inline editor to a stable React component backed by context, so parent data updates no longer unmount the active editor toolbar.
+- Alignment, text colour, font weight, and clear-format controls now update without closing the toolbar.
+- Improved toolbar pointer handling so clicking alignment/clear icons does not steal the editable heading focus.
+- Added accessible labels/tooltips to inline formatting controls.
+
+### v0.8.1
+
+- Fixed the product catalogue search toolbar height regression: the search wrapper no longer uses a flex basis that expands vertically, so the search icon stays inside the 48px search input and the large blank gap is removed.
+- Reworked theme importing into explicit modal workflows.
+- **Browse free Bootstrap themes** now opens a dedicated modal catalogue with an **Import theme** button on every allowlisted theme.
+- Free online imports never ask for a local ZIP file; LPCMS sends `sourceType=free` and downloads the allowlisted archive server-side.
+- **Import Bootstrap / ThemeForest ZIP** opens a separate ZIP upload modal with theme name and licence/reference fields.
+- Added clear PHP ZipArchive availability messages to both import dialogs.
+
+### v0.8.0
+
+- Added read-only REST-style headless API and CORS controls.
+- Added compact GraphQL read API with variables, nested selection sets, resource lookup, search, and schema helper.
+- Added Themes admin UI plus a floating Themes shortcut for logged-in administrators.
+- Added five built-in design presets and immediate theme activation.
+- Added safe Bootstrap/HTML ZIP import with compatibility analysis, asset discovery, palette extraction, adapter CSS generation, registry, activation, and deletion.
+- Added one-click allowlisted Start Bootstrap free-theme imports.
+- Added explicit imported-JavaScript opt-in; imported scripts stay disabled by default.
+- Added `assets/themes/` runtime storage and theme manifests.
+
 ### v0.7.4
 
 - Improved product colour attributes.
@@ -1234,7 +1444,7 @@ Repository/package naming:
 ```text
 lpcms
 lpcms.zip
-lpcms-v0.7.4.zip
+lpcms-v0.8.4.zip
 ```
 
 ---

@@ -34,7 +34,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.7.4');
+define('CMS_VERSION', '0.8.7');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
 define('ASSETS_DIR', __DIR__ . '/assets');
@@ -47,6 +47,10 @@ define('JS_DIR', ASSETS_DIR . '/js');
 define('FONTS_DIR', ASSETS_DIR . '/fonts');
 define('DOCS_DIR', ASSETS_DIR . '/docs');
 define('CACHE_DIR', ASSETS_DIR . '/cache');
+define('THEMES_DIR', ASSETS_DIR . '/themes');
+define('THEME_MAX_UPLOAD_BYTES', 40 * 1024 * 1024);
+define('THEME_MAX_FILES', 3000);
+define('THEME_MAX_FILE_BYTES', 8 * 1024 * 1024);
 
 define('CMS_SECRET', '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
 define('DEV_SHOW_LOGIN_LINK', false);
@@ -110,6 +114,19 @@ function cms_default_data(): array {
         'font' => 'Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
         'customScss' => '',
         'customCss' => ''
+      ],
+      'themeManager' => [
+        'active' => 'lpcms-default',
+        'loadImportedCss' => true,
+        'loadImportedJs' => false,
+        'installed' => [],
+      ],
+      'headless' => [
+        'enabled' => true,
+        'restEnabled' => true,
+        'graphqlEnabled' => true,
+        'corsOrigins' => [],
+        'cacheSeconds' => 60,
       ],
       'libraries' => [
         'bootstrap' => true,
@@ -422,7 +439,7 @@ function cms_default_data(): array {
 }
 
 function cms_asset_dirs(): array {
-  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR, CACHE_DIR];
+  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR, CACHE_DIR, THEMES_DIR];
 }
 
 function cms_route_prefix(): string {
@@ -1299,7 +1316,7 @@ function cms_require_super_admin(): void {
 function cms_filter_editor_payload(array $payload, array $current): array {
   $locks = [
     ['settings','users'], ['settings','htaccess'], ['settings','libraries'], ['settings','analytics'], ['settings','hcaptcha'],
-    ['settings','cache'], ['settings','media'], ['settings','app'], ['redirects'], ['embeds']
+    ['settings','cache'], ['settings','media'], ['settings','app'], ['settings','themeManager'], ['settings','headless'], ['redirects'], ['embeds']
   ];
   foreach ($locks as $path) {
     $src = $current;
@@ -1331,6 +1348,673 @@ function cms_public_data(array $data): array {
     unset($data['settings']['forms']['submissions']);
     unset($data['settings']['users']);
   }
+  return $data;
+}
+
+function cms_headless_public_data(array $data): array {
+  unset($data['settings']['hcaptcha']['secret']);
+  unset($data['settings']['forms']['submissions']);
+  unset($data['settings']['users']);
+  return $data;
+}
+
+
+function cms_theme_presets(): array {
+  return [
+    ['id'=>'lpcms-default','title'=>'LPCMS Default','description'=>'Original LPCMS blue/violet design.','palette'=>['brand'=>'#0d6efd','brand2'=>'#6610f2','accent'=>'#20c997','text'=>'#1f2937','muted'=>'#6b7280','bg'=>'#ffffff','softBg'=>'#f6f8fb','radius'=>'22px']],
+    ['id'=>'lpcms-cobalt','title'=>'Cobalt Studio','description'=>'Deep blue corporate theme with compact corners.','palette'=>['brand'=>'#0f4c81','brand2'=>'#2563eb','accent'=>'#14b8a6','text'=>'#172033','muted'=>'#64748b','bg'=>'#ffffff','softBg'=>'#f1f5f9','radius'=>'16px']],
+    ['id'=>'lpcms-forest','title'=>'Forest Business','description'=>'Green and charcoal business theme.','palette'=>['brand'=>'#166534','brand2'=>'#15803d','accent'=>'#d97706','text'=>'#1f2937','muted'=>'#6b7280','bg'=>'#ffffff','softBg'=>'#f0fdf4','radius'=>'18px']],
+    ['id'=>'lpcms-slate','title'=>'Slate Minimal','description'=>'Neutral monochrome theme for professional sites.','palette'=>['brand'=>'#334155','brand2'=>'#0f172a','accent'=>'#64748b','text'=>'#0f172a','muted'=>'#64748b','bg'=>'#ffffff','softBg'=>'#f8fafc','radius'=>'12px']],
+    ['id'=>'lpcms-sunset','title'=>'Sunset Creative','description'=>'Warm orange/pink palette for marketing sites.','palette'=>['brand'=>'#ea580c','brand2'=>'#db2777','accent'=>'#f59e0b','text'=>'#292524','muted'=>'#78716c','bg'=>'#fffdfa','softBg'=>'#fff7ed','radius'=>'24px']],
+  ];
+}
+
+function cms_free_theme_catalog(): array {
+  $items = [
+    ['agency','Agency','startbootstrap-agency','One-page agency and services design.'],
+    ['creative','Creative','startbootstrap-creative','Bold one-page marketing and portfolio design.'],
+    ['landing-page','Landing Page','startbootstrap-landing-page','Lead-generation and product landing page.'],
+    ['business-frontpage','Business Frontpage','startbootstrap-business-frontpage','General company and SME front page.'],
+    ['small-business','Small Business','startbootstrap-small-business','Simple small-business starter layout.'],
+    ['shop-homepage','Shop Homepage','startbootstrap-shop-homepage','Bootstrap shop/catalogue card layout.'],
+    ['modern-business','Modern Business','startbootstrap-modern-business','Multipage corporate/business design.'],
+    ['grayscale','Grayscale','startbootstrap-grayscale','Dark/monochrome one-page design.'],
+    ['new-age','New Age','startbootstrap-new-age','App/PWA landing page design.'],
+    ['blog-home','Blog Home','startbootstrap-blog-home','Blog archive/homepage layout.'],
+  ];
+  return array_map(function($x) {
+    [$id,$title,$repo,$description] = $x;
+    $downloads = [
+      'https://codeload.github.com/StartBootstrap/' . $repo . '/zip/refs/heads/master',
+      'https://codeload.github.com/StartBootstrap/' . $repo . '/zip/refs/heads/main',
+      'https://github.com/StartBootstrap/' . $repo . '/archive/refs/heads/master.zip',
+      'https://github.com/StartBootstrap/' . $repo . '/archive/refs/heads/main.zip',
+    ];
+    return [
+      'id' => 'free-' . $id,
+      'title' => $title,
+      'description' => $description,
+      'provider' => 'Start Bootstrap',
+      'license' => 'MIT',
+      'source' => 'https://github.com/StartBootstrap/' . $repo,
+      'download' => $downloads[0],
+      'downloads' => $downloads,
+      'manualDownload' => $downloads[0],
+    ];
+  }, $items);
+}
+
+function cms_headless_settings(array $data): array {
+  return array_replace([
+    'enabled' => true,
+    'restEnabled' => true,
+    'graphqlEnabled' => true,
+    'corsOrigins' => [],
+    'cacheSeconds' => 60,
+  ], $data['settings']['headless'] ?? []);
+}
+
+function cms_apply_headless_cors(array $data): void {
+  $settings = cms_headless_settings($data);
+  $origins = is_array($settings['corsOrigins'] ?? null) ? $settings['corsOrigins'] : [];
+  $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+  if ($origin !== '' && in_array('*', $origins, true)) {
+    header('Access-Control-Allow-Origin: *');
+  } elseif ($origin !== '' && in_array($origin, $origins, true)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Vary: Origin');
+  }
+  header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+  header('Access-Control-Allow-Headers: Content-Type, X-CMS-CSRF');
+  header('X-LPCMS-Headless: 1');
+  $seconds = max(0, min(3600, (int)($settings['cacheSeconds'] ?? 60)));
+  if (!cms_is_admin()) header('Cache-Control: public, max-age=' . $seconds);
+}
+
+function cms_data_path($value, string $path) {
+  if ($path === '' || $path === '.') return $value;
+  foreach (explode('.', $path) as $part) {
+    if (!is_array($value) || !array_key_exists($part, $value)) return null;
+    $value = $value[$part];
+  }
+  return $value;
+}
+
+function cms_headless_resource(array $data, string $resource, string $slug = '') {
+  $public = cms_headless_public_data($data);
+  if ($resource === '' || $resource === 'site') return $public;
+  if ($resource === 'settings') return $public['settings'] ?? [];
+  if ($resource === 'navigation' || $resource === 'header') return $public['header'] ?? [];
+  if ($resource === 'sections') {
+    $out = $public;
+    unset($out['settings'], $out['header'], $out['footer'], $out['redirects'], $out['embeds']);
+    return $out;
+  }
+  $groups = ['products','blog','pages','services','gallery','testimonials'];
+  if (in_array($resource, $groups, true)) {
+    $group = $public[$resource] ?? [];
+    if ($slug === '') return $group;
+    foreach (($group['items'] ?? []) as $item) {
+      if (cms_slug((string)($item['slug'] ?? $item['title'] ?? '')) === cms_slug($slug)) return $item;
+    }
+    return null;
+  }
+  return cms_data_path($public, $resource);
+}
+
+function cms_graphql_schema(): string {
+  return <<<'GQL'
+type Query {
+  site: JSON
+  settings: JSON
+  header: JSON
+  footer: JSON
+  sections: JSON
+  products: JSON
+  product(slug: String!): JSON
+  blog: JSON
+  post(slug: String!): JSON
+  pages: JSON
+  page(slug: String!): JSON
+  search(query: String!): JSON
+  path(value: String!): JSON
+}
+scalar JSON
+GQL;
+}
+
+function cms_graphql_tokens(string $query): array {
+  $query = preg_replace('/#[^\r\n]*/', '', $query) ?? $query;
+  $pattern = <<<'REGEX'
+~\.\.\.|\$[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?|"(?:\\.|[^"\\])*"|[!$():=@\[\]{|},]~
+REGEX;
+  preg_match_all($pattern, $query, $m);
+  return $m[0] ?? [];
+}
+
+function cms_graphql_parse_value(array $tokens, int &$i, array $variables) {
+  $tok = $tokens[$i] ?? null;
+  if ($tok === null) return null;
+  if (str_starts_with($tok, '$')) { $i++; return $variables[substr($tok, 1)] ?? null; }
+  if (($tok[0] ?? '') === '"') { $i++; $v = json_decode($tok, true); return is_string($v) ? $v : trim($tok, '"'); }
+  if ($tok === 'true' || $tok === 'false') { $i++; return $tok === 'true'; }
+  if ($tok === 'null') { $i++; return null; }
+  if (is_numeric($tok)) { $i++; return str_contains($tok, '.') ? (float)$tok : (int)$tok; }
+  if ($tok === '[') {
+    $i++; $out = [];
+    while (($tokens[$i] ?? null) !== ']' && $i < count($tokens)) {
+      $out[] = cms_graphql_parse_value($tokens, $i, $variables);
+      if (($tokens[$i] ?? null) === ',') $i++;
+    }
+    if (($tokens[$i] ?? null) === ']') $i++;
+    return $out;
+  }
+  $i++; return $tok;
+}
+
+function cms_graphql_skip_definition(array $tokens, int &$i): void {
+  if (($tokens[$i] ?? '') === 'query') {
+    $i++;
+    if (($tokens[$i] ?? '') !== '{' && ($tokens[$i] ?? '') !== '(') $i++;
+    if (($tokens[$i] ?? '') === '(') {
+      $depth = 0;
+      do { $t = $tokens[$i++] ?? ''; if ($t === '(') $depth++; elseif ($t === ')') $depth--; } while ($i < count($tokens) && $depth > 0);
+    }
+  }
+  while (($tokens[$i] ?? null) !== '{' && $i < count($tokens)) $i++;
+}
+
+function cms_graphql_parse_selection(array $tokens, int &$i, array $variables): array {
+  if (($tokens[$i] ?? null) !== '{') return [];
+  $i++; $fields = [];
+  while ($i < count($tokens) && ($tokens[$i] ?? null) !== '}') {
+    if (($tokens[$i] ?? null) === ',') { $i++; continue; }
+    $first = $tokens[$i++] ?? '';
+    if ($first === '' || $first === '...') { while ($i < count($tokens) && !in_array($tokens[$i], ['{','}'], true)) $i++; continue; }
+    $alias = null; $name = $first;
+    if (($tokens[$i] ?? null) === ':') { $i++; $alias = $first; $name = $tokens[$i++] ?? $first; }
+    $args = [];
+    if (($tokens[$i] ?? null) === '(') {
+      $i++;
+      while ($i < count($tokens) && ($tokens[$i] ?? null) !== ')') {
+        $argName = $tokens[$i++] ?? '';
+        if (($tokens[$i] ?? null) === ':') $i++;
+        $args[$argName] = cms_graphql_parse_value($tokens, $i, $variables);
+        if (($tokens[$i] ?? null) === ',') $i++;
+      }
+      if (($tokens[$i] ?? null) === ')') $i++;
+    }
+    $children = (($tokens[$i] ?? null) === '{') ? cms_graphql_parse_selection($tokens, $i, $variables) : [];
+    $fields[] = ['name'=>$name,'alias'=>$alias ?: $name,'args'=>$args,'children'=>$children];
+  }
+  if (($tokens[$i] ?? null) === '}') $i++;
+  return $fields;
+}
+
+function cms_graphql_project($value, array $children) {
+  if (!$children) return $value;
+  if (!is_array($value)) return null;
+  if ($value === []) return [];
+  $isList = array_keys($value) === range(0, count($value)-1);
+  if ($isList) return array_map(fn($row) => cms_graphql_project($row, $children), $value);
+  $out = [];
+  foreach ($children as $field) {
+    $name = $field['name'];
+    $alias = $field['alias'];
+    $childValue = is_array($value) && array_key_exists($name, $value) ? $value[$name] : null;
+    $out[$alias] = cms_graphql_project($childValue, $field['children']);
+  }
+  return $out;
+}
+
+function cms_graphql_search(array $data, string $query): array {
+  $q = strtolower(trim($query));
+  if ($q === '') return [];
+  $out = [];
+  foreach (['services','products','blog','pages','gallery'] as $group) {
+    foreach (($data[$group]['items'] ?? []) as $i => $item) {
+      $text = strtolower((string)json_encode($item, JSON_UNESCAPED_UNICODE));
+      if (str_contains($text, $q)) $out[] = ['group'=>$group,'index'=>$i,'item'=>$item];
+    }
+  }
+  return $out;
+}
+
+function cms_graphql_root_value(array $data, string $name, array $args) {
+  $public = cms_headless_public_data($data);
+  if ($name === 'site') return $public;
+  if ($name === 'settings') return $public['settings'] ?? [];
+  if ($name === 'header') return $public['header'] ?? [];
+  if ($name === 'footer') return $public['footer'] ?? [];
+  if ($name === 'sections') return cms_headless_resource($data, 'sections');
+  if ($name === 'products') return $public['products'] ?? [];
+  if ($name === 'blog') return $public['blog'] ?? [];
+  if ($name === 'pages') return $public['pages'] ?? [];
+  if ($name === 'product') return cms_headless_resource($data, 'products', (string)($args['slug'] ?? ''));
+  if ($name === 'post') return cms_headless_resource($data, 'blog', (string)($args['slug'] ?? ''));
+  if ($name === 'page') return cms_headless_resource($data, 'pages', (string)($args['slug'] ?? ''));
+  if ($name === 'search') return cms_graphql_search($public, (string)($args['query'] ?? ''));
+  if ($name === 'path') return cms_data_path($public, (string)($args['value'] ?? ''));
+  return null;
+}
+
+function cms_graphql_execute(array $data, string $query, array $variables = []): array {
+  $tokens = cms_graphql_tokens($query);
+  if (!$tokens) return ['data'=>null,'errors'=>[['message'=>'Empty GraphQL query.']]];
+  $i = 0;
+  cms_graphql_skip_definition($tokens, $i);
+  $selection = cms_graphql_parse_selection($tokens, $i, $variables);
+  if (!$selection) return ['data'=>null,'errors'=>[['message'=>'GraphQL selection set is required.']]];
+  $out = [];
+  foreach ($selection as $field) {
+    $value = cms_graphql_root_value($data, $field['name'], $field['args']);
+    $out[$field['alias']] = cms_graphql_project($value, $field['children']);
+  }
+  return ['data'=>$out];
+}
+
+function cms_function_enabled(string $name): bool {
+  if (!function_exists($name)) return false;
+  $disabled = array_filter(array_map('trim', explode(',', (string)ini_get('disable_functions'))));
+  return !in_array($name, $disabled, true);
+}
+
+function cms_theme_command_path(string $name): string {
+  foreach (['/usr/local/bin/' . $name, '/usr/bin/' . $name, '/bin/' . $name] as $path) if (is_file($path) && is_executable($path)) return $path;
+  if (!cms_function_enabled('shell_exec')) return '';
+  $out = trim((string)@shell_exec('command -v ' . escapeshellarg($name) . ' 2>/dev/null'));
+  return ($out !== '' && is_file($out) && is_executable($out)) ? $out : '';
+}
+
+function cms_theme_download_support(): array {
+  $methods = [];
+  if (function_exists('curl_init')) $methods[] = 'PHP cURL';
+  if ((bool)filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) $methods[] = 'PHP HTTPS streams';
+  if (cms_function_enabled('proc_open') && cms_theme_command_path('curl') !== '') $methods[] = 'system curl';
+  if (cms_function_enabled('proc_open') && cms_theme_command_path('wget') !== '') $methods[] = 'system wget';
+  return ['supported'=>count($methods)>0,'methods'=>$methods,'preferred'=>$methods[0] ?? null];
+}
+
+function cms_theme_zip_signature_ok(string $file): bool {
+  if (!is_file($file) || filesize($file) < 4) return false;
+  $fh = @fopen($file, 'rb');
+  if (!$fh) return false;
+  $head = (string)fread($fh, 4); fclose($fh);
+  return str_starts_with($head, "PK\x03\x04") || str_starts_with($head, "PK\x05\x06") || str_starts_with($head, "PK\x07\x08");
+}
+
+function cms_theme_download_candidates(string $url): array {
+  foreach (cms_free_theme_catalog() as $item) {
+    $downloads = array_values(array_unique(array_filter((array)($item['downloads'] ?? [$item['download'] ?? '']))));
+    if (in_array($url, $downloads, true) || $url === ($item['download'] ?? '')) return $downloads;
+  }
+  throw new RuntimeException('Remote theme URL is not in the LPCMS allowlist.');
+}
+
+function cms_theme_proc_download(array $command, string $tmp, string $label, array &$errors): bool {
+  if (!cms_function_enabled('proc_open')) { $errors[] = $label . ': proc_open disabled'; return false; }
+  @file_put_contents($tmp, '');
+  $pipes = [];
+  $proc = @proc_open($command, [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
+  if (!is_resource($proc)) { $errors[] = $label . ': could not start command'; return false; }
+  if (isset($pipes[0])) fclose($pipes[0]);
+  $stdout = isset($pipes[1]) ? stream_get_contents($pipes[1]) : ''; if (isset($pipes[1])) fclose($pipes[1]);
+  $stderr = isset($pipes[2]) ? stream_get_contents($pipes[2]) : ''; if (isset($pipes[2])) fclose($pipes[2]);
+  $code = proc_close($proc);
+  if ($code === 0 && cms_theme_zip_signature_ok($tmp)) return true;
+  $detail = trim((string)$stderr) ?: trim((string)$stdout);
+  $errors[] = $label . ': exit ' . $code . ($detail !== '' ? ' - ' . substr(preg_replace('/\\s+/', ' ', $detail), 0, 240) : '');
+  return false;
+}
+
+function cms_theme_download_remote(string $url): string {
+  $candidates = cms_theme_download_candidates($url);
+  $tmp = tempnam(sys_get_temp_dir(), 'lpcms-theme-');
+  if ($tmp === false) throw new RuntimeException('Could not create a temporary theme file.');
+  $errors = [];
+
+  foreach ($candidates as $candidate) {
+    if (function_exists('curl_init')) {
+      @file_put_contents($tmp, '');
+      $fh = @fopen($tmp, 'wb');
+      if ($fh) {
+        $ch = curl_init($candidate);
+        $opts = [
+          CURLOPT_FILE=>$fh,
+          CURLOPT_FOLLOWLOCATION=>true,
+          CURLOPT_MAXREDIRS=>5,
+          CURLOPT_CONNECTTIMEOUT=>12,
+          CURLOPT_TIMEOUT=>60,
+          CURLOPT_USERAGENT=>'LPCMS/' . CMS_VERSION,
+          CURLOPT_FAILONERROR=>false,
+          CURLOPT_SSL_VERIFYPEER=>true,
+          CURLOPT_SSL_VERIFYHOST=>2,
+        ];
+        if (defined('CURLOPT_PROTOCOLS') && defined('CURLPROTO_HTTPS')) $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+        curl_setopt_array($ch, $opts);
+        $executed = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $err = curl_error($ch);
+        curl_close($ch); fclose($fh);
+        if ($executed && $code >= 200 && $code < 400 && cms_theme_zip_signature_ok($tmp)) {
+          if (filesize($tmp) > THEME_MAX_UPLOAD_BYTES) { @unlink($tmp); throw new RuntimeException('Theme archive exceeds the 40MB limit.'); }
+          return $tmp;
+        }
+        $errors[] = 'PHP cURL ' . parse_url($candidate, PHP_URL_HOST) . ': HTTP ' . ($code ?: 'n/a') . ($err ? ' - ' . $err : '') . (is_file($tmp) && filesize($tmp) > 0 && !cms_theme_zip_signature_ok($tmp) ? ' - response was not a ZIP' : '');
+      } else $errors[] = 'PHP cURL: temporary file is not writable';
+    }
+
+    if ((bool)filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+      @file_put_contents($tmp, '');
+      $ssl = ['verify_peer'=>true,'verify_peer_name'=>true];
+      if (is_file('/etc/ssl/certs/ca-certificates.crt')) $ssl['cafile'] = '/etc/ssl/certs/ca-certificates.crt';
+      $ctx = stream_context_create([
+        'http'=>['timeout'=>60,'follow_location'=>1,'max_redirects'=>5,'user_agent'=>'LPCMS/' . CMS_VERSION,'ignore_errors'=>true],
+        'ssl'=>$ssl,
+      ]);
+      $in = @fopen($candidate, 'rb', false, $ctx);
+      if ($in) {
+        $out = @fopen($tmp, 'wb');
+        $copied = $out ? stream_copy_to_stream($in, $out, THEME_MAX_UPLOAD_BYTES + 1) : false;
+        fclose($in); if ($out) fclose($out);
+        if ($copied !== false && $copied > 0 && $copied <= THEME_MAX_UPLOAD_BYTES && cms_theme_zip_signature_ok($tmp)) return $tmp;
+        $errors[] = 'PHP HTTPS streams ' . parse_url($candidate, PHP_URL_HOST) . ': ' . ($copied === false ? 'copy failed' : ($copied > THEME_MAX_UPLOAD_BYTES ? 'archive exceeded 40MB' : 'response was not a ZIP'));
+      } else {
+        $last = error_get_last();
+        $errors[] = 'PHP HTTPS streams ' . parse_url($candidate, PHP_URL_HOST) . ': ' . substr((string)($last['message'] ?? 'connection failed'), 0, 240);
+      }
+    }
+
+    $curlBin = cms_theme_command_path('curl');
+    if ($curlBin !== '') {
+      if (cms_theme_proc_download([$curlBin,'--fail','--location','--silent','--show-error','--retry','2','--connect-timeout','12','--max-time','60','--user-agent','LPCMS/' . CMS_VERSION,'--output',$tmp,$candidate], $tmp, 'system curl', $errors)) {
+        if (filesize($tmp) > THEME_MAX_UPLOAD_BYTES) { @unlink($tmp); throw new RuntimeException('Theme archive exceeds the 40MB limit.'); }
+        return $tmp;
+      }
+    }
+
+    $wgetBin = cms_theme_command_path('wget');
+    if ($wgetBin !== '') {
+      if (cms_theme_proc_download([$wgetBin,'--quiet','--tries=2','--timeout=60','--max-redirect=5','--user-agent=LPCMS/' . CMS_VERSION,'-O',$tmp,$candidate], $tmp, 'system wget', $errors)) {
+        if (filesize($tmp) > THEME_MAX_UPLOAD_BYTES) { @unlink($tmp); throw new RuntimeException('Theme archive exceeds the 40MB limit.'); }
+        return $tmp;
+      }
+    }
+  }
+
+  @unlink($tmp);
+  $detail = implode(' | ', array_slice(array_unique($errors), 0, 8));
+  throw new RuntimeException('Could not download the free theme over HTTPS. ' . ($detail !== '' ? $detail . '. ' : '') . 'If outbound HTTPS/DNS is blocked, use “Download ZIP manually” in the theme catalogue and then import it with “Import Bootstrap / ThemeForest ZIP”.');
+}
+
+function cms_theme_safe_rel(string $name): string {
+  $name = str_replace('\\', '/', $name);
+  $name = preg_replace('#/+#', '/', $name) ?? $name;
+  $name = ltrim($name, '/');
+  if ($name === '' || str_contains($name, "\0")) return '';
+  foreach (explode('/', $name) as $part) if ($part === '..') return '';
+  return $name;
+}
+
+function cms_theme_allowed_file(string $name): bool {
+  $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+  $allowed = ['html','htm','css','scss','js','mjs','json','txt','md','svg','png','jpg','jpeg','gif','webp','avif','ico','woff','woff2','ttf','eot','map','xml','webmanifest'];
+  if (in_array($ext, $allowed, true)) return true;
+  $base = strtoupper(basename($name));
+  return in_array($base, ['LICENSE','LICENSE.MD','LICENSE.TXT','README','README.MD'], true);
+}
+
+function cms_theme_remove_dir(string $dir): void {
+  if (!is_dir($dir)) return;
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+  foreach ($it as $item) { if ($item->isDir()) @rmdir($item->getPathname()); else @unlink($item->getPathname()); }
+  @rmdir($dir);
+}
+
+function cms_theme_archive_support(): array {
+  $engines = [];
+  if (class_exists('ZipArchive')) $engines[] = 'ZipArchive';
+  // PharData can read ZIP archives without php-zip on normal PHP builds. LPCMS
+  // copies extensionless upload temp files to a temporary .zip path before opening.
+  if (class_exists('PharData') && extension_loaded('zlib')) $engines[] = 'PharData';
+  return ['supported'=>!empty($engines),'preferred'=>$engines[0] ?? null,'engines'=>$engines];
+}
+
+function cms_theme_store_stream(string $name, int $declaredSize, $in, string $target, array &$state): ?string {
+  $name = cms_theme_safe_rel($name);
+  if ($name === '' || str_ends_with($name, '/') || !cms_theme_allowed_file($name)) return null;
+  if ($declaredSize > THEME_MAX_FILE_BYTES) throw new RuntimeException('Theme contains a file larger than the 8MB per-file limit: ' . basename($name));
+  $state['count']++;
+  if ($state['count'] > THEME_MAX_FILES) throw new RuntimeException('Theme exceeds the 3,000-file extraction limit.');
+
+  // Keep imported HTML as non-executable source material. LPCMS only uses it to
+  // discover Bootstrap/assets and never serves it as a live same-origin page.
+  $storedName = $name;
+  $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+  if (in_array($ext, ['html','htm'], true)) $storedName .= '.lpcms-source.txt';
+  $dest = $target . '/' . $storedName;
+  $dir = dirname($dest); if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) throw new RuntimeException('Could not create a theme asset directory.');
+  $out = @fopen($dest, 'wb');
+  if (!$out) throw new RuntimeException('Could not write imported theme asset: ' . basename($storedName));
+  $copied = stream_copy_to_stream($in, $out, THEME_MAX_FILE_BYTES + 1);
+  fclose($out);
+  if ($copied === false) throw new RuntimeException('Could not extract imported theme asset: ' . basename($storedName));
+  if ($copied > THEME_MAX_FILE_BYTES) throw new RuntimeException('Theme contains a file larger than the 8MB per-file limit: ' . basename($name));
+  $state['bytes'] += (int)$copied;
+  if ($state['bytes'] > THEME_MAX_UPLOAD_BYTES) throw new RuntimeException('Theme exceeds the 40MB extraction limit.');
+  @chmod($dest, 0644);
+  $state['files'][] = $storedName;
+  return $storedName;
+}
+
+function cms_theme_extract_zip_ziparchive(string $zipFile, string $target): array {
+  $zip = new ZipArchive();
+  if ($zip->open($zipFile) !== true) throw new RuntimeException('The uploaded file is not a readable ZIP archive.');
+  cms_theme_remove_dir($target); @mkdir($target, 0755, true);
+  $state = ['count'=>0,'bytes'=>0,'files'=>[]];
+  try {
+    for ($i=0; $i<$zip->numFiles; $i++) {
+      $stat = $zip->statIndex($i); if (!$stat) continue;
+      $rawName = (string)($stat['name'] ?? '');
+      $safeName = cms_theme_safe_rel($rawName);
+      if ($safeName === '' || str_ends_with($safeName, '/') || !cms_theme_allowed_file($safeName)) continue;
+      $in = $zip->getStream($rawName); if (!$in) continue;
+      try { cms_theme_store_stream($safeName, (int)($stat['size'] ?? 0), $in, $target, $state); }
+      finally { fclose($in); }
+    }
+  } catch (Throwable $e) { $zip->close(); cms_theme_remove_dir($target); throw $e; }
+  $zip->close();
+  if (!$state['files']) { cms_theme_remove_dir($target); throw new RuntimeException('No safe HTML/CSS/theme assets were found in the ZIP.'); }
+  return $state + ['engine'=>'ZipArchive'];
+}
+
+function cms_theme_extract_zip_phar(string $zipFile, string $target): array {
+  $tmpDir = rtrim(sys_get_temp_dir(), '/\\') . '/lpcms-phar-' . bin2hex(random_bytes(8));
+  if (!@mkdir($tmpDir, 0700, true) && !is_dir($tmpDir)) throw new RuntimeException('Could not create a temporary archive directory.');
+  $pharZip = $tmpDir . '/theme.zip';
+  if (!@copy($zipFile, $pharZip)) { @rmdir($tmpDir); throw new RuntimeException('Could not prepare the ZIP archive for the PharData fallback.'); }
+  cms_theme_remove_dir($target); @mkdir($target, 0755, true);
+  $state = ['count'=>0,'bytes'=>0,'files'=>[]];
+  try {
+    $archive = new PharData($pharZip);
+    $prefix = 'phar://' . str_replace('\\','/',$pharZip) . '/';
+    $iterator = new RecursiveIteratorIterator($archive, RecursiveIteratorIterator::LEAVES_ONLY);
+    foreach ($iterator as $key => $file) {
+      if (!$file instanceof SplFileInfo || !$file->isFile()) continue;
+      $uri = str_replace('\\','/', (string)$key);
+      if (!str_starts_with($uri, $prefix)) continue;
+      $rawName = substr($uri, strlen($prefix));
+      $safeName = cms_theme_safe_rel($rawName);
+      if ($safeName === '' || !cms_theme_allowed_file($safeName)) continue;
+      $in = @fopen($uri, 'rb'); if (!$in) continue;
+      try { cms_theme_store_stream($safeName, (int)$file->getSize(), $in, $target, $state); }
+      finally { fclose($in); }
+    }
+  } catch (Throwable $e) {
+    cms_theme_remove_dir($target); @unlink($pharZip); @rmdir($tmpDir);
+    throw new RuntimeException('PharData could not read this ZIP archive: ' . $e->getMessage(), 0, $e);
+  }
+  @unlink($pharZip); @rmdir($tmpDir);
+  if (!$state['files']) { cms_theme_remove_dir($target); throw new RuntimeException('No safe HTML/CSS/theme assets were found in the ZIP.'); }
+  return $state + ['engine'=>'PharData'];
+}
+
+function cms_theme_extract_zip(string $zipFile, string $target): array {
+  $support = cms_theme_archive_support();
+  if (!$support['supported']) throw new RuntimeException('No ZIP extraction engine is available. Enable PHP ZipArchive or the standard Phar/PharData extension.');
+  if (class_exists('ZipArchive')) return cms_theme_extract_zip_ziparchive($zipFile, $target);
+  if (class_exists('PharData') && extension_loaded('zlib')) return cms_theme_extract_zip_phar($zipFile, $target);
+  throw new RuntimeException('No supported ZIP extraction engine is available.');
+}
+
+function cms_theme_find_index(string $target): ?string {
+  $candidates = [];
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($target, FilesystemIterator::SKIP_DOTS));
+  foreach ($it as $file) if ($file->isFile() && in_array(strtolower($file->getFilename()), ['index.html.lpcms-source.txt','index.htm.lpcms-source.txt'], true)) {
+    $rel = ltrim(str_replace('\\','/',substr($file->getPathname(), strlen($target))), '/');
+    $score = str_contains($rel, '/dist/index.html.lpcms-source.txt') || str_starts_with($rel, 'dist/index.html.lpcms-source.txt') ? 0 : (substr_count($rel, '/') + 1);
+    $candidates[] = [$score, strlen($rel), $rel];
+  }
+  if (!$candidates) return null;
+  usort($candidates, fn($a,$b)=>$a[0]<=>$b[0] ?: $a[1]<=>$b[1]);
+  return $candidates[0][2];
+}
+
+function cms_theme_resolve_asset(string $target, string $indexRel, string $asset): ?string {
+  $asset = html_entity_decode(trim($asset), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  $asset = preg_replace('/[?#].*$/', '', $asset) ?? $asset;
+  if ($asset === '' || preg_match('#^(?:https?:)?//#i', $asset) || str_starts_with($asset, 'data:') || str_starts_with($asset, '#')) return null;
+  $base = dirname($target . '/' . $indexRel);
+  $candidate = $asset[0] === '/' ? $target . '/' . ltrim($asset, '/') : $base . '/' . $asset;
+  $real = realpath($candidate); $root = realpath($target);
+  if (!$real || !$root || !str_starts_with(str_replace('\\','/',$real), rtrim(str_replace('\\','/',$root), '/') . '/')) return null;
+  return ltrim(str_replace('\\','/',substr($real, strlen($root))), '/');
+}
+
+function cms_theme_analyse(string $target, string $indexRel): array {
+  $html = @file_get_contents($target . '/' . $indexRel) ?: '';
+  $version = 'unknown';
+  if (preg_match('/bootstrap(?:@|[-_.])?5(?:\.|\b)/i', $html) || str_contains($html, 'data-bs-toggle')) $version = '5';
+  elseif (preg_match('/bootstrap(?:@|[-_.])?4(?:\.|\b)/i', $html) || str_contains($html, 'data-toggle=')) $version = '4';
+  elseif (preg_match('/bootstrap(?:@|[-_.])?3(?:\.|\b)/i', $html)) $version = '3';
+  elseif (stripos($html, 'bootstrap') !== false) $version = 'present/unknown';
+  $css = []; $js = [];
+  if (preg_match_all('/<link\b[^>]*href=["\']([^"\']+)["\'][^>]*>/i', $html, $m)) foreach ($m[1] as $asset) { $r = cms_theme_resolve_asset($target,$indexRel,$asset); if ($r && strtolower(pathinfo($r,PATHINFO_EXTENSION))==='css') $css[]=$r; }
+  if (preg_match_all('/<script\b[^>]*src=["\']([^"\']+)["\'][^>]*>/i', $html, $m)) foreach ($m[1] as $asset) { $r = cms_theme_resolve_asset($target,$indexRel,$asset); if ($r && in_array(strtolower(pathinfo($r,PATHINFO_EXTENSION)),['js','mjs'],true)) $js[]=$r; }
+  $css = array_values(array_unique($css)); $js = array_values(array_unique($js));
+  if ($version === 'unknown' || $version === 'present/unknown') {
+    foreach ($css as $rel) {
+      if (stripos(basename($rel), 'bootstrap') === false) continue;
+      $probe = @file_get_contents($target . '/' . $rel);
+      if (!is_string($probe)) continue;
+      $probe = substr($probe, 0, 12000);
+      if (preg_match('/Bootstrap\s+v?([345])(?:\.|\b)/i', $probe, $vm)) { $version = $vm[1]; break; }
+    }
+  }
+  $warnings = [];
+  $score = 100;
+  if ($version === '4') { $score -= 15; $warnings[] = 'Bootstrap 4 detected. LPCMS uses Bootstrap 5; common visual CSS is imported, but Bootstrap 4 JavaScript/data attributes are not auto-loaded.'; }
+  elseif ($version === '3') { $score -= 35; $warnings[] = 'Bootstrap 3 detected. Expect manual CSS adjustments for grid/components.'; }
+  elseif ($version === 'unknown') { $score -= 20; $warnings[] = 'Bootstrap version could not be detected.'; }
+  if (!$css) { $score -= 30; $warnings[] = 'No local CSS files were discovered from index.html.'; }
+  if ($js) $warnings[] = 'Theme JavaScript was found but is disabled by default for safety. Enable imported JS only after reviewing it.';
+  // Prefer the theme's own stylesheet colors over Bootstrap's vendor defaults.
+  $paletteCss = array_values(array_filter($css, fn($rel)=>stripos(basename((string)$rel), 'bootstrap') === false));
+  if (!$paletteCss) $paletteCss = $css;
+  $allCss = '';
+  foreach (array_slice($paletteCss,0,8) as $rel) { $chunk=@file_get_contents($target.'/'.$rel); if (is_string($chunk)) $allCss .= substr($chunk,0,500000); }
+  preg_match_all('/#[0-9a-fA-F]{6}\b/', $allCss, $cm); $freq=[];
+  foreach ($cm[0] ?? [] as $c) {
+    $c=strtolower($c);
+    if (in_array($c,['#ffffff','#000000','#f8f9fa','#212529'],true)) continue;
+    $r=hexdec(substr($c,1,2)); $g=hexdec(substr($c,3,2)); $b=hexdec(substr($c,5,2));
+    if (($r>238 && $g>238 && $b>238) || ($r<20 && $g<20 && $b<20)) continue;
+    $freq[$c]=($freq[$c]??0)+1;
+  }
+  arsort($freq); $colors=array_slice(array_keys($freq),0,4);
+  $palette = ['brand'=>$colors[0]??'#0d6efd','brand2'=>$colors[1]??($colors[0]??'#6610f2'),'accent'=>$colors[2]??'#20c997'];
+  return ['bootstrap'=>$version,'css'=>$css,'js'=>$js,'score'=>max(0,$score),'warnings'=>$warnings,'palette'=>$palette];
+}
+
+function cms_theme_adapter_css(array $analysis, string $themeId): string {
+  $p=$analysis['palette'] ?? [];
+  $brand=$p['brand']??'#0d6efd'; $brand2=$p['brand2']??$brand; $accent=$p['accent']??'#20c997';
+  return "/* LPCMS generated adapter for {$themeId}. Original theme assets remain unchanged. */\n"
+    . ":root{--cms-brand:{$brand};--cms-brand2:{$brand2};--cms-accent:{$accent};}\n"
+    . ".lpcms-imported-theme .btn-cms{background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));}\n"
+    . ".lpcms-imported-theme .text-primary{color:var(--cms-brand)!important}.lpcms-imported-theme .bg-primary{background-color:var(--cms-brand)!important}.lpcms-imported-theme .border-primary{border-color:var(--cms-brand)!important}\n";
+}
+
+function cms_theme_install_archive(string $zipFile, string $title, string $sourceType, string $sourceLabel = '', string $license = ''): array {
+  $baseId = cms_slug($title ?: 'imported-theme');
+  $id = 'theme-' . $baseId . '-' . substr(bin2hex(random_bytes(4)),0,6);
+  $target = THEMES_DIR . '/' . $id;
+  $extract = cms_theme_extract_zip($zipFile, $target);
+  $indexRel = cms_theme_find_index($target);
+  if (!$indexRel) { cms_theme_remove_dir($target); throw new RuntimeException('No index.html was found in the theme archive.'); }
+  $analysis = cms_theme_analyse($target, $indexRel);
+  $adapter = 'lpcms-adapter.css';
+  file_put_contents($target . '/' . $adapter, cms_theme_adapter_css($analysis, $id), LOCK_EX);
+  $manifest = [
+    'id'=>$id,'title'=>$title ?: ucfirst(str_replace('-',' ',$baseId)),'sourceType'=>$sourceType,'sourceLabel'=>$sourceLabel,'license'=>$license,
+    'installedAt'=>date('c'),'index'=>$indexRel,'bootstrap'=>$analysis['bootstrap'],'compatibilityScore'=>$analysis['score'],'warnings'=>$analysis['warnings'],
+    'css'=>array_values(array_unique(array_merge($analysis['css'],[$adapter]))),'js'=>$analysis['js'],'palette'=>$analysis['palette'],'files'=>$extract['count'],'bytes'=>$extract['bytes'],'archiveEngine'=>$extract['engine']??'unknown'
+  ];
+  file_put_contents($target . '/lpcms-theme.json', json_encode($manifest, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE), LOCK_EX);
+  return $manifest;
+}
+
+function cms_theme_manager_settings(array $data): array {
+  return array_replace(['active'=>'lpcms-default','loadImportedCss'=>true,'loadImportedJs'=>false,'installed'=>[]], $data['settings']['themeManager'] ?? []);
+}
+
+function cms_theme_register(array $data, array $manifest, bool $activate = true): array {
+  $mgr = cms_theme_manager_settings($data);
+  $installed = is_array($mgr['installed'] ?? null) ? $mgr['installed'] : [];
+  $installed = array_values(array_filter($installed, fn($x)=>is_array($x) && ($x['id']??'') !== ($manifest['id']??'')));
+  $installed[] = $manifest;
+  $data['settings']['themeManager'] = array_replace($mgr, ['installed'=>$installed]);
+  if ($activate) {
+    $data['settings']['themeManager']['active'] = $manifest['id'];
+    foreach (($manifest['palette'] ?? []) as $k=>$v) if (isset($data['settings']['theme'][$k])) $data['settings']['theme'][$k]=$v;
+  }
+  return $data;
+}
+
+function cms_theme_activate(array $data, string $id): array {
+  foreach (cms_theme_presets() as $preset) if (($preset['id']??'') === $id) {
+    $data['settings']['themeManager']['active'] = $id;
+    foreach (($preset['palette'] ?? []) as $k=>$v) $data['settings']['theme'][$k]=$v;
+    return $data;
+  }
+  foreach ((cms_theme_manager_settings($data)['installed'] ?? []) as $theme) if (($theme['id']??'') === $id) {
+    if (!is_dir(THEMES_DIR . '/' . $id)) throw new RuntimeException('Theme files are missing from assets/themes.');
+    $data['settings']['themeManager']['active'] = $id;
+    foreach (($theme['palette'] ?? []) as $k=>$v) if (isset($data['settings']['theme'][$k])) $data['settings']['theme'][$k]=$v;
+    return $data;
+  }
+  throw new RuntimeException('Theme not found.');
+}
+
+function cms_active_theme_assets(array $data): array {
+  $mgr = cms_theme_manager_settings($data); $active=(string)($mgr['active']??'lpcms-default');
+  foreach (($mgr['installed'] ?? []) as $theme) if (($theme['id']??'') === $active) {
+    $prefix = 'assets/themes/' . rawurlencode($active) . '/';
+    $css = [];$js=[];
+    if (!empty($mgr['loadImportedCss'])) foreach (($theme['css']??[]) as $rel) if (cms_theme_safe_rel((string)$rel)!=='') $css[]=$prefix.str_replace('%2F','/',rawurlencode(cms_theme_safe_rel((string)$rel)));
+    if (!empty($mgr['loadImportedJs'])) foreach (($theme['js']??[]) as $rel) if (cms_theme_safe_rel((string)$rel)!=='') $js[]=$prefix.str_replace('%2F','/',rawurlencode(cms_theme_safe_rel((string)$rel)));
+    return ['id'=>$active,'imported'=>true,'css'=>$css,'js'=>$js,'meta'=>$theme];
+  }
+  return ['id'=>$active,'imported'=>false,'css'=>[],'js'=>[],'meta'=>null];
+}
+
+function cms_theme_delete(array $data, string $id): array {
+  if (!str_starts_with($id, 'theme-')) throw new RuntimeException('Built-in themes cannot be deleted.');
+  $mgr = cms_theme_manager_settings($data);
+  $mgr['installed'] = array_values(array_filter($mgr['installed'] ?? [], fn($x)=>($x['id']??'')!==$id));
+  if (($mgr['active']??'') === $id) $mgr['active']='lpcms-default';
+  $data['settings']['themeManager']=$mgr;
+  cms_theme_remove_dir(THEMES_DIR . '/' . $id);
   return $data;
 }
 
@@ -1621,6 +2305,91 @@ if (isset($_GET['api'])) {
   $api = (string)$_GET['api'];
   $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+  if ($api === 'headless' || $api === 'graphql' || $api === 'graphql-schema') {
+    $headless = cms_headless_settings($data);
+    if (empty($headless['enabled'])) cms_json(['ok'=>false,'error'=>'Headless API is disabled.'], 404);
+    cms_apply_headless_cors($data);
+    if ($method === 'OPTIONS') { http_response_code(204); exit; }
+  }
+
+  if ($api === 'headless') {
+    if (empty(cms_headless_settings($data)['restEnabled'])) cms_json(['ok'=>false,'error'=>'REST headless API is disabled.'], 404);
+    $resource = trim((string)($_GET['resource'] ?? 'site'));
+    $slug = trim((string)($_GET['slug'] ?? ''));
+    $value = cms_headless_resource(cms_load_data(), $resource, $slug);
+    if ($value === null) cms_json(['ok'=>false,'error'=>'Resource not found.'], 404);
+    cms_json(['ok'=>true,'resource'=>$resource,'slug'=>$slug?:null,'data'=>$value,'version'=>CMS_VERSION]);
+  }
+
+  if ($api === 'graphql-schema') {
+    if (empty(cms_headless_settings($data)['graphqlEnabled'])) cms_json(['ok'=>false,'error'=>'GraphQL API is disabled.'], 404);
+    header('Content-Type: text/plain; charset=utf-8'); echo cms_graphql_schema(); exit;
+  }
+
+  if ($api === 'graphql') {
+    if (empty(cms_headless_settings($data)['graphqlEnabled'])) cms_json(['ok'=>false,'error'=>'GraphQL API is disabled.'], 404);
+    $payload = $method === 'POST' ? (json_decode(file_get_contents('php://input') ?: '', true) ?: []) : $_GET;
+    $query = (string)($payload['query'] ?? '');
+    $variables = is_array($payload['variables'] ?? null) ? $payload['variables'] : [];
+    $result = cms_graphql_execute(cms_load_data(), $query, $variables);
+    cms_json($result, !empty($result['errors']) ? 400 : 200);
+  }
+
+  if ($api === 'theme-catalog') {
+    cms_require_super_admin();
+    $archiveSupport = cms_theme_archive_support();
+    $downloadSupport = cms_theme_download_support();
+    cms_json(['ok'=>true,'presets'=>cms_theme_presets(),'free'=>cms_free_theme_catalog(),'manager'=>cms_theme_manager_settings(cms_load_data()),'zipSupported'=>$archiveSupport['supported'],'archiveSupport'=>$archiveSupport,'downloadSupport'=>$downloadSupport]);
+  }
+
+  if ($api === 'theme-activate' && $method === 'POST') {
+    cms_require_super_admin();
+    $payload = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
+    try { $fresh = cms_theme_activate(cms_load_data(), (string)($payload['id'] ?? '')); }
+    catch (RuntimeException $e) { cms_json(['ok'=>false,'error'=>$e->getMessage()], 422); }
+    if (!cms_save_data($fresh)) cms_json(['ok'=>false,'error'=>'Could not save active theme.'],500);
+    cms_clear_cache();
+    cms_json(['ok'=>true,'message'=>'Theme activated.','data'=>cms_public_data(cms_load_data()),'manager'=>cms_theme_manager_settings(cms_load_data())]);
+  }
+
+  if ($api === 'theme-delete' && $method === 'POST') {
+    cms_require_super_admin();
+    $payload = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
+    try { $fresh = cms_theme_delete(cms_load_data(), (string)($payload['id'] ?? '')); }
+    catch (RuntimeException $e) { cms_json(['ok'=>false,'error'=>$e->getMessage()], 422); }
+    if (!cms_save_data($fresh)) cms_json(['ok'=>false,'error'=>'Could not update theme registry.'],500);
+    cms_clear_cache();
+    cms_json(['ok'=>true,'message'=>'Imported theme deleted.','manager'=>cms_theme_manager_settings(cms_load_data())]);
+  }
+
+  if ($api === 'theme-import' && $method === 'POST') {
+    cms_require_super_admin();
+    $archiveSupport = cms_theme_archive_support();
+    if (!$archiveSupport['supported']) cms_json(['ok'=>false,'error'=>'No ZIP extraction engine is available. Enable PHP ZipArchive or Phar/PharData.'], 501);
+    $sourceType = (string)($_POST['sourceType'] ?? 'upload'); $zipFile=''; $cleanup=false; $title=''; $label=''; $license='';
+    try {
+      if ($sourceType === 'free') {
+        $themeId = (string)($_POST['themeId'] ?? ''); $found=null;
+        foreach (cms_free_theme_catalog() as $item) if (($item['id']??'')===$themeId) { $found=$item; break; }
+        if (!$found) throw new RuntimeException('Free theme was not found in the allowlisted catalogue.');
+        $zipFile = cms_theme_download_remote($found['download']); $cleanup=true; $title=$found['title']; $label=$found['source']; $license=$found['license'];
+      } else {
+        if (empty($_FILES['themeZip']['tmp_name']) || !is_uploaded_file($_FILES['themeZip']['tmp_name'])) throw new RuntimeException('Choose a Bootstrap HTML theme ZIP file.');
+        if ((int)($_FILES['themeZip']['size'] ?? 0) <= 0 || (int)($_FILES['themeZip']['size'] ?? 0) > THEME_MAX_UPLOAD_BYTES) throw new RuntimeException('Theme ZIP must be between 1 byte and 40MB.');
+        $zipFile = $_FILES['themeZip']['tmp_name']; $title=trim((string)($_POST['title'] ?? pathinfo((string)($_FILES['themeZip']['name'] ?? 'Imported theme'), PATHINFO_FILENAME))); $label=(string)($_FILES['themeZip']['name'] ?? 'Uploaded ZIP'); $license=trim((string)($_POST['license'] ?? 'User-provided / verify licence'));
+      }
+      $manifest = cms_theme_install_archive($zipFile,$title,$sourceType,$label,$license);
+      $fresh = cms_theme_register(cms_load_data(),$manifest,true);
+      if (!cms_save_data($fresh)) throw new RuntimeException('Theme files imported, but data.json could not be updated.');
+      cms_clear_cache();
+      if ($cleanup) @unlink($zipFile);
+      cms_json(['ok'=>true,'message'=>'Theme imported, analysed, adapted, registered and activated.','theme'=>$manifest,'data'=>cms_public_data(cms_load_data())]);
+    } catch (Throwable $e) {
+      if ($cleanup && $zipFile) @unlink($zipFile);
+      cms_json(['ok'=>false,'error'=>$e->getMessage()],422);
+    }
+  }
+
   if ($api === 'site') {
     cms_json([
       'ok' => true,
@@ -1818,6 +2587,8 @@ if ($metaImage && !preg_match('/^https?:\/\//', $metaImage)) $metaImage = rtrim(
 $canonical = (string)($meta['canonical'] ?? '') ?: (!empty($meta['path']) ? $base . $meta['path'] : $base . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
 $theme = $data['settings']['theme'] ?? [];
 $libs = $data['settings']['libraries'] ?? [];
+$activeThemeAssets = cms_active_theme_assets($data);
+$activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 ?>
 <!doctype html>
 <html lang="<?= cms_e($data['settings']['defaultLang'] ?? 'en') ?>">
@@ -1873,16 +2644,24 @@ $libs = $data['settings']['libraries'] ?? [];
     .hero{min-height:88vh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 8%,rgba(13,110,253,.16),transparent 35%),radial-gradient(circle at 88% 18%,rgba(102,16,242,.15),transparent 34%),linear-gradient(180deg,#f8fbff,#fff)}.hero:before{content:"";position:absolute;inset:auto -12% -18% -12%;height:36%;background:linear-gradient(90deg,rgba(13,110,253,.06),rgba(102,16,242,.07));filter:blur(45px)}.hero-card{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);box-shadow:0 28px 78px rgba(15,23,42,.12);border-radius:calc(var(--cms-radius) + 12px);overflow:hidden}.hero h1,.hero .h1{font-size:clamp(2.55rem,6.5vw,5rem);font-weight:780;letter-spacing:-.055em;line-height:.98}.hero p{font-size:1.12rem;color:var(--cms-muted);max-width:640px}.hero-img{min-height:410px;background-size:cover;background-position:center;background-image:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));border-radius:var(--cms-radius);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.hero-dots{display:flex;gap:.45rem;margin-top:1.25rem}.hero-dots button{width:10px;height:10px;border:0;border-radius:999px;background:#cbd5e1}.hero-dots button.active{background:var(--cms-brand);width:28px}
     .cms-card{height:100%;border:1px solid rgba(15,23,42,.075);border-radius:var(--cms-radius);background:rgba(255,255,255,.92);padding:1.35rem;box-shadow:0 16px 42px rgba(15,23,42,.055);transition:.22s ease}.cms-card:hover{transform:translateY(-5px);box-shadow:0 24px 70px rgba(15,23,42,.1)}.cms-icon{width:48px;height:48px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:1.35rem;margin-bottom:1rem}.stat-card{text-align:center;padding:1.2rem}.stat-number{font-size:clamp(2rem,4vw,3rem);font-weight:770;color:var(--cms-brand);letter-spacing:-.04em}.feature-panel{border-radius:calc(var(--cms-radius) + 10px);background:linear-gradient(135deg,rgba(13,110,253,.92),rgba(102,16,242,.92));min-height:430px;box-shadow:0 25px 70px rgba(13,110,253,.18)}.timeline-step{position:relative}.timeline-step:before{content:"";position:absolute;left:24px;top:58px;bottom:-28px;width:1px;background:rgba(13,110,253,.14)}.timeline-step:last-child:before{display:none}.pricing-card.featured{border-color:rgba(13,110,253,.28);box-shadow:0 28px 90px rgba(13,110,253,.15)}.pricing-price{font-size:2.1rem;font-weight:780;color:#172033}.faq-item{border:1px solid rgba(15,23,42,.08);border-radius:18px;background:#fff;margin-bottom:.85rem;overflow:hidden}.faq-q{width:100%;border:0;background:#fff;padding:1rem 1.1rem;text-align:left;font-weight:690;display:flex;justify-content:space-between;align-items:center}.faq-a{padding:0 1.1rem 1.1rem;color:var(--cms-muted)}
     .gallery-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);cursor:zoom-in;box-shadow:0 16px 38px rgba(15,23,42,.08)}.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--cms-soft)}.map-frame{width:100%;min-height:380px;border:0;border-radius:var(--cms-radius);box-shadow:0 16px 42px rgba(15,23,42,.055)}.contact-box{border-radius:var(--cms-radius);background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 18px 45px rgba(15,23,42,.06);padding:1.5rem}.cta{border-radius:calc(var(--cms-radius) + 14px);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;padding:3rem;overflow:hidden;position:relative}.cta:after{content:"";position:absolute;right:-10%;top:-25%;width:45%;height:80%;background:rgba(255,255,255,.14);border-radius:50%;filter:blur(12px)}.cta p{color:rgba(255,255,255,.84)}.site-footer{padding:40px 0;background:#0f172a;color:#cbd5e1}.site-footer a:hover{color:#fff}.scroll-up{position:fixed;right:18px;bottom:18px;z-index:60}.admin-login{position:fixed;left:18px;bottom:18px;z-index:60}.install-app-btn{position:fixed;left:18px;bottom:72px;z-index:60}.role-badge{display:inline-flex;align-items:center;border-radius:999px;background:#eef4ff;color:#0d6efd;padding:.18rem .55rem;font-size:.72rem;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
-    .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
-    .admin-panel{position:fixed;top:0;left:0;height:100vh;width:min(540px,96vw);background:#f8fafc;z-index:110;box-shadow:26px 0 90px rgba(15,23,42,.18);transform:translateX(-110%);transition:.25s ease;overflow:auto}.admin-panel.open{transform:translateX(0)}.admin-panel header{position:sticky;top:0;background:rgba(248,250,252,.92);backdrop-filter:blur(14px);z-index:2;padding:1rem 1rem .85rem;border-bottom:1px solid rgba(15,23,42,.08)}.admin-title{font-weight:760;font-size:1.05rem}.admin-subtitle{font-size:.78rem;color:#64748b}.admin-panel .body{padding:1rem}.admin-actions{background:#fff;border:1px solid rgba(15,23,42,.07);border-radius:18px;padding:.75rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:.42rem;margin-top:.85rem}.admin-tab{border:1px solid rgba(15,23,42,.08);background:#fff;color:#41526b;padding:.58rem .65rem;border-radius:13px;font-weight:650;font-size:.84rem;text-align:left;display:flex;gap:.45rem;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.035)}.admin-tab.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff;box-shadow:0 14px 30px rgba(13,110,253,.2)}.admin-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;margin-bottom:1rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.form-control,.form-select{border-radius:12px;border-color:rgba(15,23,42,.12)}.form-control:focus,.form-select:focus{border-color:rgba(13,110,253,.5);box-shadow:0 0 0 .2rem rgba(13,110,253,.08)}.form-control-color{width:100%}.form-label .small{color:#40516b}.editor-card{border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff;overflow:hidden}.editor-toolbar{display:flex;gap:.35rem;flex-wrap:wrap;padding:.55rem;border-bottom:1px solid rgba(15,23,42,.08);background:#f8fafc}.editor-toolbar button{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:10px;padding:.42rem .58rem;font-weight:650}.rich-editor{min-height:170px;padding:1rem;outline:0}.rich-editor:focus{background:#fbfdff}.html-editor{border:0;border-top:1px solid rgba(15,23,42,.08);border-radius:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}.cookie-box{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(15,23,42,.18);border:1px solid rgba(15,23,42,.08);padding:1rem;max-width:720px;width:calc(100% - 32px)}
+    .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-save-backdrop{z-index:140}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
+    .admin-panel{position:fixed;top:0;left:0;height:100vh;width:min(540px,96vw);background:#f8fafc;z-index:110;box-shadow:26px 0 90px rgba(15,23,42,.18);transform:translateX(-110%);transition:.25s ease;overflow:auto}.admin-panel.open{transform:translateX(0)}.admin-panel header{position:sticky;top:0;background:rgba(248,250,252,.92);backdrop-filter:blur(14px);z-index:2;padding:1rem 1rem .85rem;border-bottom:1px solid rgba(15,23,42,.08)}.admin-title{font-weight:760;font-size:1.05rem}.admin-subtitle{font-size:.78rem;color:#64748b}.admin-panel .body{padding:1rem}.admin-actions{background:#fff;border:1px solid rgba(15,23,42,.07);border-radius:18px;padding:.75rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:.42rem;margin-top:.85rem}.admin-tab{border:1px solid rgba(15,23,42,.08);background:#fff;color:#41526b;padding:.58rem .65rem;border-radius:13px;font-weight:650;font-size:.84rem;text-align:left;display:flex;gap:.45rem;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.035)}.admin-tab.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff;box-shadow:0 14px 30px rgba(13,110,253,.2)}.admin-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;margin-bottom:1rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-card>h4:first-child,.admin-card>h5:first-child,.admin-card>h6:first-child{margin-top:0}.design-token-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.75rem 0 1rem}.design-token-field{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0}.design-token-field .form-control-color{display:block;width:100%!important;max-width:none;height:44px;padding:.3rem;border-radius:11px}.design-token-text-grid{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:.7rem;align-items:start}.design-token-text-grid .form-label{margin-bottom:.8rem}.theme-grid .theme-card p:last-of-type{margin-bottom:.65rem}.theme-card .theme-warnings{margin-bottom:.7rem}.theme-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.theme-card-actions .btn-cms,.theme-card-actions .btn-ghost{min-height:44px}@media(max-width:480px){.design-token-grid,.design-token-text-grid{grid-template-columns:1fr 1fr}.theme-grid{grid-template-columns:1fr}}.form-control,.form-select{border-radius:12px;border-color:rgba(15,23,42,.12)}.form-control:focus,.form-select:focus{border-color:rgba(13,110,253,.5);box-shadow:0 0 0 .2rem rgba(13,110,253,.08)}.form-control-color{width:100%}.form-label .small{color:#40516b}.editor-card{border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff;overflow:hidden}.editor-toolbar{display:flex;gap:.35rem;flex-wrap:wrap;padding:.55rem;border-bottom:1px solid rgba(15,23,42,.08);background:#f8fafc}.editor-toolbar button{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:10px;padding:.42rem .58rem;font-weight:650}.rich-editor{min-height:170px;padding:1rem;outline:0}.rich-editor:focus{background:#fbfdff}.html-editor{border:0;border-top:1px solid rgba(15,23,42,.08);border-radius:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}.cookie-box{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(15,23,42,.18);border:1px solid rgba(15,23,42,.08);padding:1rem;max-width:720px;width:calc(100% - 32px)}
     .search-result{display:block;padding:.85rem;border-bottom:1px solid rgba(15,23,42,.08)}.share-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.share-row a{border:1px solid rgba(15,23,42,.1);border-radius:999px;padding:.5rem .8rem;font-weight:650}.load-more-wrap{text-align:center;margin-top:2rem}.product-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2))}.product-price{font-size:1.1rem;color:var(--cms-brand);font-weight:760}.old-price{text-decoration:line-through;color:var(--cms-muted);font-size:.92rem}.discount-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.25rem .55rem;background:rgba(32,201,151,.12);color:#047857;font-size:.78rem;font-weight:720}.product-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.product-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.75rem 0 1rem}.product-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:pointer}.basket-btn{position:fixed;right:18px;bottom:82px;z-index:60}.basket-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--cms-brand);font-size:.78rem;font-weight:800}.basket-line{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center;border-bottom:1px solid rgba(15,23,42,.08);padding:.75rem 0}.quote-floating{bottom:82px}.cart-floating{bottom:140px}.catalog-toolbar{display:grid;grid-template-columns:2fr repeat(4,minmax(150px,1fr));gap:.75rem;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:22px;padding:1rem;box-shadow:0 14px 38px rgba(15,23,42,.05)}.catalog-search{min-width:220px}.product-card{position:relative}.product-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .75rem}.product-badges span{display:inline-flex;border:1px solid rgba(15,23,42,.08);border-radius:999px;padding:.15rem .45rem;font-size:.72rem;color:#64748b;background:#f8fafc}.product-badges span.colour-badge{align-items:center;gap:.25rem;padding:.2rem;background:#fff}.colour-swatch{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,42,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}.colour-swatch.is-white,.colour-swatch.is-light{border-color:rgba(15,23,42,.22);box-shadow:inset 0 0 0 2px rgba(248,250,252,.95),0 1px 3px rgba(15,23,42,.08)}.colour-filter{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;min-height:42px;padding:.35rem .45rem;border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff}.colour-filter-label{font-size:.72rem;font-weight:750;color:#64748b;margin-right:.15rem}.colour-chip{width:34px;height:34px;border:1px solid rgba(15,23,42,.12);border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:.16s ease}.colour-chip:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,23,42,.08)}.colour-chip.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.12)}.colour-chip-all{width:auto;padding:0 .7rem;font-size:.8rem;font-weight:720;color:#42526b}.variation-swatches{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.35rem}.variation-choice{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(15,23,42,.1);border-radius:999px;background:#fff;padding:.45rem .7rem;cursor:pointer;transition:.16s ease}.variation-choice:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.variation-choice.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.variation-choice small{color:#64748b;font-weight:650}.variation-box,.qty-box{margin:.75rem 0}.qty-box{max-width:150px}.cart-total{font-size:1.1rem;font-weight:780;color:#172033;text-align:right;margin-top:1rem}.payment-note{background:#f8fafc;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:.85rem;margin-top:1rem}.payment-note p{margin:.35rem 0 0;color:var(--cms-muted)}@media(max-width:1199px){.catalog-toolbar{grid-template-columns:1fr 1fr}.catalog-search{grid-column:1/-1}}@media(max-width:767px){.catalog-toolbar{grid-template-columns:1fr}.cart-floating{bottom:136px}.quote-floating{bottom:82px}}
     .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove{position:absolute;right:.55rem;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#be123c;box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-editor.is-admin:hover .cms-image-remove{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
 
-    .catalog-toolbar{display:flex!important;align-items:stretch;gap:.7rem;flex-wrap:wrap;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px;padding:.85rem;box-shadow:0 18px 48px rgba(15,23,42,.06)}.catalog-search-wrap{position:relative;flex:1 1 340px;min-width:260px}.catalog-search-wrap i{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#94a3b8}.catalog-search{height:48px;border-radius:16px;padding-left:2.6rem}.catalog-select{height:48px;border-radius:16px;min-width:150px;flex:0 0 170px}.filter-dropdown{position:relative;flex:0 0 auto}.filter-trigger{height:48px;border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:16px;padding:.55rem .8rem;display:inline-flex;align-items:center;gap:.55rem;min-width:136px;justify-content:space-between;color:#26364d;font-weight:680;box-shadow:0 8px 20px rgba(15,23,42,.035);transition:.16s ease}.filter-trigger:hover,.filter-trigger.open,.filter-trigger.active{border-color:rgba(13,110,253,.35);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.filter-trigger strong{display:inline-flex;align-items:center;gap:.3rem;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cms-brand);font-size:.82rem}.filter-panel{position:absolute;z-index:80;top:calc(100% + 8px);left:0;width:min(92vw,340px);background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:20px;padding:.85rem;box-shadow:0 24px 72px rgba(15,23,42,.16)}.filter-panel-title{font-weight:780;color:#172033}.filter-clear{border:0;background:transparent;color:var(--cms-brand);font-weight:720;font-size:.82rem}.filter-option-list{display:grid;gap:.35rem}.filter-option{width:100%;border:1px solid transparent;background:#f8fafc;border-radius:14px;padding:.62rem .7rem;text-align:left;font-weight:650;color:#43536b;display:flex;align-items:center;justify-content:space-between;gap:.75rem}.filter-option:hover{background:#eef6ff}.filter-option.active{border-color:rgba(13,110,253,.32);background:#eef6ff;color:var(--cms-brand)}.swatch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}.swatch-option{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:16px;padding:.55rem .35rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-height:72px;color:#42526b;font-weight:650;font-size:.75rem;transition:.16s ease}.swatch-option:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.swatch-option.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.swatch-option.is-all{justify-content:center}.swatch-option .colour-swatch{width:28px;height:28px}.price-filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-bottom:.75rem}.price-filter-fields label{font-size:.72rem;font-weight:760;color:#64748b}.price-filter-fields input{border-radius:14px}.range-stack{position:relative;height:36px;margin:.25rem .2rem .75rem}.range-stack:before{content:"";position:absolute;left:0;right:0;top:16px;height:6px;border-radius:999px;background:#e2e8f0}.range-stack input[type=range]{position:absolute;left:0;right:0;top:0;width:100%;height:36px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}.range-stack input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.range-stack input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.active-filter-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.25rem 0 1rem}.active-filter-chip{display:inline-flex;align-items:center;gap:.35rem;border:1px solid rgba(13,110,253,.18);background:#f3f8ff;color:#1d4ed8;border-radius:999px;padding:.35rem .6rem;font-size:.82rem;font-weight:650}.active-filter-chip button{border:0;background:transparent;color:inherit;padding:0;line-height:1}.filter-reset{height:48px;border-radius:16px;padding:.55rem .85rem}.price-label-row{display:flex;align-items:center;justify-content:space-between;color:#64748b;font-size:.82rem}.filter-colour-inline{display:inline-flex;align-items:center;gap:.35rem}@media(max-width:1199px){.catalog-toolbar{align-items:flex-start}.catalog-search-wrap{flex-basis:100%}.filter-trigger,.catalog-select{min-width:148px}}@media(max-width:767px){.catalog-toolbar{display:grid!important;grid-template-columns:1fr}.catalog-search-wrap,.filter-dropdown,.catalog-select,.filter-trigger,.filter-reset{width:100%;min-width:0}.filter-panel{position:static;width:100%;margin-top:.5rem;box-shadow:0 12px 34px rgba(15,23,42,.1)}.swatch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .catalog-toolbar{display:flex!important;align-items:stretch;gap:.7rem;flex-wrap:wrap;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px;padding:.85rem;box-shadow:0 18px 48px rgba(15,23,42,.06)}
+    .catalog-toolbar{display:flex!important;flex-direction:column;align-items:stretch;gap:.7rem}.catalog-search-wrap{width:100%;flex:0 0 100%;min-width:0}.catalog-filter-row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}.catalog-filter-row .filter-trigger{min-width:122px;height:42px;padding:.45rem .7rem}.catalog-filter-row .catalog-select{height:42px;min-width:142px;flex:0 0 158px}.catalog-filter-row .filter-reset{height:42px;padding:.45rem .75rem}.catalog-filter-row .filter-dropdown{flex:0 0 auto}@media(max-width:767px){.catalog-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-filter-row .filter-dropdown,.catalog-filter-row .catalog-select,.catalog-filter-row .filter-trigger,.catalog-filter-row .filter-reset{width:100%;min-width:0;max-width:none;flex:auto}.catalog-filter-row .filter-reset{grid-column:1/-1}}
+    .cms-crop-modal{max-width:760px}.cms-crop-preview{width:100%;max-height:54vh;overflow:hidden;border-radius:18px;background:#e2e8f0;position:relative;margin-bottom:1rem}.cms-crop-preview img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:center;transition:transform .12s ease,object-position .12s ease}.cms-crop-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.cms-crop-controls label{font-size:.76rem;font-weight:760;color:#64748b}.cms-crop-controls input[type=range]{width:100%}.cms-crop-aspects{display:flex;gap:.4rem;flex-wrap:wrap}.cms-crop-aspects button{border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:999px;padding:.42rem .68rem;font-size:.8rem;font-weight:700}.cms-crop-aspects button.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff}@media(max-width:576px){.cms-crop-controls{grid-template-columns:1fr}}
+    .theme-quick-btn{position:fixed;left:18px;bottom:126px;z-index:61}.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;align-items:start}.theme-card{border:1px solid rgba(15,23,42,.09);border-radius:16px;background:#fff;padding:.8rem;align-self:start;min-width:0}.theme-card>.d-flex:first-child{align-items:flex-start}.theme-card .theme-score{align-self:flex-start;flex:0 0 auto}.theme-library-modal{max-width:980px}.theme-library-toolbar{display:flex;gap:.65rem;flex-wrap:wrap}.theme-library-toolbar .btn-cms,.theme-library-toolbar .btn-ghost{display:inline-flex;align-items:center;gap:.45rem}.theme-modal-note{border:1px solid rgba(13,110,253,.13);background:#f7fbff;border-radius:14px;padding:.7rem .8rem}.theme-import-choice{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}.theme-import-choice .btn-cms,.theme-import-choice .btn-ghost{justify-content:center}@media(max-width:620px){.theme-import-choice{grid-template-columns:1fr}}.theme-card.active{border-color:var(--cms-brand);box-shadow:0 0 0 3px rgba(13,110,253,.08)}.theme-swatch-row{display:flex;gap:.25rem;margin:.5rem 0}.theme-swatch-row span{width:22px;height:22px;border-radius:7px;border:1px solid rgba(15,23,42,.08)}.theme-score{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:.28rem .55rem;background:#eef6ff;color:#1d4ed8;font-size:.72rem;font-weight:750;line-height:1;white-space:nowrap;min-height:26px}.theme-warnings{font-size:.78rem;color:#64748b;padding-left:1rem}.theme-import-zone{border:1.5px dashed rgba(13,110,253,.28);border-radius:18px;padding:1rem;background:#f8fbff}.headless-code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:.8rem;overflow:auto}@media(max-width:520px){.theme-grid{grid-template-columns:1fr}}
+    .cms-inline-toolbar{position:fixed;z-index:140;display:flex;align-items:center;gap:.25rem;padding:.32rem;border:1px solid rgba(15,23,42,.12);border-radius:12px;background:rgba(255,255,255,.98);box-shadow:0 14px 42px rgba(15,23,42,.18);backdrop-filter:blur(10px)}.cms-inline-toolbar button{width:31px;height:31px;border:0;border-radius:8px;background:#f8fafc;color:#334155;display:grid;place-items:center}.cms-inline-toolbar button:hover,.cms-inline-toolbar button.active{background:#eaf3ff;color:var(--cms-brand)}.cms-inline-toolbar select{height:31px;border:1px solid rgba(15,23,42,.1);border-radius:8px;background:#fff;padding:0 .4rem;font-size:.78rem;color:#334155}.cms-inline-toolbar input[type=color]{width:31px;height:31px;border:1px solid rgba(15,23,42,.1);border-radius:8px;padding:3px;background:#fff}.cms-inline-toolbar .toolbar-divider{width:1px;height:22px;background:rgba(15,23,42,.1);margin:0 .1rem}
+.catalog-search-wrap{position:relative;flex:0 0 auto;min-width:0;width:100%}.catalog-search-wrap i{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#94a3b8;z-index:2;pointer-events:none}.catalog-search{height:48px;border-radius:16px;padding-left:2.6rem}.catalog-select{height:48px;border-radius:16px;min-width:150px;flex:0 0 170px}.filter-dropdown{position:relative;flex:0 0 auto}.filter-trigger{height:48px;border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:16px;padding:.55rem .8rem;display:inline-flex;align-items:center;gap:.55rem;min-width:136px;justify-content:space-between;color:#26364d;font-weight:680;box-shadow:0 8px 20px rgba(15,23,42,.035);transition:.16s ease}.filter-trigger:hover,.filter-trigger.open,.filter-trigger.active{border-color:rgba(13,110,253,.35);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.filter-trigger strong{display:inline-flex;align-items:center;gap:.3rem;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cms-brand);font-size:.82rem}.filter-panel{position:absolute;z-index:80;top:calc(100% + 8px);left:0;width:min(92vw,340px);background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:20px;padding:.85rem;box-shadow:0 24px 72px rgba(15,23,42,.16)}.filter-panel-title{font-weight:780;color:#172033}.filter-clear{border:0;background:transparent;color:var(--cms-brand);font-weight:720;font-size:.82rem}.filter-option-list{display:grid;gap:.35rem}.filter-option{width:100%;border:1px solid transparent;background:#f8fafc;border-radius:14px;padding:.62rem .7rem;text-align:left;font-weight:650;color:#43536b;display:flex;align-items:center;justify-content:space-between;gap:.75rem}.filter-option:hover{background:#eef6ff}.filter-option.active{border-color:rgba(13,110,253,.32);background:#eef6ff;color:var(--cms-brand)}.swatch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}.swatch-option{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:16px;padding:.55rem .35rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-height:72px;color:#42526b;font-weight:650;font-size:.75rem;transition:.16s ease}.swatch-option:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.swatch-option.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.swatch-option.is-all{justify-content:center}.swatch-option .colour-swatch{width:28px;height:28px}.price-filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-bottom:.75rem}.price-filter-fields label{font-size:.72rem;font-weight:760;color:#64748b}.price-filter-fields input{border-radius:14px}.range-stack{position:relative;height:36px;margin:.25rem .2rem .75rem}.range-stack:before{content:"";position:absolute;left:0;right:0;top:16px;height:6px;border-radius:999px;background:#e2e8f0}.range-stack input[type=range]{position:absolute;left:0;right:0;top:0;width:100%;height:36px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}.range-stack input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.range-stack input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.active-filter-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.25rem 0 1rem}.active-filter-chip{display:inline-flex;align-items:center;gap:.35rem;border:1px solid rgba(13,110,253,.18);background:#f3f8ff;color:#1d4ed8;border-radius:999px;padding:.35rem .6rem;font-size:.82rem;font-weight:650}.active-filter-chip button{border:0;background:transparent;color:inherit;padding:0;line-height:1}.filter-reset{height:48px;border-radius:16px;padding:.55rem .85rem}.price-label-row{display:flex;align-items:center;justify-content:space-between;color:#64748b;font-size:.82rem}.filter-colour-inline{display:inline-flex;align-items:center;gap:.35rem}@media(max-width:1199px){.catalog-toolbar{align-items:flex-start}.catalog-search-wrap{flex-basis:auto}.filter-trigger,.catalog-select{min-width:148px}}@media(max-width:767px){.catalog-toolbar{display:grid!important;grid-template-columns:1fr}.catalog-search-wrap,.filter-dropdown,.catalog-select,.filter-trigger,.filter-reset{width:100%;min-width:0}.filter-panel{position:static;width:100%;margin-top:.5rem;box-shadow:0 12px 34px rgba(15,23,42,.1)}.swatch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
     @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}}
     <?= $theme['customCss'] ?? '' ?>
   </style>
+  <?php foreach (($activeThemeAssets['css'] ?? []) as $themeCss): ?>
+  <link rel="stylesheet" href="<?= cms_e($themeCss) ?>" data-lpcms-theme-asset="css">
+  <?php endforeach; ?>
   <?php
     $ld = [
       '@context' => 'https://schema.org',
@@ -1901,7 +2680,7 @@ $libs = $data['settings']['libraries'] ?? [];
   ?>
   <script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
 </head>
-<body>
+<body class="<?= !empty($activeThemeAssets['imported']) ? 'lpcms-imported-theme ' : '' ?>lpcms-theme-<?= cms_e(cms_slug($activeThemeId)) ?>">
   <div id="root"></div>
   <script id="__CMS_SEED__" type="application/json"><?= json_encode(cms_public_data($data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
   <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
@@ -1911,6 +2690,7 @@ $libs = $data['settings']['libraries'] ?? [];
   <?php if (!empty($libs['glightbox'])): ?><script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script><?php endif; ?>
   <?php if (!empty($libs['hcaptcha'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js"></script><?php endif; ?>
+  <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js"></script><?php endforeach; ?>
   <script>
   (() => {
     const h = React.createElement;
@@ -1980,56 +2760,134 @@ $libs = $data['settings']['libraries'] ?? [];
       return result;
     }
 
+
+    async function cmsCropImageFile(file,{aspect='4:3',x=50,y=50,zoom=1}={}){
+      const url=URL.createObjectURL(file);
+      try{
+        const img=await new Promise((resolve,reject)=>{ const el=new Image(); el.onload=()=>resolve(el); el.onerror=()=>reject(new Error('This image cannot be cropped in the browser. Try uploading the original.')); el.src=url; });
+        const sw=img.naturalWidth||img.width, sh=img.naturalHeight||img.height;
+        if(!sw||!sh) throw new Error('Image dimensions could not be read.');
+        const ratios={'1:1':1,'4:3':4/3,'16:9':16/9,'3:2':3/2};
+        const targetAspect=aspect==='original' ? sw/sh : (ratios[aspect]||4/3);
+        let cropW=sw, cropH=sh;
+        if(sw/sh>targetAspect) cropW=sh*targetAspect; else cropH=sw/targetAspect;
+        const z=Math.max(1,Math.min(3,Number(zoom)||1));
+        cropW/=z; cropH/=z;
+        const px=Math.max(0,Math.min(100,Number(x)||50))/100;
+        const py=Math.max(0,Math.min(100,Number(y)||50))/100;
+        const sx=(sw-cropW)*px, sy=(sh-cropH)*py;
+        const maxW=Number((window.__LPCMS_MEDIA_SETTINGS||{}).maxImageWidth||1920);
+        const outW=Math.max(1,Math.round(Math.min(maxW,cropW)));
+        const outH=Math.max(1,Math.round(outW/targetAspect));
+        const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH;
+        const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx) throw new Error('Image cropping is unavailable in this browser.');
+        ctx.drawImage(img,sx,sy,cropW,cropH,0,0,outW,outH);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png',.94));
+        if(!blob) throw new Error('The cropped image could not be created.');
+        const base=String(file.name||'image').replace(/\.[^.]+$/,'')||'image';
+        return new File([blob],base+'-cropped.png',{type:'image/png',lastModified:Date.now()});
+      }finally{ URL.revokeObjectURL(url); }
+    }
+
+    function ImageCropDialog({file,onCancel,onOriginal,onCrop}){
+      const [aspect,setAspect]=useState('4:3'); const [x,setX]=useState(50); const [y,setY]=useState(50); const [zoom,setZoom]=useState(1); const [natural,setNatural]=useState(null); const [working,setWorking]=useState(false);
+      const url=useMemo(()=>file?URL.createObjectURL(file):'',[file]);
+      useEffect(()=>()=>{ if(url) URL.revokeObjectURL(url); },[url]);
+      const ratios={'1:1':1,'4:3':4/3,'16:9':16/9,'3:2':3/2};
+      const ratio=aspect==='original'&&natural ? natural.w/natural.h : (ratios[aspect]||4/3);
+      async function confirmCrop(){ setWorking(true); try{ const cropped=await cmsCropImageFile(file,{aspect,x,y,zoom}); await onCrop(cropped); } finally{ setWorking(false); } }
+      const dialog=h('div',{className:'cms-modal-backdrop',onClick:working?undefined:onCancel}, h('div',{className:'cms-modal cms-crop-modal',onClick:e=>e.stopPropagation()},
+        h('div',{className:'d-flex justify-content-between align-items-center gap-3 mb-3'}, h('div',null,h('h3',{className:'h5 mb-1'},'Cover & crop image'),h('div',{className:'small muted'},'Choose the crop shown in cover-style image areas, or upload the original image unchanged.')), h('button',{type:'button',className:'icon-btn',disabled:working,onClick:onCancel},icon('bi bi-x-lg'))),
+        h('div',{className:'cms-crop-preview',style:{aspectRatio:String(ratio)}}, h('img',{src:url,alt:'Crop preview',onLoad:e=>setNatural({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight}),style:{objectPosition:`${x}% ${y}%`,transform:`scale(${zoom})`}})),
+        h('div',{className:'mb-3'}, h('div',{className:'small fw-bold mb-2'},'Crop shape'), h('div',{className:'cms-crop-aspects'}, ['original','1:1','4:3','3:2','16:9'].map(a=>h('button',{type:'button',key:a,className:aspect===a?'active':'',onClick:()=>setAspect(a)},a==='original'?'Original ratio':a)))),
+        h('div',{className:'cms-crop-controls'},
+          h('label',null,'Horizontal focus',h('input',{type:'range',min:0,max:100,value:x,onChange:e=>setX(Number(e.target.value))})),
+          h('label',null,'Vertical focus',h('input',{type:'range',min:0,max:100,value:y,onChange:e=>setY(Number(e.target.value))})),
+          h('label',null,'Zoom',h('input',{type:'range',min:1,max:3,step:.05,value:zoom,onChange:e=>setZoom(Number(e.target.value))})),
+          h('div',{className:'small muted align-self-end'},'Cover crop keeps the chosen frame filled without stretching the image.')
+        ),
+        h('div',{className:'d-flex flex-wrap justify-content-end gap-2 mt-4'}, h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onCancel},'Cancel'), h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onOriginal},'Upload original'), h('button',{type:'button',className:'btn-cms',disabled:working,onClick:confirmCrop},working?'Cropping...':'Crop & upload'))
+      ));
+      return ReactDOM.createPortal(dialog,document.body);
+    }
+
     function EditableImage({api,path,alt='',className='',fallback=null,fallbackSrc='',target='img',hideWhenEmpty=false,onView=null,eager=false}){
       const inputRef=useRef(null);
       const [busy,setBusy]=useState(false);
       const [dragging,setDragging]=useState(false);
       const [status,setStatus]=useState('');
+      const [pendingFile,setPendingFile]=useState(null);
       const stored=String(get(api.data,path)||'');
       const value=stored||fallbackSrc||'';
       if(!api.admin && !value && hideWhenEmpty) return null;
-      async function accept(file){
+      async function performUpload(file){
         if(!file || busy) return;
         setBusy(true); setStatus('Uploading image...');
         try{
           const result=await uploadCmsImage(api,file,target);
           api.update(path,result.url);
           setStatus(result.width?`${String(result.format||'image').toUpperCase()} ${result.width}×${result.height}`:`${String(result.format||'image').toUpperCase()} uploaded`);
+          setPendingFile(null);
         }catch(err){
           const message=err?.message||'Image upload failed.';
-          setStatus(message);
-          api.setNotice(message);
+          setStatus(message); api.setNotice(message);
         }finally{
           setBusy(false); setDragging(false);
           if(inputRef.current) inputRef.current.value='';
         }
       }
-      const wrapperProps={
-        className:cls('cms-image-editor',className,api.admin&&'is-admin',!value&&'is-empty',dragging&&'is-dragging',busy&&'is-busy'),
-        title:status||undefined,
-      };
+      function accept(file){ if(!file || busy) return; setDragging(false); setStatus('Choose cover / crop options'); setPendingFile(file); }
+      const wrapperProps={className:cls('cms-image-editor',className,api.admin&&'is-admin',!value&&'is-empty',dragging&&'is-dragging',busy&&'is-busy'),title:status||undefined};
       if(api.admin){
         wrapperProps.onDragEnter=e=>{e.preventDefault();setDragging(true)};
         wrapperProps.onDragOver=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)};
         wrapperProps.onDragLeave=e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)};
         wrapperProps.onDrop=e=>{e.preventDefault();setDragging(false);accept(e.dataTransfer.files?.[0])};
       }else if(onView && value){
-        wrapperProps.onClick=onView;
-        wrapperProps.role='button';
-        wrapperProps.tabIndex=0;
+        wrapperProps.onClick=onView; wrapperProps.role='button'; wrapperProps.tabIndex=0;
         wrapperProps.onKeyDown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onView(e)}};
       }
-      return h('div',wrapperProps,
-        value?h('img',{src:value,alt,loading:eager?'eager':'lazy'}):h('div',{className:'cms-image-fallback'},fallback||icon('bi bi-image')),
-        api.admin&&h(React.Fragment,null,
-          h('input',{ref:inputRef,type:'file',accept:'image/*,.avif,.heic,.heif',hidden:true,onChange:e=>accept(e.target.files?.[0])}),
-          h('button',{type:'button',className:'cms-image-overlay',disabled:busy,onClick:e=>{e.preventDefault();e.stopPropagation();inputRef.current?.click()}},
-            icon(busy?'bi bi-arrow-repeat':'bi bi-cloud-arrow-up'),
-            h('span',null,busy?'Converting...':dragging?'Drop image here':status||'Click or drop image')
-          ),
-          stored&&h('button',{type:'button',className:'cms-image-remove','aria-label':'Remove image',title:'Remove image',onClick:e=>{e.preventDefault();e.stopPropagation();api.update(path,'');setStatus('Image removed')}},icon('bi bi-trash'))
-        )
+      return h(React.Fragment,null,
+        h('div',wrapperProps,
+          value?h('img',{src:value,alt,loading:eager?'eager':'lazy'}):h('div',{className:'cms-image-fallback'},fallback||icon('bi bi-image')),
+          api.admin&&h(React.Fragment,null,
+            h('input',{ref:inputRef,type:'file',accept:'image/*,.avif,.heic,.heif',hidden:true,onChange:e=>accept(e.target.files?.[0])}),
+            h('button',{type:'button',className:'cms-image-overlay',disabled:busy,onClick:e=>{e.preventDefault();e.stopPropagation();inputRef.current?.click()}},icon(busy?'bi bi-arrow-repeat':'bi bi-crop'),h('span',null,busy?'Uploading...':dragging?'Drop image here':status||'Upload / cover / crop')),
+            stored&&h('button',{type:'button',className:'cms-image-remove','aria-label':'Remove image',title:'Remove image',onClick:e=>{e.preventDefault();e.stopPropagation();api.update(path,'');setStatus('Image removed')}},icon('bi bi-trash'))
+          )
+        ),
+        pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setStatus('')},onOriginal:()=>performUpload(pendingFile),onCrop:performUpload})
       );
+    }
+
+    const InlineEditContext = React.createContext(null);
+
+    function Editable({path,tag='span',className='',html=false,placeholder=''}){
+      const cms=React.useContext(InlineEditContext);
+      if(!cms) return null;
+      const {data,admin,update,requestSavePrompt}=cms;
+      const Tag=tag; const val=get(data,path) ?? ''; const elRef=useRef(null); const toolbarRef=useRef(null); const pendingInline=useRef(false); const [active,setActive]=useState(false); const [pos,setPos]=useState({top:8,left:8});
+      const parts=String(path).split('.'); const leaf=parts[parts.length-1]||''; const supportsStyle=!html && !/^\d+$/.test(leaf); const stylePath=supportsStyle?[...parts.slice(0,-1),leaf+'Style'].join('.'):''; const rawStyle=supportsStyle?get(data,stylePath):null; const savedStyle=(rawStyle&&typeof rawStyle==='object'&&!Array.isArray(rawStyle))?rawStyle:{};
+      function editorStyle(){ const out={}; if(savedStyle.textAlign) out.textAlign=savedStyle.textAlign; if(savedStyle.color) out.color=savedStyle.color; if(savedStyle.fontWeight) out.fontWeight=savedStyle.fontWeight; return out; }
+      function positionToolbar(){ if(!elRef.current)return; const r=elRef.current.getBoundingClientRect(); const width=350; setPos({top:Math.max(8,r.top-46),left:Math.max(8,Math.min(window.innerWidth-width-8,r.left))}); }
+      function markInlineChanged(){ pendingInline.current=true; }
+      function askToSaveInline(){ if(!pendingInline.current)return; pendingInline.current=false; requestSavePrompt?.('You changed inline content or formatting. Save these changes to data.json now?'); }
+      function commitCurrentText(){ if(!elRef.current)return false; const next=html?elRef.current.innerHTML:elRef.current.textContent; const changed=String(next??'')!==String(val??''); if(changed){ update(path,next); markInlineChanged(); } return changed; }
+      function changeStyle(key,value){ commitCurrentText(); const current=get(data,stylePath); const next=(current&&typeof current==='object'&&!Array.isArray(current))?{...current}:{}; if(value===''||value==null) delete next[key]; else next[key]=value; update(stylePath,next); markInlineChanged(); }
+      function clearStyle(){ commitCurrentText(); update(stylePath,{}); markInlineChanged(); }
+      useEffect(()=>{ if(!active)return; positionToolbar(); const move=()=>positionToolbar(); const outside=e=>{ if(elRef.current?.contains(e.target)||toolbarRef.current?.contains(e.target))return; setActive(false); askToSaveInline(); }; window.addEventListener('resize',move); window.addEventListener('scroll',move,true); document.addEventListener('pointerdown',outside,true); return()=>{window.removeEventListener('resize',move);window.removeEventListener('scroll',move,true);document.removeEventListener('pointerdown',outside,true)}; },[active]);
+      const props={ref:elRef,className:cls('cms-editable',admin&&'admin',className),suppressContentEditableWarning:true,style:editorStyle()};
+      if(admin){ props.contentEditable=true; props.onFocus=()=>{setActive(supportsStyle);setTimeout(positionToolbar,0)}; props.onClick=()=>{if(supportsStyle){setActive(true);setTimeout(positionToolbar,0)}}; props.onBlur=e=>{ const next=html?e.currentTarget.innerHTML:e.currentTarget.textContent; const changed=String(next??'')!==String(val??''); if(changed){ update(path,next); markInlineChanged(); } const movedToToolbar=toolbarRef.current?.contains(e.relatedTarget); if(!movedToToolbar) askToSaveInline(); }; props.onKeyDown=e=>{if(e.key==='Escape'){setActive(false);askToSaveInline();}}; props.title=supportsStyle?'Click to edit - alignment, colour and weight tools available':'Click to edit'; }
+      const node=html?h(Tag,{...props,dangerouslySetInnerHTML:{__html:val||placeholder}}):h(Tag,props,val||placeholder);
+      if(!admin||!supportsStyle||!active) return node;
+      const toolbar=h('div',{ref:toolbarRef,className:'cms-inline-toolbar',style:{top:pos.top,left:pos.left},onPointerDown:e=>{if(e.target.closest?.('button'))e.preventDefault()}},
+        ['left','center','right'].map(a=>h('button',{type:'button',key:a,className:savedStyle.textAlign===a?'active':'',title:'Align '+a,'aria-label':'Align '+a,onClick:()=>changeStyle('textAlign',savedStyle.textAlign===a?'':a)},icon('bi bi-text-'+a))),
+        h('span',{className:'toolbar-divider'}),
+        h('label',{className:'cms-inline-color',title:'Text colour'},h('span',{className:'visually-hidden'},'Text colour'),h('input',{type:'color','aria-label':'Text colour',value:savedStyle.color||'#1f2937',onInput:e=>changeStyle('color',e.target.value)})),
+        h('select',{title:'Font weight','aria-label':'Font weight',value:String(savedStyle.fontWeight||''),onChange:e=>changeStyle('fontWeight',e.target.value)},h('option',{value:''},'Weight'),h('option',{value:'400'},'Regular'),h('option',{value:'500'},'Medium'),h('option',{value:'600'},'Semi'),h('option',{value:'700'},'Bold'),h('option',{value:'800'},'Extra')),
+        h('button',{type:'button',title:'Clear text styling','aria-label':'Clear text styling',onClick:clearStyle},icon('bi bi-eraser'))
+      );
+      return h(React.Fragment,null,node,ReactDOM.createPortal(toolbar,document.body));
     }
 
     function App(){
@@ -2037,11 +2895,13 @@ $libs = $data['settings']['libraries'] ?? [];
       const [data,setData] = useState(seed);
       const [lang,setLang] = useState(seed.settings.defaultLang || 'en');
       const [adminOpen,setAdminOpen] = useState(false);
+      const [adminRequestedTab,setAdminRequestedTab] = useState('');
       const [modal,setModal] = useState(null);
       const [quoteItems,setQuoteItems] = useState(()=>{ try{return JSON.parse(localStorage.getItem('cms_quote_items')||'[]')}catch(e){return[]} });
       const [shopCartItems,setShopCartItems] = useState(()=>{ try{return JSON.parse(localStorage.getItem('cms_shop_cart')||'[]')}catch(e){return[]} });
       const [notice,setNotice] = useState('');
       const [dirty,setDirty] = useState(false);
+      const [savePrompt,setSavePrompt] = useState(null);
       const admin = boot.admin;
       const csrf = boot.csrf;
       const theme = data.settings.theme || {};
@@ -2078,12 +2938,11 @@ $libs = $data['settings']['libraries'] ?? [];
 
       function update(path,val){ setData(d=>set(d,path,val)); setDirty(true); }
       function replace(next){ setData(next); setDirty(true); }
-      async function save(){ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await r.json(); if(j.ok){setData(j.data);setDirty(false);setNotice('Saved to data.json');} else setNotice(j.error||'Save failed'); }
+      function requestSavePrompt(message){ setSavePrompt(current=>current||{message:message||'You have unsaved inline changes. Save them now?'}); }
+      async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await r.json(); if(j.ok){setData(j.data);setDirty(false);if(!silent)setNotice('Saved to data.json');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
-      function Editable({path,tag='span',className='',html=false,placeholder=''}){ const Tag=tag; const val=get(data,path) ?? ''; const props={className:cls('cms-editable',admin&&'admin',className), suppressContentEditableWarning:true}; if(admin){ props.contentEditable=true; props.onBlur=e=>update(path, html?e.currentTarget.innerHTML:e.currentTarget.textContent); props.title='Click to edit'; }
-        if(html) return h(Tag,{...props,dangerouslySetInnerHTML:{__html: val || placeholder}}); return h(Tag,props,val || placeholder); }
-      const api = {data,setData,update,replace,Editable,admin,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
-      return h(React.Fragment,null,
+      const api = {data,setData,update,replace,Editable,admin,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
+      return h(InlineEditContext.Provider,{value:{data,admin,update,requestSavePrompt}},
         h(Header,{api}),
         boot.route?.item && h(RoutePage,{api,route:boot.route}),
         data.hero?.enabled && h(Hero,{api}),
@@ -2107,9 +2966,11 @@ $libs = $data['settings']['libraries'] ?? [];
         !admin && h(LoginButton),
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn quote-floating',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),
         data.products?.shopEnabled && data.products?.cartEnabled && shopCartItems.length>0 && h('button',{className:'btn-cms basket-btn cart-floating',onClick:()=>setModal({type:'cart'})}, icon('bi bi-cart3'), ' Cart ', h('span',{className:'basket-count'},shopCartItems.length)),
+        admin&&h('button',{type:'button',className:'btn-ghost theme-quick-btn',onClick:()=>{setAdminRequestedTab('theme');setAdminOpen(true)}},icon('bi bi-palette'),' Themes'),
         h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
         h(CookieBanner,{data}),
         modal && h(Modal,{modal,setModal,api}),
+        savePrompt && h(SaveChangesDialog,{api,prompt:savePrompt,onClose:()=>setSavePrompt(null)}),
         notice && h('div',{className:'cms-modal-backdrop',onClick:()=>setNotice('')}, h('div',{className:'cms-modal small'}, h('p',{className:'mb-3'},notice), h('button',{className:'btn-cms',onClick:()=>setNotice('')},'OK')))
       );
     }
@@ -2173,7 +3034,21 @@ $libs = $data['settings']['libraries'] ?? [];
     function VariationChoice({api,item,variation,active,onClick}){ const attrs=variation?.attributes||{}; const colourKey=Object.keys(attrs).find(isColourKey); const other=Object.entries(attrs).filter(([k])=>k!==colourKey).map(([k,v])=>v).join(' / '); return h('button',{type:'button',className:cls('variation-choice',active&&'active'),onClick,title:api.variationLabel(variation)}, colourKey&&h(ColourSwatch,{value:attrs[colourKey],selected:active,title:attrs[colourKey]}), h('small',null, other || variation.sku || variation.id || 'Option'), h('small',null,api.formatProductPrice(item,variation))); }
     function ProductBadges({item}){ const attrs=item.attributes||{}; return h('div',{className:'product-badges'}, item.id&&h('span',null,'ID ',item.id), item.sku&&h('span',null,item.sku), item.category&&h('span',null,item.category), Object.keys(attrs).slice(0,3).map(k=>isColourKey(k)?h('span',{key:k,className:'colour-badge',title:`${k}: ${attrs[k]}`},h(ColourSwatch,{value:attrs[k],title:`${k}: ${attrs[k]}`})):h('span',{key:k},k,': ',attrs[k]))); }
     function ProductCard({api,it,i}){ const E=api.Editable; return h('div',{className:'col-12 col-md-6 col-xl-3',key:i,'data-aos':'fade-up'}, h('article',{className:'cms-card product-card'}, h(EditableImage,{api,path:`products.items.${i}.image`,fallbackSrc:it.gallery?.[0]||'',alt:it.title||'',className:'product-card-img mb-3'}), it.discountLabel&&h('span',{className:'discount-badge mb-2'},it.discountLabel), h(E,{path:`products.items.${i}.title`,tag:'h3',className:'h5 fw-bold'}), h(ProductBadges,{item:it}), h(ProductPrice,{api,item:it,path:`products.items.${i}`}), h(E,{path:`products.items.${i}.text`,tag:'p',className:'muted'}), h('div',{className:'product-actions'}, h('a',{className:'btn-ghost',href:pretty('products',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'products',index:i}); }}},'Details')), h(ProductButtons,{api,item:it}))); }
-    function Products({api}){ const cfg=api.data.products||{}; const items=cfg.items||[]; const [q,setQ]=useState(''); const [cat,setCat]=useState('all'); const [sort,setSort]=useState('default'); const [attrs,setAttrs]=useState({}); const [price,setPrice]=useState({min:'',max:''}); const start=Number(cfg.homeLimit||12); const batch=Number(cfg.batch||12); const [count,setCount]=useState(start); useEffect(()=>setCount(start),[start,items.length]); const attrDefs=useMemo(()=>{ const fromCfg=Array.isArray(cfg.attributeFilters)?cfg.attributeFilters:[]; const map={}; fromCfg.forEach(a=>{ if(a?.key) map[a.key]={key:a.key,label:a.label||a.key,options:[...(a.options||[])]}; }); items.forEach(p=>{ Object.entries(p.attributes||{}).forEach(([k,v])=>{ if(!map[k]) map[k]={key:k,label:k,options:[]}; if(v&&!map[k].options.includes(v)) map[k].options.push(v); }); (p.variations||[]).forEach(v=>Object.entries(v.attributes||{}).forEach(([k,val])=>{ if(!map[k]) map[k]={key:k,label:k,options:[]}; if(val&&!map[k].options.includes(val)) map[k].options.push(val); })); }); return Object.values(map); },[cfg.attributeFilters,items]); const categories=useMemo(()=>{ const c=(cfg.categories||[]).map(x=>typeof x==='string'?{slug:x,title:x}:x); items.forEach(p=>{ if(p.category&&!c.some(x=>x.slug===p.category)) c.push({slug:p.category,title:p.category}); }); return c; },[cfg.categories,items]); function itemText(p){ return JSON.stringify([p.id,p.sku,p.title,p.category,p.brand,p.tags,p.text,p.body,p.attributes,p.variations]).toLowerCase(); } function attrMatch(p,key,val){ if(!val) return true; if(String((p.attributes||{})[key]||'').toLowerCase()===val.toLowerCase()) return true; return (p.variations||[]).some(v=>String((v.attributes||{})[key]||'').toLowerCase()===val.toLowerCase()); } function priceMatch(p){ if(price.min===''&&price.max==='') return true; const val=api.productPriceValue(p); if(val<=0) return false; const min=price.min===''?null:Number(price.min); const max=price.max===''?null:Number(price.max); return (min===null||val>=min)&&(max===null||val<=max); } function resetAll(){ setQ(''); setCat('all'); setSort('default'); setAttrs({}); setPrice({min:'',max:''}); setCount(start); } const filtered=useMemo(()=>{ const low=q.trim().toLowerCase(); let out=items.filter(p=>(cat==='all'||p.category===cat) && (!low||itemText(p).includes(low)) && Object.entries(attrs).every(([k,v])=>attrMatch(p,k,v)) && priceMatch(p)); if(sort==='price-asc') out=[...out].sort((a,b)=>api.productPriceValue(a)-api.productPriceValue(b)); if(sort==='price-desc') out=[...out].sort((a,b)=>api.productPriceValue(b)-api.productPriceValue(a)); if(sort==='title') out=[...out].sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''))); return out; },[items,q,cat,attrs,price.min,price.max,sort]); return h('section',{id:'products',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'products'}), cfg.shopEnabled&&h(React.Fragment,null, h('div',{className:'catalog-toolbar'}, cfg.searchEnabled!==false&&h('div',{className:'catalog-search-wrap'}, icon('bi bi-search'), h('input',{className:'form-control catalog-search',placeholder:'Search by title, ID, SKU, category, tag, colour, size...',value:q,onChange:e=>{setQ(e.target.value);setCount(start)}})), cfg.filterEnabled!==false&&h(React.Fragment,null, h(CategoryFilter,{categories,value:cat,onChange:v=>{setCat(v);setCount(start)}}), h(PriceRangeFilter,{api,items,value:price,onChange:v=>{setPrice(v);setCount(start)}}), attrDefs.map(a=>h(AttributeFilter,{key:a.key,def:a,value:attrs[a.key]||'',onChange:v=>{setAttrs({...attrs,[a.key]:v});setCount(start)}}))), h('select',{className:'form-select catalog-select',value:sort,onChange:e=>setSort(e.target.value)}, h('option',{value:'default'},'Default'), h('option',{value:'title'},'Title A-Z'), h('option',{value:'price-asc'},'Price low-high'), h('option',{value:'price-desc'},'Price high-low')), h('button',{type:'button',className:'btn-ghost filter-reset',onClick:resetAll},'Reset')), h(ActiveFilterChips,{q,cat,categories,attrs,price,setQ,setCat,setAttrs,setPrice})), h('div',{className:'small muted mb-3'}, filtered.length,' product',filtered.length===1?'':'s',' found'), h('div',{className:'row g-4'}, filtered.slice(0,count).map((item)=>h(ProductCard,{api,it:item,i:items.indexOf(item),key:item.slug||item.sku||item.title}))), cfg.showButton && count<filtered.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>c+batch)}, cfg.buttonText||'Load more')))); }
+    function Products({api}){ const cfg=api.data.products||{}; const items=cfg.items||[]; const [q,setQ]=useState(''); const [cat,setCat]=useState('all'); const [sort,setSort]=useState('default'); const [attrs,setAttrs]=useState({}); const [price,setPrice]=useState({min:'',max:''}); const start=Number(cfg.homeLimit||12); const batch=Number(cfg.batch||12); const [count,setCount]=useState(start); useEffect(()=>setCount(start),[start,items.length]); const attrDefs=useMemo(()=>{ const fromCfg=Array.isArray(cfg.attributeFilters)?cfg.attributeFilters:[]; const map={}; fromCfg.forEach(a=>{ if(a?.key) map[a.key]={key:a.key,label:a.label||a.key,options:[...(a.options||[])]}; }); items.forEach(p=>{ Object.entries(p.attributes||{}).forEach(([k,v])=>{ if(!map[k]) map[k]={key:k,label:k,options:[]}; if(v&&!map[k].options.includes(v)) map[k].options.push(v); }); (p.variations||[]).forEach(v=>Object.entries(v.attributes||{}).forEach(([k,val])=>{ if(!map[k]) map[k]={key:k,label:k,options:[]}; if(val&&!map[k].options.includes(val)) map[k].options.push(val); })); }); return Object.values(map); },[cfg.attributeFilters,items]); const categories=useMemo(()=>{ const c=(cfg.categories||[]).map(x=>typeof x==='string'?{slug:x,title:x}:x); items.forEach(p=>{ if(p.category&&!c.some(x=>x.slug===p.category)) c.push({slug:p.category,title:p.category}); }); return c; },[cfg.categories,items]); function itemText(p){ return JSON.stringify([p.id,p.sku,p.title,p.category,p.brand,p.tags,p.text,p.body,p.attributes,p.variations]).toLowerCase(); } function attrMatch(p,key,val){ if(!val) return true; if(String((p.attributes||{})[key]||'').toLowerCase()===val.toLowerCase()) return true; return (p.variations||[]).some(v=>String((v.attributes||{})[key]||'').toLowerCase()===val.toLowerCase()); } function priceMatch(p){ if(price.min===''&&price.max==='') return true; const val=api.productPriceValue(p); if(val<=0) return false; const min=price.min===''?null:Number(price.min); const max=price.max===''?null:Number(price.max); return (min===null||val>=min)&&(max===null||val<=max); } function resetAll(){ setQ(''); setCat('all'); setSort('default'); setAttrs({}); setPrice({min:'',max:''}); setCount(start); } const filtered=useMemo(()=>{ const low=q.trim().toLowerCase(); let out=items.filter(p=>(cat==='all'||p.category===cat) && (!low||itemText(p).includes(low)) && Object.entries(attrs).every(([k,v])=>attrMatch(p,k,v)) && priceMatch(p)); if(sort==='price-asc') out=[...out].sort((a,b)=>api.productPriceValue(a)-api.productPriceValue(b)); if(sort==='price-desc') out=[...out].sort((a,b)=>api.productPriceValue(b)-api.productPriceValue(a)); if(sort==='title') out=[...out].sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''))); return out; },[items,q,cat,attrs,price.min,price.max,sort]); return h('section',{id:'products',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'products'}), cfg.shopEnabled&&h(React.Fragment,null,
+        h('div',{className:'catalog-toolbar'},
+          cfg.searchEnabled!==false&&h('div',{className:'catalog-search-wrap'}, icon('bi bi-search'), h('input',{className:'form-control catalog-search',placeholder:'Search by title, ID, SKU, category, tag, colour, size...',value:q,onChange:e=>{setQ(e.target.value);setCount(start)}})),
+          h('div',{className:'catalog-filter-row'},
+            cfg.filterEnabled!==false&&h(React.Fragment,null,
+              h(CategoryFilter,{categories,value:cat,onChange:v=>{setCat(v);setCount(start)}}),
+              h(PriceRangeFilter,{api,items,value:price,onChange:v=>{setPrice(v);setCount(start)}}),
+              attrDefs.map(a=>h(AttributeFilter,{key:a.key,def:a,value:attrs[a.key]||'',onChange:v=>{setAttrs({...attrs,[a.key]:v});setCount(start)}}))
+            ),
+            h('select',{className:'form-select catalog-select',value:sort,onChange:e=>setSort(e.target.value)}, h('option',{value:'default'},'Default'), h('option',{value:'title'},'Title A-Z'), h('option',{value:'price-asc'},'Price low-high'), h('option',{value:'price-desc'},'Price high-low')),
+            h('button',{type:'button',className:'btn-ghost filter-reset',onClick:resetAll},'Reset')
+          )
+        ),
+        h(ActiveFilterChips,{q,cat,categories,attrs,price,setQ,setCat,setAttrs,setPrice})
+      ), h('div',{className:'small muted mb-3'}, filtered.length,' product',filtered.length===1?'':'s',' found'), h('div',{className:'row g-4'}, filtered.slice(0,count).map((item)=>h(ProductCard,{api,it:item,i:items.indexOf(item),key:item.slug||item.sku||item.title}))), cfg.showButton && count<filtered.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>c+batch)}, cfg.buttonText||'Load more')))); }
 
     function Blog({api}){ const E=api.Editable; return h('section',{id:'blog',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'blog'}), h(LoadMoreGrid,{api,base:'blog',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'product-card-img mb-3',hideWhenEmpty:true}), h('small',{className:'muted'},it.date), h(E,{path:`blog.items.${i}.title`,tag:'h3',className:'h4 fw-bold mt-2'}), h(E,{path:`blog.items.${i}.excerpt`,tag:'p',className:'muted'}), h('a',{className:'btn-ghost',href:pretty('blog',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'blog',index:i}); }}},'Read post')))}))); }
 
@@ -2185,6 +3060,8 @@ $libs = $data['settings']['libraries'] ?? [];
 
     function LoginButton(){ const [open,setOpen]=useState(false); const [email,setEmail]=useState(''); const [msg,setMsg]=useState(''); async function submit(e){ e.preventDefault(); setMsg('Sending...'); const r=await fetch('?api=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})}); const j=await r.json(); setMsg(j.error||j.message||'Check your email.'); }
       return h(React.Fragment,null, h('button',{className:'btn-cms admin-login',onClick:()=>setOpen(true),'aria-label':'Admin login'}, icon('bi bi-person-lock')), open&&h('div',{className:'cms-modal-backdrop',onClick:()=>setOpen(false)}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Admin login'), h('button',{type:'button',className:'icon-btn',onClick:()=>setOpen(false)},icon('bi bi-x-lg'))), h('p',{className:'muted'},'Enter an administrator email. A secure login URL will be sent to that address.'), h('input',{className:'form-control mb-3',type:'email',value:email,onChange:e=>setEmail(e.target.value),placeholder:'admin@example.com',required:true}), h('button',{className:'btn-cms w-100'},'Send login link'), msg&&h('p',{className:'mt-3 mb-0'},msg)))); }
+
+    function SaveChangesDialog({api,prompt,onClose}){ const [busy,setBusy]=useState(false); const [error,setError]=useState(''); async function confirm(){ if(busy)return; setBusy(true); setError(''); const result=await api.save({silent:true}); if(result?.ok){ onClose(); } else { setError(result?.error||'Could not save changes.'); setBusy(false); } } return h('div',{className:'cms-modal-backdrop cms-save-backdrop',onClick:busy?undefined:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'}, h('div',null,h('h3',{className:'h5 mb-1'},'Save changes?'),h('div',{className:'small muted'},'Your changes are currently only previewed in the editor.')), h('button',{type:'button',className:'icon-btn',disabled:busy,onClick:onClose,'aria-label':'Keep editing'},icon('bi bi-x-lg'))), h('p',{className:'mb-3'},prompt?.message||'Save your inline changes to data.json now?'), error&&h('div',{className:'alert alert-danger py-2'},error), h('div',{className:'d-flex justify-content-end gap-2'}, h('button',{type:'button',className:'btn-ghost',disabled:busy,onClick:onClose},'Keep editing'), h('button',{type:'button',className:'btn-cms',disabled:busy,onClick:confirm},icon('bi bi-save'),busy?' Saving...':' Save changes')))); }
 
     function Modal({modal,setModal,api}){ if(modal.type==='search') return h(SearchModal,{api,onClose:()=>setModal(null)}); if(modal.type==='form') return h(FormModal,{api,modal,onClose:()=>setModal(null)}); if(modal.type==='basket') return h(BasketModal,{api,onClose:()=>setModal(null)}); if(modal.type==='cart') return h(CartModal,{api,onClose:()=>setModal(null)}); if(modal.type==='install') return h(InstallModal,{api,onClose:()=>setModal(null)}); if(modal.type==='item') return h(ItemModal,{api,modal,onClose:()=>setModal(null)}); return null; }
     function SearchModal({api,onClose}){ const [q,setQ]=useState(''); const results=useMemo(()=>{ if(!q.trim()) return []; const low=q.toLowerCase(); const out=[]; ['services','features','process','pricing','faq','products','blog','gallery','pages'].forEach(group=>(api.data[group]?.items||[]).forEach((it,i)=>{ if(JSON.stringify(it).toLowerCase().includes(low)) out.push({group,i,title:it.title||it.alt||group,text:it.excerpt||it.text||it.alt||'',href:['blog','products','pages'].includes(group)?pretty(group,it):'#'+group}); })); return out.slice(0,20); },[q,api.data]); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Ajax search'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('input',{autoFocus:true,className:'form-control form-control-lg',placeholder:'Search this page...',value:q,onChange:e=>setQ(e.target.value)}), h('div',{className:'mt-3'}, results.map((r,i)=>h('a',{key:i,className:'search-result',href:r.href,onClick:onClose}, h('strong',null,r.title), h('span',{className:'badge text-bg-light ms-2'},r.group), h('p',{className:'muted mb-0'},r.text)))))); }
@@ -2204,14 +3081,75 @@ $libs = $data['settings']['libraries'] ?? [];
 
     function CookieBanner({data}){ const cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},cfg.acceptText||'Accept')))); }
 
-    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Theme','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['seo','bi bi-search','SEO','all'],['forms','bi bi-envelope','Forms','all'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
+    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['seo','bi bi-search','SEO','all'],['forms','bi bi-envelope','Forms','all'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
 
     function Field({label,children}){ return h('label',{className:'form-label w-100 mb-3'}, h('span',{className:'small fw-bold d-block mb-1'},label), children); }
     function Txt({api,path,label,type='text'}){ return h(Field,{label}, h('input',{className:'form-control',type,value:get(api.data,path)||'',onChange:e=>api.update(path,e.target.value)})); }
     function Bool({api,path,label}){ return h('div',{className:'form-check form-switch mb-2'}, h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,path),onChange:e=>api.update(path,e.target.checked),id:path}), h('label',{className:'form-check-label',htmlFor:path},label)); }
     function RichText({api,path,label}){ const start=get(api.data,path)||''; const [html,setHtml]=useState(start); const ref=useRef(null); useEffect(()=>{ const v=get(api.data,path)||''; setHtml(v); if(ref.current && ref.current.innerHTML!==v) ref.current.innerHTML=v; },[path,get(api.data,path)]); function save(){ if(ref.current) api.update(path,ref.current.innerHTML); } function cmd(name,arg){ if(ref.current) ref.current.focus(); document.execCommand(name,false,arg||null); save(); } function link(){ const url=prompt('Link URL','https://'); if(url) cmd('createLink',url); } const buttons=[['bold','B'],['italic','I'],['underline','U'],['insertUnorderedList','• List'],['insertOrderedList','1. List']]; return h(Field,{label}, h('div',{className:'editor-card'}, h('div',{className:'editor-toolbar'}, buttons.map(([c,t])=>h('button',{type:'button',key:c,onClick:()=>cmd(c)},t)), h('button',{type:'button',onClick:()=>cmd('formatBlock','<h2>')},'H2'), h('button',{type:'button',onClick:()=>cmd('formatBlock','<h3>')},'H3'), h('button',{type:'button',onClick:link},'Link'), h('button',{type:'button',onClick:()=>cmd('removeFormat')},'Clear')), h('div',{ref,className:'rich-editor',contentEditable:true,suppressContentEditableWarning:true,onBlur:save,dangerouslySetInnerHTML:{__html:html}}), h('textarea',{className:'form-control html-editor',rows:4,value:html,onChange:e=>{setHtml(e.target.value);api.update(path,e.target.value)}},null))); }
     function SiteTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.siteName',label:'Site name'}), h(Txt,{api,path:'settings.baseUrl',label:'Base URL'}), h(Txt,{api,path:'header.logoText',label:'Logo text'}), h('div',{className:'small fw-bold mb-1'},'Logo image'), h(EditableImage,{api,path:'header.logoImage',alt:api.data.settings.siteName||'',className:'admin-image-field'}), h(Txt,{api,path:'header.logoImage',label:'Logo image URL (optional)'}), h('p',{className:'small muted'},'Click or drop a logo above. Uploaded images are stored as AVIF when available, otherwise as the original safe image format.')) }
-    function ThemeTab({api}){ const colors=['brand','brand2','accent','text','muted','bg','softBg']; return h(React.Fragment,null, colors.map(k=>h(Field,{key:k,label:k}, h('input',{className:'form-control form-control-color',type:'color',value:get(api.data,'settings.theme.'+k)||'#000000',onChange:e=>api.update('settings.theme.'+k,e.target.value)}))), h(Txt,{api,path:'settings.theme.radius',label:'Radius'}), h(Txt,{api,path:'settings.theme.grid',label:'Bootstrap grid class: container / container-fluid'}), h(Field,{label:'Custom CSS'}, h('textarea',{className:'form-control',rows:6,value:get(api.data,'settings.theme.customCss')||'',onChange:e=>api.update('settings.theme.customCss',e.target.value)})), h(Field,{label:'Custom SCSS source (stored only unless Sass library is enabled)'}, h('textarea',{className:'form-control',rows:6,value:get(api.data,'settings.theme.customScss')||'',onChange:e=>api.update('settings.theme.customScss',e.target.value)})), h('button',{className:'btn-ghost',onClick:()=>compileScss(api)},'Compile SCSS to CSS')) }
+    function ThemeTab({api}){
+      const colors=['brand','brand2','accent','text','muted','bg','softBg'];
+      const [catalog,setCatalog]=useState(null),[busy,setBusy]=useState(''),[zip,setZip]=useState(null),[title,setTitle]=useState(''),[license,setLicense]=useState('User-provided / verify licence'),[themeDialog,setThemeDialog]=useState('');
+      async function load(){ if(!api.isSuper)return; try{const r=await fetch('?api=theme-catalog');const j=await r.json();if(j.ok)setCatalog(j);else api.setNotice(j.error||'Could not load theme catalogue');}catch(e){api.setNotice(e.message)} }
+      useEffect(()=>{load()},[api.isSuper]);
+      async function activate(id){setBusy(id);try{const r=await fetch('?api=theme-activate',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({id})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme activation failed');api.setNotice('Theme activated. Reloading design…');location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
+      async function importFree(id){setBusy(id);try{const fd=new FormData();fd.append('sourceType','free');fd.append('themeId',id);const r=await fetch('?api=theme-import',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme import failed');api.setNotice(`Imported ${j.theme?.title||'theme'} · compatibility ${j.theme?.compatibilityScore||0}%`);location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
+      async function importZip(){if(!zip){api.setNotice('Choose a Bootstrap HTML ZIP first.');return;}setBusy('upload');try{const fd=new FormData();fd.append('sourceType','upload');fd.append('themeZip',zip,zip.name);fd.append('title',title||zip.name.replace(/\.zip$/i,''));fd.append('license',license);const r=await fetch('?api=theme-import',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme import failed');api.setNotice(`Imported ${j.theme?.title||'theme'} · Bootstrap ${j.theme?.bootstrap||'unknown'} · compatibility ${j.theme?.compatibilityScore||0}%`);location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
+      async function removeTheme(id){if(!confirm('Delete this imported theme and its files?'))return;setBusy(id);try{const r=await fetch('?api=theme-delete',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({id})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Delete failed');await load();api.setNotice('Theme deleted.');setBusy('');}catch(e){api.setNotice(e.message);setBusy('')}}
+      const active=get(api.data,'settings.themeManager.active')||catalog?.manager?.active||'lpcms-default';
+      const presets=catalog?.presets||[]; const installed=catalog?.manager?.installed||get(api.data,'settings.themeManager.installed')||[];
+      function card(t,kind){const palette=t.palette||{};const isActive=active===t.id;return h('div',{className:cls('theme-card',isActive&&'active'),key:t.id},h('div',{className:'d-flex justify-content-between align-items-start gap-2'},h('div',{className:'min-w-0'},h('strong',null,t.title),kind==='imported'&&h('div',{className:'small muted'},`Bootstrap ${t.bootstrap||'unknown'} · ${t.compatibilityScore||0}% compatible${t.archiveEngine?' · '+t.archiveEngine:''}`)),isActive&&h('span',{className:'theme-score'},'Active')),palette&&h('div',{className:'theme-swatch-row'},['brand','brand2','accent'].map(k=>h('span',{key:k,style:{background:palette[k]||'#eee'}}))),t.description&&h('p',{className:'small muted mb-2'},t.description),Array.isArray(t.warnings)&&t.warnings.length>0&&h('ul',{className:'theme-warnings'},t.warnings.slice(0,3).map((w,i)=>h('li',{key:i},w))),h('div',{className:'theme-card-actions'},h('button',{type:'button',className:isActive?'btn-ghost':'btn-cms',disabled:!!busy||isActive,onClick:()=>activate(t.id)},busy===t.id?'Working…':isActive?'Selected':'Switch theme'),kind==='imported'&&h('button',{type:'button',className:'btn-ghost',disabled:!!busy,onClick:()=>removeTheme(t.id)},'Delete')));}
+      function closeDialog(){if(!busy)setThemeDialog('')}
+      const freeDialog=themeDialog==='free'&&ReactDOM.createPortal(
+        h('div',{className:'cms-modal-backdrop',onClick:closeDialog},
+          h('div',{className:'cms-modal theme-library-modal',onClick:e=>e.stopPropagation()},
+            h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'},
+              h('div',null,
+                h('h3',{className:'h4 mb-1'},'Free online Bootstrap themes'),
+                h('p',{className:'muted mb-0'},'Choose a theme below. LPCMS downloads the allowlisted source ZIP itself, analyses Bootstrap compatibility, rebuilds an adapter, installs the theme, and activates it. No local ZIP selection is required.')
+              ),
+              h('button',{type:'button',className:'icon-btn',disabled:!!busy,onClick:closeDialog},icon('bi bi-x-lg'))
+            ),
+            !catalog&&h('div',{className:'alert alert-info'},'Loading theme catalogue…'),
+            catalog&&!catalog.zipSupported&&h('div',{className:'alert alert-warning'},'No ZIP extraction engine is available. Enable PHP ZipArchive or the standard Phar/PharData extension.'),
+            catalog?.zipSupported&&catalog?.archiveSupport?.preferred==='PharData'&&h('div',{className:'alert alert-info'},'PHP ZipArchive is not enabled, so LPCMS will use its PharData ZIP fallback for online theme imports.'),
+            catalog&&catalog.downloadSupport&&!catalog.downloadSupport.supported&&h('div',{className:'alert alert-warning'},'This PHP container has no usable outbound downloader. Use Download ZIP manually, then import the downloaded file with the local ZIP importer.'),
+            catalog?.downloadSupport?.supported&&h('div',{className:'small muted mb-3'},'Online downloader: ',(catalog.downloadSupport.methods||[]).join(' → ')),
+            h('div',{className:'theme-grid'},
+              (catalog?.free||[]).map(t=>h('div',{className:'theme-card',key:t.id},
+                h('div',{className:'d-flex justify-content-between gap-2'},
+                  h('strong',null,t.title),
+                  h('span',{className:'theme-score'},t.license||'Free')
+                ),
+                h('div',{className:'small muted mb-2'},t.provider||'Start Bootstrap'),
+                h('p',{className:'small muted'},t.description),
+                h('div',{className:'d-grid gap-2'},
+                  h('button',{type:'button',className:'btn-cms w-100',disabled:!!busy||!catalog?.zipSupported||!catalog?.downloadSupport?.supported,onClick:()=>importFree(t.id)},busy===t.id?'Importing & rebuilding…':h(React.Fragment,null,icon('bi bi-cloud-arrow-down'),' Import online')),
+                  h('a',{className:'btn-ghost text-center',href:t.manualDownload||t.download,target:'_blank',rel:'noopener noreferrer'},icon('bi bi-download'),' Download ZIP manually'),
+                  h('button',{type:'button',className:'btn-ghost w-100',disabled:!!busy||!catalog?.zipSupported,onClick:()=>{setTitle(t.title);setLicense(t.license||'MIT');setThemeDialog('zip')}},icon('bi bi-file-earmark-zip'),' Import downloaded ZIP')
+                )
+              ))
+            ),
+            h('div',{className:'theme-modal-note small muted mt-3'},'Online import first tries PHP cURL, then PHP HTTPS streams, then container curl/wget when available. If the server cannot reach GitHub because of DNS/firewall/SSL restrictions, download the ZIP in your browser and use the local ZIP importer.')
+          )
+        ),
+        document.body
+      );
+      const zipDialog=themeDialog==='zip'&&ReactDOM.createPortal(h('div',{className:'cms-modal-backdrop',onClick:closeDialog},h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()},
+        h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'},h('div',null,h('h3',{className:'h4 mb-1'},'Import Bootstrap HTML / ThemeForest ZIP'),h('p',{className:'muted mb-0'},'Upload a theme ZIP you are licensed to use. LPCMS will analyse it and build a switchable adapter.')),h('button',{type:'button',className:'icon-btn',disabled:!!busy,onClick:closeDialog},icon('bi bi-x-lg'))),
+        catalog&&!catalog.zipSupported&&h('div',{className:'alert alert-warning'},'No ZIP extraction engine is available. Enable PHP ZipArchive or the standard Phar/PharData extension.'),catalog?.zipSupported&&catalog?.archiveSupport?.preferred==='PharData'&&h('div',{className:'alert alert-info'},'PHP ZipArchive is not enabled. LPCMS will import this ZIP with the PharData fallback.'),
+        h('div',{className:'theme-import-zone'},h('label',{className:'small fw-bold d-block mb-1'},'Theme ZIP'),h('input',{className:'form-control mb-3',type:'file',accept:'.zip,application/zip',disabled:!!busy||!catalog?.zipSupported,onChange:e=>{const f=e.target.files?.[0]||null;setZip(f);if(f&&!title)setTitle(f.name.replace(/\.zip$/i,''))}}),h('label',{className:'small fw-bold d-block mb-1'},'Theme name'),h('input',{className:'form-control mb-3',value:title,onChange:e=>setTitle(e.target.value),placeholder:'Theme name'}),h('label',{className:'small fw-bold d-block mb-1'},'Licence / purchase reference'),h('input',{className:'form-control mb-3',value:license,onChange:e=>setLicense(e.target.value),placeholder:'Licence / purchase reference note'}),h('button',{type:'button',className:'btn-cms w-100',disabled:!!busy||!zip||!catalog?.zipSupported,onClick:importZip},busy==='upload'?'Importing & rebuilding…':h(React.Fragment,null,icon('bi bi-file-earmark-zip'),' Import & rebuild for LPCMS'))),
+        h('p',{className:'small muted mt-3 mb-0'},'Imported JavaScript remains disabled by default. LPCMS keeps source HTML as non-executable reference material and adapts the theme assets to the CMS layout.')
+      )),document.body);
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},h('div',{className:'d-flex justify-content-between align-items-start gap-2'},h('div',null,h('h4',{className:'h5 mb-1'},'Theme switcher'),h('p',{className:'small muted mb-0'},'Switch built-in or imported themes. Theme activation saves immediately and reloads the public design.')),api.isSuper&&h('button',{className:'btn-ghost',onClick:load},'Refresh')),api.isSuper?h('div',{className:'theme-grid mt-3'},presets.map(t=>card(t,'preset')),installed.map(t=>card(t,'imported'))):h('p',{className:'small muted mt-3'},'Editors can adjust colours below. Theme installation and switching requires super administrator access.')),
+        api.isSuper&&h('div',{className:'admin-card'},h('h4',{className:'h5'},'Import themes'),h('p',{className:'small muted'},'Use separate import flows for licensed ZIP files and the built-in free online Bootstrap catalogue.'),h('div',{className:'theme-import-choice'},h('button',{type:'button',className:'btn-ghost',onClick:()=>setThemeDialog('zip')},icon('bi bi-file-earmark-zip'),' Import Bootstrap / ThemeForest ZIP'),h('button',{type:'button',className:'btn-cms',onClick:()=>setThemeDialog('free')},icon('bi bi-cloud-arrow-down'),' Browse free Bootstrap themes'))),
+        api.isSuper&&h('div',{className:'admin-card'},h('h4',{className:'h6'},'Imported asset policy'),h(Bool,{api,path:'settings.themeManager.loadImportedCss',label:'Load imported theme CSS'}),h(Bool,{api,path:'settings.themeManager.loadImportedJs',label:'Load imported theme JavaScript (review first)'}),h('p',{className:'small muted mb-0'},'For security and stability, JavaScript from uploaded/online themes is copied but not executed unless you explicitly enable it and save. ThemeForest downloads are not fetched automatically; upload a ZIP you are licensed to use.')),
+        h('div',{className:'admin-card'},h('h4',{className:'h5 mb-1'},'LPCMS design tokens'),h('p',{className:'small muted mb-2'},'Adjust the active theme palette and layout tokens.'),h('div',{className:'design-token-grid'},colors.map(k=>h('label',{key:k,className:'design-token-field'},h('span',{className:'small fw-bold'},k),h('input',{className:'form-control form-control-color',type:'color',value:get(api.data,'settings.theme.'+k)||'#000000',onChange:e=>api.update('settings.theme.'+k,e.target.value)})))),h('div',{className:'design-token-text-grid'},h(Txt,{api,path:'settings.theme.radius',label:'Radius'}),h(Txt,{api,path:'settings.theme.grid',label:'Bootstrap grid class'})),h(Field,{label:'Custom CSS'},h('textarea',{className:'form-control',rows:5,value:get(api.data,'settings.theme.customCss')||'',onChange:e=>api.update('settings.theme.customCss',e.target.value)})),h(Field,{label:'Custom SCSS source (stored only unless Sass library is enabled)'},h('textarea',{className:'form-control',rows:5,value:get(api.data,'settings.theme.customScss')||'',onChange:e=>api.update('settings.theme.customScss',e.target.value)})),h('button',{className:'btn-ghost',onClick:()=>compileScss(api)},'Compile SCSS to CSS')),
+        freeDialog,zipDialog
+      );
+    }
     function compileScss(api){ if(!window.Sass){ api.setNotice('Enable Sass Builder in Libraries, save, and reload.'); return; } Sass.compile(api.data.settings.theme.customScss||'', res=>{ if(res.status===0) api.update('settings.theme.customCss',res.text); else api.setNotice(res.formatted||'SCSS error'); }); }
     function MenuTab({api}){ const menu=api.data.header.menu||[]; function upd(i,k,v){ const next=[...menu]; next[i]={...next[i],[k]:v}; api.update('header.menu',next); } function add(){ api.update('header.menu',[...menu,{label:'New item',href:'#section',children:[]}]); } function remove(i){ api.update('header.menu',menu.filter((_,x)=>x!==i)); } return h(React.Fragment,null, menu.map((m,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h('input',{className:'form-control mb-2',value:m.label||'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Label'}), h('input',{className:'form-control mb-2',value:m.href||'',onChange:e=>upd(i,'href',e.target.value),placeholder:'#section or URL'}), h(Field,{label:'Submenu JSON'}, h('textarea',{className:'form-control',rows:3,value:JSON.stringify(m.children||[],null,2),onChange:e=>{try{upd(i,'children',JSON.parse(e.target.value))}catch(err){}}})), h('button',{className:'btn-ghost',onClick:()=>remove(i)},'Remove'))), h('button',{className:'btn-cms',onClick:add},'Add menu item')); }
     function ContentTab({api}){ const secs=['hero','about','stats','features','services','process','gallery','testimonials','products','pricing','blog','faq','contact','cta']; const slides=api.data.hero?.slides||[]; return h(React.Fragment,null, h('div',{className:'admin-card'}, h('h5',null,'Section visibility'), secs.map(s=>h(Bool,{key:s,api,path:s+'.enabled',label:'Show '+s}))), h('div',{className:'admin-card'}, h('h5',null,'Section images'), h('p',{className:'small muted'},'Click an image area or drag a file onto it. Images are converted to compressed AVIF when available. If AVIF is unavailable on the server, JPG/PNG/WebP uploads still work and are saved as originals.'), slides.map((slide,i)=>h('div',{key:i},h('div',{className:'small fw-bold mb-1'},'Hero slide '+(i+1)),h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'}))), h('div',{className:'small fw-bold mb-1'},'About image'), h(EditableImage,{api,path:'about.image',alt:api.data.about?.title||'',className:'admin-image-field'}), h('div',{className:'small fw-bold mb-1'},'Features image'), h(EditableImage,{api,path:'features.image',alt:api.data.features?.title||'',className:'admin-image-field'})), h('div',{className:'admin-card'}, h('h5',null,'Visual text editor'), h(RichText,{api,path:'about.body',label:'About body'}), h(RichText,{api,path:'cta.text',label:'CTA text / HTML'}), h('p',{className:'small muted mb-0'},'Headings and card text are still editable directly on the public page. Rich text fields support bold, italic, lists, headings, links, and HTML editing.'))); }
@@ -2288,10 +3226,79 @@ $libs = $data['settings']['libraries'] ?? [];
 
     function BlogTab({api}){ const arr=api.data.blog?.items||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('blog.items',next); } function add(){ api.update('blog.items',[...arr,{title:'New post',slug:'new-post',date:new Date().toISOString().slice(0,10),image:'',excerpt:'Short post excerpt.',body:'<p>Write the post content here.</p>',seo:{title:'New post',description:'',image:''}}]); } return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'blog.enabled',label:'Enable blog section'}), h(Txt,{api,path:'blog.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'blog.showButton',label:'Show load more button'})), arr.map((it,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,it.title||'Post'), h('button',{className:'btn-ghost',onClick:()=>api.update('blog.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Post title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('input',{className:'form-control mb-2',value:it.date||'',onChange:e=>upd(i,'date',e.target.value),placeholder:'YYYY-MM-DD'}), h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'admin-image-field'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Image URL (optional)'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.excerpt||'',onChange:e=>upd(i,'excerpt',e.target.value),placeholder:'Excerpt'}), h(RichText,{api,path:`blog.items.${i}.body`,label:'Visual post body'}), h('div',{className:'row g-2'}, h('div',{className:'col-12'},h('input',{className:'form-control mb-2',value:it.seo?.title||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),title:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO title'})), h('div',{className:'col-12'},h('textarea',{className:'form-control',rows:2,value:it.seo?.description||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),description:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO description'}))))), h('button',{className:'btn-cms',onClick:add},'Add blog post')); }
 
-    function MediaTab({api}){ const [target,setTarget]=useState('uploads'); const [out,setOut]=useState(null); const [dragging,setDragging]=useState(false); const inputRef=useRef(null); async function uploadFile(file){ if(!file)return; setOut({message:'Preparing upload...'}); try{ let j; if(target==='docs'){ const fd=new FormData(); fd.append('file',file,file.name||'document.pdf'); fd.append('target',target); const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd}); j=await r.json(); if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.'); }else{ j=await uploadCmsImage(api,file,target); } setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes}); if(target==='gallery'){ const items=api.data.gallery.items||[]; api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]); } }catch(err){ setOut({error:err?.message||'Upload failed.'}); }finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; } }
-      return h(React.Fragment,null, h(Field,{label:'Upload target'}, h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null)}}, h('option',{value:'uploads'},'assets/uploads'), h('option',{value:'img'},'assets/img'), h('option',{value:'gallery'},'assets/gallery'), h('option',{value:'docs'},'assets/docs'))), h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}}, icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-cloud-arrow-up'), h('strong',null,dragging?'Drop file here':'Click or drag & drop'), h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Images are optimized to AVIF when available; otherwise original JPG/PNG/WebP is saved'), h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf': 'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])})), out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')}, out.error||out.message, out.url&&h(React.Fragment,null,h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:''}))))); }
+    function MediaTab({api}){
+      const [target,setTarget]=useState('uploads');
+      const [out,setOut]=useState(null);
+      const [dragging,setDragging]=useState(false);
+      const [pendingFile,setPendingFile]=useState(null);
+      const inputRef=useRef(null);
+      async function uploadImageFile(file){
+        if(!file)return;
+        setOut({message:'Preparing upload...'});
+        try{
+          const j=await uploadCmsImage(api,file,target);
+          setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});
+          if(target==='gallery'){
+            const items=api.data.gallery.items||[];
+            api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]);
+          }
+          setPendingFile(null);
+        }catch(err){ setOut({error:err?.message||'Upload failed.'}); }
+        finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; }
+      }
+      async function uploadFile(file){
+        if(!file)return;
+        if(target!=='docs'){
+          setDragging(false); setPendingFile(file); setOut({message:'Choose cover / crop options'}); return;
+        }
+        setOut({message:'Preparing upload...'});
+        try{
+          const fd=new FormData(); fd.append('file',file,file.name||'document.pdf'); fd.append('target',target);
+          const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});
+          const j=await r.json(); if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.');
+          setOut({message:j.message||'PDF uploaded',url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});
+        }catch(err){ setOut({error:err?.message||'Upload failed.'}); }
+        finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; }
+      }
+      const targetField=h(Field,{label:'Upload target'},
+        h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null);setPendingFile(null)}},
+          h('option',{value:'uploads'},'assets/uploads'), h('option',{value:'img'},'assets/img'), h('option',{value:'gallery'},'assets/gallery'), h('option',{value:'docs'},'assets/docs')
+        )
+      );
+      const dropzone=h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}},
+        icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-crop'),
+        h('strong',null,dragging?'Drop file here':target==='docs'?'Click or drag & drop':'Click or drag & drop to cover / crop'),
+        h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Choose original upload or a cover crop before the image is optimized and saved'),
+        h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf':'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])})
+      );
+      const result=out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')},
+        out.error||out.message,
+        out.url&&h(React.Fragment,null,
+          h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),
+          out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),
+          out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:''}))
+        )
+      );
+      return h(React.Fragment,null,
+        targetField,
+        dropzone,
+        result,
+        pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setOut(null)},onOriginal:()=>uploadImageFile(pendingFile),onCrop:uploadImageFile})
+      );
+    }
     function SeoTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.seo.title',label:'Default meta title'}), h(Field,{label:'Default meta description'}, h('textarea',{className:'form-control',rows:3,value:get(api.data,'settings.seo.description')||'',onChange:e=>api.update('settings.seo.description',e.target.value)})), h(Txt,{api,path:'settings.seo.keywords',label:'Keywords'}), h(Txt,{api,path:'settings.seo.image',label:'OG image'}), h(Txt,{api,path:'settings.seo.canonical',label:'Canonical override'}), h(Txt,{api,path:'settings.seo.robots',label:'Robots'}), h('p',{className:'small muted'},'Blog and product SEO fields live inside each item in JSON. Pretty routes: /blog/post-slug, /product/product-slug, and /page/page-slug. Fallback query route: ?slug=slug.')) }
     function FormsTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.forms.emailTo',label:'Send form submissions to email'}), h(Bool,{api,path:'settings.forms.storeSubmissions',label:'Store submissions in data.json'}), h(Txt,{api,path:'settings.hcaptcha.siteKey',label:'hCaptcha site key'}), h(Txt,{api,path:'settings.hcaptcha.secret',label:'hCaptcha secret'}), h('p',{className:'small muted'},'The public API never exposes the hCaptcha secret.')) }
+    function HeadlessTab({api}){
+      const [test,setTest]=useState('{ site { settings { siteName defaultLang } products { title items } } }'),[out,setOut]=useState('');
+      const origins=get(api.data,'settings.headless.corsOrigins')||[];
+      async function run(){setOut('Loading…');try{const r=await fetch('?api=graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:test})});const j=await r.json();setOut(JSON.stringify(j,null,2));}catch(e){setOut(e.message)}}
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},h('h4',{className:'h5'},'Headless API'),h(Bool,{api,path:'settings.headless.enabled',label:'Enable headless APIs'}),h(Bool,{api,path:'settings.headless.restEnabled',label:'Enable REST-style content API'}),h(Bool,{api,path:'settings.headless.graphqlEnabled',label:'Enable GraphQL read API'}),h(Txt,{api,path:'settings.headless.cacheSeconds',label:'Public API cache seconds',type:'number'}),h(Field,{label:'Allowed CORS origins (one per line; use * only for fully public use)'},h('textarea',{className:'form-control',rows:4,value:origins.join('\n'),onChange:e=>api.update('settings.headless.corsOrigins',e.target.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))})),h('p',{className:'small muted mb-0'},'All headless responses use cms_public_data(), so users, form submissions and hCaptcha secrets stay private. APIs are read-only.')),
+        h('div',{className:'admin-card'},h('h4',{className:'h6'},'REST examples'),h('div',{className:'headless-code'},'?api=headless&resource=site\n?api=headless&resource=products\n?api=headless&resource=products&slug=starter-website-package\n?api=headless&resource=settings.seo')),
+        h('div',{className:'admin-card'},h('h4',{className:'h6'},'GraphQL playground'),h('p',{className:'small muted'},'Endpoint: ?api=graphql · Schema: ?api=graphql-schema'),h('textarea',{className:'form-control mb-2',rows:7,value:test,onChange:e=>setTest(e.target.value),spellCheck:false}),h('button',{className:'btn-cms mb-2',onClick:run},'Run query'),out&&h('pre',{className:'headless-code mb-0'},out))
+      );
+    }
+
     function AppTab({api}){ return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.app.enabled',label:'Enable mobile app install option'}), h(Txt,{api,path:'settings.app.name',label:'App name'}), h(Txt,{api,path:'settings.app.shortName',label:'Short name'}), h(Txt,{api,path:'settings.app.icon',label:'App icon URL'}), h(Txt,{api,path:'settings.app.themeColor',label:'Theme color'}), h(Txt,{api,path:'settings.app.backgroundColor',label:'Background color'}), h(Txt,{api,path:'settings.app.androidInstallUrl',label:'Android install URL'}), h(Txt,{api,path:'settings.app.appleInstallUrl',label:'Apple install URL'}), h(Field,{label:'Offline message'}, h('textarea',{className:'form-control',rows:2,value:get(api.data,'settings.app.offlineMessage')||'',onChange:e=>api.update('settings.app.offlineMessage',e.target.value)})), h('p',{className:'small muted'},'Public guides: /?install=android and /?install=apple. PWA files are generated by index.php as /manifest.webmanifest and /service-worker.js.'))); }
 
     function CacheTab({api}){ const [stats,setStats]=useState(null); const [msg,setMsg]=useState(''); async function run(action){ setMsg('Working...'); const r=await fetch('?api=maintenance',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action})}); const j=await r.json(); setStats(j); setMsg(j.message||j.error||'Done'); } useEffect(()=>{ if(api.isSuper) run('stats'); },[]); return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.cache.enabled',label:'Enable anonymous page cache'}), h(Txt,{api,path:'settings.cache.htmlTtl',label:'HTML cache TTL seconds',type:'number'}), h(Bool,{api,path:'settings.cache.autoClearOnSave',label:'Clear cache after Save JSON'}), h(Txt,{api,path:'settings.cache.maxAgeDays',label:'Old cache cleanup days',type:'number'}), h('div',{className:'d-flex flex-wrap gap-2 mt-2'}, h('button',{className:'btn-cms',onClick:()=>run('stats')},'Refresh stats'), h('button',{className:'btn-ghost',onClick:()=>run('clear-cache')},'Clear cache'), h('button',{className:'btn-ghost',onClick:()=>run('cleanup-old-cache')},'Clean old cache')), msg&&h('p',{className:'small mt-3'},msg)), h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Media optimization settings'), h(Txt,{api,path:'settings.media.maxImageWidth',label:'Browser resize max width',type:'number'}), h(Txt,{api,path:'settings.media.avifQuality',label:'Browser AVIF quality 1-100',type:'number'}), h(Bool,{api,path:'settings.media.browserAvif',label:'Convert images to AVIF before upload in browser'}), h('p',{className:'small muted'},'Server uploads are protected and converted to AVIF when available. If AVIF is unavailable, original JPG/PNG/WebP files are accepted. Existing files are scanned here so you can monitor media weight.')), stats&&h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Stats'), h('pre',{className:'small mb-0',style:{whiteSpace:'pre-wrap'}}, JSON.stringify(stats.cache||stats.media?stats:null,null,2)))); }
