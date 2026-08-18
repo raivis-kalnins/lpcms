@@ -44,6 +44,15 @@ FileETag None
     Deny from all
   </IfModule>
 </FilesMatch>
+<FilesMatch "^\.lpcms-mail\.log$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 <IfModule mod_headers.c>
   Header unset ETag
   Header always set X-Content-Type-Options "nosniff"

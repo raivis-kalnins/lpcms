@@ -10,12 +10,17 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.8.4 - ZIP import fallback without php-zip**
+**v0.9.0 - Branding, SMTP mailer tools, commerce integrations, and editor UI refresh**
 
-This release removes the hard dependency on PHP ZipArchive for theme imports. LPCMS now uses ZipArchive when available and automatically falls back to the standard PHP PharData ZIP reader when php-zip is missing. The inline save-confirmation and WSL2/Docker setup from v0.8.3 remain included.
+This release adds editable logo/favicon branding with LP placeholders, a built-in PHP mail()/SMTP mailer panel with diagnostics and logs, a Mozello-inspired commerce integration catalogue plus order webhooks, and refreshed inline/rich editors. Existing theme ZIP import fallback and headless features remain included.
 
 Highlights:
 
+- New **Admin > Mailer** panel with PHP mail()/SMTP settings, TLS options, connection test, send-test tool, and protected delivery logs.
+- Editable favicon with automatic **LP** placeholder and improved LPCMS logo placeholder when no image is set.
+- Mozello-inspired payment/shipping/business integration catalogue in **Products**, plus an HTTPS order webhook for external automation/adapters.
+- Larger section rich editor and a more capable compact inline text toolbar.
+- Wider, cleaner admin UI and improved commerce configuration cards.
 - Read-only REST-style headless endpoint: `?api=headless`.
 - Read-only GraphQL endpoint: `?api=graphql` with variables and nested selection sets.
 - GraphQL schema endpoint: `?api=graphql-schema`.

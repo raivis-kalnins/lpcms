@@ -1,5 +1,5 @@
 {
-    "version": "0.8.7",
+    "version": "0.9.0",
     "settings": {
         "siteName": "Flat React JSON CMS",
         "baseUrl": "",
@@ -18,6 +18,33 @@
                 "label": "RU"
             }
         ],
+        "branding": {
+            "favicon": "",
+            "placeholderMark": "LP"
+        },
+        "mailer": {
+            "mode": "mail",
+            "fromName": "LPCMS",
+            "fromEmail": "",
+            "replyTo": "",
+            "smtp": {
+                "host": "",
+                "port": 587,
+                "encryption": "tls",
+                "username": "",
+                "password": "",
+                "timeout": 12,
+                "verifyPeer": true
+            }
+        },
+        "commerceIntegrations": {
+            "webhook": {
+                "enabled": false,
+                "url": "",
+                "bearerToken": ""
+            },
+            "providers": []
+        },
         "seo": {
             "title": "Flat React JSON CMS - Fast one page CMS",
             "description": "A fast single-file PHP and JSON headless CMS rendered by React.",
@@ -35,21 +62,21 @@
             "protectJson": true
         },
         "theme": {
-            "brand": "#f4623a",
-            "brand2": "#6c757d",
-            "accent": "#dc3545",
-            "text": "#1f2937",
-            "muted": "#6b7280",
+            "brand": "#334155",
+            "brand2": "#0f172a",
+            "accent": "#64748b",
+            "text": "#0f172a",
+            "muted": "#64748b",
             "bg": "#ffffff",
-            "softBg": "#f6f8fb",
-            "radius": "22px",
+            "softBg": "#f8fafc",
+            "radius": "12px",
             "grid": "container",
             "font": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
             "customScss": "",
             "customCss": ""
         },
         "themeManager": {
-            "active": "theme-creative-175b79",
+            "active": "lpcms-slate",
             "loadImportedCss": true,
             "loadImportedJs": true,
             "installed": [
@@ -155,7 +182,7 @@
         }
     },
     "header": {
-        "logoText": "FlatCMS",
+        "logoText": "LPCMS",
         "logoImage": "",
         "sticky": true,
         "menu": [
