@@ -10,33 +10,44 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.9.0 - Branding, SMTP mailer tools, commerce integrations, and editor UI refresh**
+**v0.11.1 - Runtime/PWA fix for AI, booking, chatbot and commerce release**
 
-This release adds editable logo/favicon branding with LP placeholders, a built-in PHP mail()/SMTP mailer panel with diagnostics and logs, a Mozello-inspired commerce integration catalogue plus order webhooks, and refreshed inline/rich editors. Existing theme ZIP import fallback and headless features remain included.
+This patch restores the public section/product component block required by the v0.11 feature set and fixes the default PWA icon/meta setup. It includes all v0.11 AI, booking, chatbot, cart recovery and commerce functionality.
 
 Highlights:
 
-- New **Admin > Mailer** panel with PHP mail()/SMTP settings, TLS options, connection test, send-test tool, and protected delivery logs.
-- Editable favicon with automatic **LP** placeholder and improved LPCMS logo placeholder when no image is set.
-- Mozello-inspired payment/shipping/business integration catalogue in **Products**, plus an HTTPS order webhook for external automation/adapters.
-- Larger section rich editor and a more capable compact inline text toolbar.
-- Wider, cleaner admin UI and improved commerce configuration cards.
-- Read-only REST-style headless endpoint: `?api=headless`.
-- Read-only GraphQL endpoint: `?api=graphql` with variables and nested selection sets.
-- GraphQL schema endpoint: `?api=graphql-schema`.
-- CORS allowlist and public API cache controls in **Admin > Headless**.
-- All public API responses pass through `cms_public_data()` so users, saved form submissions, and hCaptcha secrets are not exposed.
-- New **Themes** admin workflow and floating admin **Themes** button.
-- Five built-in LPCMS colour/design presets.
-- One-click activation of built-in or installed themes.
-- ZIP importer for Bootstrap/HTML themes, including licensed ThemeForest HTML ZIPs supplied by the site owner.
-- Theme importer safely ignores executable server-side files, blocks ZIP path traversal, enforces file/count/size limits, and copies only normal web assets.
-- Automatic `index.html` discovery, Bootstrap-version detection, local CSS/JS discovery, compatibility scoring, warnings, colour extraction, and generated `lpcms-adapter.css`.
-- Imported theme JavaScript is copied but disabled by default. Enable it only after reviewing the imported scripts.
-- One-click **Free online Bootstrap themes** catalogue based on allowlisted Start Bootstrap GitHub repositories.
-- Free catalogue entries use MIT-licensed Start Bootstrap themes and are downloaded server-side only when the administrator clicks Import.
-- Installed themes are stored under `assets/themes/<theme-id>/` and registered in `settings.themeManager.installed`.
-- Existing inline editing, products, cart, quote basket, SEO, PWA, forms, caching, media tools, multilingual data, redirects, and Bootstrap 5 frontend remain available.
+- **Runtime fix:** restores Services, FAQ, gallery, testimonials, product catalogue/filter components and the social share helper so the React app renders normally.
+- **PWA fix:** includes valid 512×512, 192×192 and Apple 180×180 PNG icons, plus the current mobile web-app meta tag.
+- **Premium** is the business-website plan at **£3.50/month or €4/month**.
+- **Premium Pro** is the e-commerce plan at **£6.50/month or €7/month**.
+- Pricing is a simple **two-column comparison** and includes install support for **Android & Apple via PWA**.
+- Super admin can select the client plan, load the matching business/e-commerce demo, and configure the fallback address `chosenname.digitalpulse.click` when no custom domain is used.
+- Editors keep day-to-day content, media, products, booking and chatbot presentation controls. SMTP, provider keys, raw commerce configuration, direct checkout URLs, plan/demo controls, server tools and other infrastructure settings are **super-admin-only**.
+- **AI writing tools** can write, improve, shorten, simplify, change tone, translate and prepare SEO-friendly copy. AI actions are available from the AI Writer panel, inline editable text, and the rich-text editor.
+- **Visual content blocks** now include image cards, content lists and logo strips, with visual section enable/layout controls.
+- **E-commerce** adds server-validated cart pricing, shipping methods, discount codes, cart/quote flows, payment-adapter options and a broader integration catalogue.
+- **Abandoned-cart recovery** can capture a visitor cart by email, restore it from a secure recovery token, and send configurable first/second reminder messages.
+- **Booking** includes service selection, live available time slots, instant confirmation, stored bookings, notification email and optional HTTPS webhook.
+- **AI chatbot** can answer from the site's own content, products, pricing, FAQs and booking services. It has a local knowledge fallback and can optionally use the configured AI provider.
+- Existing blog, SEO, themes, headless APIs, media tools, PWA, cache and navigation features remain included.
+
+### Abandoned-cart scheduler
+
+Cart capture and recovery work immediately. Automatic reminder delivery needs a server scheduler/cron job to call:
+
+```text
+GET /?api=abandoned-cart-cron&key=YOUR_SCHEDULER_KEY
+```
+
+Generate and manage the scheduler key under **Admin > Cart recovery**. The endpoint rejects an empty or incorrect key.
+
+### Checkout integration note
+
+Payment/shipping cards in the integration catalogue are provider profiles, not embedded provider SDKs. Live checkout can use the order form, an HTTPS hosted payment URL, a super-admin direct product checkout URL, or the server-side HTTPS checkout adapter. The adapter receives a server-priced cart and must return an HTTPS payment/redirect URL. LPCMS does not collect card details itself.
+
+### AI access note
+
+Consumer browser sessions are not reused as API credentials. Connected AI uses a client-provided API key stored server-side and masked from public/editor payloads. Without connected AI, the site chatbot can still answer using its local website-knowledge fallback.
 
 ### Important theme-import limitation
 
@@ -154,7 +165,7 @@ The response format is:
   "resource": "products",
   "slug": null,
   "data": {},
-  "version": "0.8.3"
+  "version": "0.11.1"
 }
 ```
 

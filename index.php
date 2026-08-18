@@ -34,7 +34,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.9.0');
+define('CMS_VERSION', '0.11.1');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -106,6 +106,12 @@ function cms_default_data(): array {
         ],
       ],
       'commerceIntegrations' => [
+        'checkout' => [
+          'mode' => 'order-form',
+          'paymentLink' => '',
+          'adapterUrl' => '',
+          'bearerToken' => '',
+        ],
         'webhook' => [
           'enabled' => false,
           'url' => '',
@@ -163,7 +169,6 @@ function cms_default_data(): array {
         'aos' => true,
         'glightbox' => false,
         'sassBuilder' => false,
-        'hcaptcha' => false,
       ],
       'analytics' => [
         'ga4Id' => '',
@@ -176,8 +181,53 @@ function cms_default_data(): array {
         'declineText' => 'Decline'
       ],
       'hcaptcha' => [
+        'enabled' => false,
         'siteKey' => '',
         'secret' => ''
+      ],
+      'mediaSources' => [
+        'provider' => 'openverse',
+        'openverse' => ['enabled' => true],
+        'pexels' => ['enabled' => false, 'apiKey' => ''],
+        'pixabay' => ['enabled' => false, 'apiKey' => ''],
+        'unsplash' => ['enabled' => false, 'apiKey' => ''],
+      ],
+      'ai' => [
+        'enabled' => false,
+        'accessTier' => 'free',
+        'clientName' => '',
+        'clientEmail' => '',
+        'provider' => 'openai',
+        'model' => '',
+        'apiKey' => '',
+        'endpoint' => '',
+        'systemPrompt' => 'You are a concise website content assistant. Return polished website copy only unless the user asks for explanations.',
+      ],
+      'sitePlan' => [
+        'selected' => 'premium',
+        'platformDomain' => 'digitalpulse.click',
+        'subdomain' => 'yourbusiness',
+        'customDomain' => '',
+        'premiumGbp' => '3.50',
+        'premiumEur' => '4.00',
+        'premiumProGbp' => '6.50',
+        'premiumProEur' => '7.00',
+      ],
+      'abandonedCart' => [
+        'enabled' => false,
+        'firstDelayMinutes' => 60,
+        'secondDelayMinutes' => 1440,
+        'firstSubject' => 'You left something in your cart',
+        'firstMessage' => "You still have items waiting in your cart. Use the link below to return and finish checkout.",
+        'secondSubject' => 'Your cart is still waiting',
+        'secondMessage' => "A quick reminder that your saved cart is still available. Return to the shop whenever you are ready.",
+        'cronKey' => '',
+        'carts' => [],
+      ],
+      'sectionOrder' => ['hero','about','stats','features','services','cards','contentList','logos','process','gallery','testimonials','products','booking','pricing','blog','faq','contact','cta'],
+      'sectionPatterns' => [
+        'hero' => '1', 'about' => '1', 'stats' => '1', 'features' => '1', 'services' => '1', 'cards' => '1', 'contentList' => '1', 'logos' => '1', 'process' => '1', 'gallery' => '1',
+        'testimonials' => '1', 'products' => '1', 'booking' => '1', 'pricing' => '1', 'blog' => '1', 'faq' => '1', 'contact' => '1', 'cta' => '1'
       ],
       'app' => [
         'enabled' => true,
@@ -187,6 +237,8 @@ function cms_default_data(): array {
         'themeColor' => '#0d6efd',
         'backgroundColor' => '#ffffff',
         'icon' => '/assets/img/app-icon.png',
+        'icon192' => '/assets/img/app-icon-192.png',
+        'appleTouchIcon' => '/assets/img/apple-touch-icon.png',
         'androidInstallUrl' => '/?install=android',
         'appleInstallUrl' => '/?install=apple',
         'offlineMessage' => 'You are offline. Please reconnect to continue editing.'
@@ -219,14 +271,14 @@ function cms_default_data(): array {
       'logoImage' => '',
       'sticky' => true,
       'menu' => [
-        ['label' => 'Home', 'href' => '#home', 'children' => []],
-        ['label' => 'About', 'href' => '#about', 'children' => []],
-        ['label' => 'Services', 'href' => '#services', 'children' => []],
-        ['label' => 'Process', 'href' => '#process', 'children' => []],
-        ['label' => 'Pricing', 'href' => '#pricing', 'children' => []],
-        ['label' => 'Gallery', 'href' => '#gallery', 'children' => []],
-        ['label' => 'Blog', 'href' => '#blog', 'children' => []],
-        ['label' => 'Contact', 'href' => '#contact', 'children' => []],
+        ['label' => 'Home', 'href' => '#home', 'target' => '_self', 'children' => []],
+        ['label' => 'About', 'href' => '#about', 'target' => '_self', 'children' => []],
+        ['label' => 'Services', 'href' => '#services', 'target' => '_self', 'children' => []],
+        ['label' => 'Process', 'href' => '#process', 'target' => '_self', 'children' => []],
+        ['label' => 'Pricing', 'href' => '#pricing', 'target' => '_self', 'children' => []],
+        ['label' => 'Gallery', 'href' => '#gallery', 'target' => '_self', 'children' => []],
+        ['label' => 'Blog', 'href' => '#blog', 'target' => '_self', 'children' => []],
+        ['label' => 'Contact', 'href' => '#contact', 'target' => '_self', 'children' => []],
       ]
     ],
     'hero' => [
@@ -273,6 +325,33 @@ function cms_default_data(): array {
         ['title' => 'Performance first', 'text' => 'Optional libraries, asset cache headers, compression rules, and JSON-only content keep the page lightweight.', 'icon' => 'bi bi-speedometer2', 'image' => ''],
       ]
     ],
+    'cards' => [
+      'enabled' => false,
+      'title' => 'Image cards',
+      'subtitle' => 'Flexible visual cards for services, categories, offers, or featured content.',
+      'columns' => 3,
+      'items' => [
+        ['title' => 'Card one', 'text' => 'Add a short description and optional image.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#contact'],
+        ['title' => 'Card two', 'text' => 'Use cards to guide visitors to the next step.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#contact'],
+        ['title' => 'Card three', 'text' => 'The layout stays responsive automatically.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#contact'],
+      ]
+    ],
+    'contentList' => [
+      'enabled' => false,
+      'title' => 'Content list',
+      'subtitle' => 'A clean structured list for services, team members, products, or benefits.',
+      'items' => [
+        ['title' => 'Structured content item', 'text' => 'Keep information aligned and easy to scan on desktop and mobile.', 'image' => '', 'buttonText' => 'Read more', 'buttonHref' => '#contact']
+      ]
+    ],
+    'logos' => [
+      'enabled' => false,
+      'title' => 'Trusted by',
+      'subtitle' => 'Show client, partner, supplier, or certification logos in a balanced responsive row.',
+      'items' => [
+        ['label' => 'Partner logo', 'image' => '', 'href' => '#']
+      ]
+    ],
     'process' => [
       'enabled' => true,
       'title' => 'How it works',
@@ -285,12 +364,11 @@ function cms_default_data(): array {
     ],
     'pricing' => [
       'enabled' => true,
-      'title' => 'Pricing blocks',
-      'subtitle' => 'Optional editable pricing cards for services, subscriptions, or packages.',
+      'title' => 'Simple plans for your website',
+      'subtitle' => 'Choose a business website or an e-commerce website. Both plans include the core editor and app install option.',
       'items' => [
-        ['title' => 'Starter', 'price' => '€550', 'period' => 'one time', 'text' => 'Landing page setup with inline editing.', 'features' => ['One-page website', 'SEO basics', 'Contact form'], 'buttonText' => 'Request offer', 'buttonHref' => '#contact'],
-        ['title' => 'Business', 'price' => '€990', 'period' => 'one time', 'text' => 'More sections, products, gallery, and quote flow.', 'features' => ['Product catalogue', 'Quote basket', 'Analytics/cookies'], 'buttonText' => 'Request offer', 'buttonHref' => '#contact'],
-        ['title' => 'Custom', 'price' => 'Quote', 'period' => 'project', 'text' => 'Custom blocks, integrations, and design polish.', 'features' => ['Custom sections', 'Advanced forms', 'Theme tuning'], 'buttonText' => 'Add to quote', 'buttonHref' => '#products'],
+        ['title' => 'Premium', 'badge' => 'Business website', 'price' => '£3.50', 'secondaryPrice' => '€4', 'period' => '/ month', 'text' => 'For a professional business website without shop checkout.', 'features' => ['Editable website sections', 'Blog and SEO controls', 'Contact forms', 'Theme and media tools', 'Install on Android & Apple (PWA)', 'Custom domain or yourname.digitalpulse.click'], 'buttonText' => 'Choose Premium', 'buttonHref' => '#contact'],
+        ['title' => 'Premium Pro', 'badge' => 'E-commerce website', 'price' => '£6.50', 'secondaryPrice' => '€7', 'period' => '/ month', 'text' => 'For selling products online with the full commerce toolkit.', 'features' => ['Everything in Premium', 'Product catalogue and variations', 'Shopping cart and quote basket', 'Checkout, shipping and discount options', 'Abandoned-cart reminders', 'Booking and AI chatbot modules'], 'buttonText' => 'Choose Premium Pro', 'buttonHref' => '#contact'],
       ]
     ],
     'faq' => [
@@ -346,6 +424,7 @@ function cms_default_data(): array {
       'subtitle' => 'Ajax catalogue with product search, categories, variation filters, modal details, cart, quote basket, and direct debit/bank transfer order flow.',
       'mode' => 'catalog',
       'shopEnabled' => true,
+      'defaultPurchaseMode' => 'quote',
       'catalogEnabled' => true,
       'searchEnabled' => true,
       'filterEnabled' => true,
@@ -368,6 +447,13 @@ function cms_default_data(): array {
       'cartButtonText' => 'Checkout',
       'checkoutButtonText' => 'Send order',
       'currency' => 'EUR',
+      'shippingMethods' => [
+        ['id' => 'pickup', 'label' => 'Local pickup', 'price' => 0, 'enabled' => true],
+        ['id' => 'standard', 'label' => 'Standard delivery', 'price' => 4.99, 'enabled' => true],
+      ],
+      'discountCodes' => [
+        ['code' => 'WELCOME10', 'type' => 'percent', 'value' => 10, 'enabled' => false],
+      ],
       'categories' => [
         ['slug' => 'website-packages', 'title' => 'Website Packages'],
         ['slug' => 'custom-services', 'title' => 'Custom Services'],
@@ -396,6 +482,43 @@ function cms_default_data(): array {
         ]
       ],
       'items' => cms_demo_products(),
+    ],
+    'booking' => [
+      'enabled' => false,
+      'title' => 'Book an appointment',
+      'subtitle' => 'Choose a service, date and available time. Confirmation appears immediately and is sent by email.',
+      'services' => [
+        ['id' => 'consultation', 'title' => 'Consultation', 'durationMinutes' => 60, 'price' => 0, 'enabled' => true],
+        ['id' => 'demo', 'title' => 'Product demo', 'durationMinutes' => 30, 'price' => 0, 'enabled' => true],
+      ],
+      'weeklySlots' => [
+        'monday' => ['09:00','10:30','12:00','14:00','15:30','17:00'],
+        'tuesday' => ['09:00','10:30','12:00','14:00','15:30','17:00'],
+        'wednesday' => ['09:00','10:30','12:00','14:00','15:30','17:00'],
+        'thursday' => ['09:00','10:30','12:00','14:00','15:30','17:00'],
+        'friday' => ['09:00','10:30','12:00','14:00','15:30'],
+        'saturday' => [],
+        'sunday' => [],
+      ],
+      'confirmationText' => 'Booking confirmed. Check your email for the details.',
+      'technical' => [
+        'notifyEmail' => '',
+        'webhookUrl' => '',
+      ],
+      'bookings' => [],
+    ],
+    'chatbot' => [
+      'enabled' => false,
+      'buttonText' => 'Ask AI',
+      'title' => 'How can we help?',
+      'welcome' => 'Hi! Ask me about our services, products, prices, booking, or contact details.',
+      'placeholder' => 'Type your question…',
+      'fallback' => 'I could not find a confident answer in the website content. Please use the contact form and the team will help you.',
+      'technical' => [
+        'aiEnabled' => true,
+        'maxContextChars' => 9000,
+        'systemPrompt' => 'You are the website assistant. Answer only from the supplied website knowledge, keep answers concise, do not invent facts, reply in the visitor language, and suggest booking or contact when useful.',
+      ],
     ],
     'blog' => [
       'enabled' => true,
@@ -1006,6 +1129,272 @@ function cms_post_commerce_webhook(array $data, array $payload): array {
   }
 }
 
+
+function cms_http_json_request(string $url, string $method = 'GET', array $headers = [], ?array $payload = null, int $timeout = 20): array {
+  if (!preg_match('#^https://#i', $url)) throw new RuntimeException('External API endpoint must use HTTPS.');
+  $headers[] = 'Accept: application/json';
+  $body = $payload === null ? null : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  if ($payload !== null) $headers[] = 'Content-Type: application/json';
+  if (function_exists('curl_init')) {
+    $ch = curl_init($url);
+    $opts = [CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>$timeout,CURLOPT_HTTPHEADER=>$headers,CURLOPT_USERAGENT=>'LPCMS/'.CMS_VERSION,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2];
+    if ($method !== 'GET') { $opts[CURLOPT_CUSTOMREQUEST]=$method; if ($body !== null) $opts[CURLOPT_POSTFIELDS]=$body; }
+    if (defined('CURLOPT_PROTOCOLS') && defined('CURLPROTO_HTTPS')) $opts[CURLOPT_PROTOCOLS]=CURLPROTO_HTTPS;
+    curl_setopt_array($ch,$opts);
+    $raw=curl_exec($ch); $err=curl_error($ch); $status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE); curl_close($ch);
+    if ($raw===false) throw new RuntimeException($err ?: 'External API request failed.');
+  } else {
+    $ctx=stream_context_create(['http'=>['method'=>$method,'header'=>implode("\r\n",$headers),'content'=>$body??'','timeout'=>$timeout,'ignore_errors'=>true],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
+    $raw=@file_get_contents($url,false,$ctx);
+    if ($raw===false) throw new RuntimeException('External API request failed.');
+    $status=200;
+    foreach (($http_response_header??[]) as $line) if (preg_match('#^HTTP/\S+\s+(\d{3})#',$line,$m)) $status=(int)$m[1];
+  }
+  $json=json_decode((string)$raw,true);
+  if ($status<200 || $status>=300) {
+    $msg=is_array($json)?(string)($json['error']['message']??$json['message']??$json['error']??''):'';
+    throw new RuntimeException($msg!==''?$msg:('External API returned HTTP '.$status.'.'));
+  }
+  if (!is_array($json)) throw new RuntimeException('External API returned invalid JSON.');
+  return $json;
+}
+
+function cms_public_remote_url(string $url): bool {
+  if (!preg_match('#^https?://#i',$url)) return false;
+  $host=(string)parse_url($url,PHP_URL_HOST);
+  if ($host==='') return false;
+  $ips=[];
+  if (filter_var($host,FILTER_VALIDATE_IP)) $ips=[$host]; else $ips=gethostbynamel($host)?:[];
+  if (!$ips) return false;
+  foreach ($ips as $ip) if (filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE)===false) return false;
+  return true;
+}
+
+function cms_remote_image_bytes(string $url, int $maxBytes = 15728640): array {
+  $current=$url;
+  for($hop=0;$hop<4;$hop++){
+    if (!cms_public_remote_url($current)) throw new RuntimeException('Remote image URL is not allowed.');
+    if (function_exists('curl_init')) {
+      $ch=curl_init($current);
+      $opts=[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>30,CURLOPT_USERAGENT=>'LPCMS/'.CMS_VERSION,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_HEADER=>false];
+      if (defined('CURLOPT_PROTOCOLS')) $opts[CURLOPT_PROTOCOLS]=(defined('CURLPROTO_HTTPS')?CURLPROTO_HTTPS:0)|(defined('CURLPROTO_HTTP')?CURLPROTO_HTTP:0);
+      curl_setopt_array($ch,$opts); $raw=curl_exec($ch); $err=curl_error($ch); $status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE); $type=(string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE); $redir=(string)curl_getinfo($ch,CURLINFO_REDIRECT_URL); curl_close($ch);
+      if ($raw===false) throw new RuntimeException($err?:'Remote image download failed.');
+      if ($status>=300 && $status<400 && $redir!=='') { $current=$redir; continue; }
+      if ($status<200 || $status>=300) throw new RuntimeException('Remote image returned HTTP '.$status.'.');
+    } else {
+      $ctx=stream_context_create(['http'=>['timeout'=>30,'follow_location'=>0,'ignore_errors'=>true,'user_agent'=>'LPCMS/'.CMS_VERSION],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
+      $raw=@file_get_contents($current,false,$ctx,0,$maxBytes+1); if($raw===false) throw new RuntimeException('Remote image download failed.');
+      $status=200;$type='';$redir='';
+      foreach(($http_response_header??[]) as $line){ if(preg_match('#^HTTP/\S+\s+(\d{3})#',$line,$m))$status=(int)$m[1]; if(stripos($line,'Content-Type:')===0)$type=trim(substr($line,13)); if(stripos($line,'Location:')===0)$redir=trim(substr($line,9)); }
+      if($status>=300&&$status<400&&$redir!==''){ if(str_starts_with($redir,'/')){$parts=parse_url($current);$redir=($parts['scheme']??'https').'://'.($parts['host']??'').$redir;} $current=$redir; continue; }
+      if($status<200||$status>=300) throw new RuntimeException('Remote image returned HTTP '.$status.'.');
+    }
+    if(strlen((string)$raw)>$maxBytes) throw new RuntimeException('Remote image exceeds 15MB.');
+    $tmp=tempnam(sys_get_temp_dir(),'lpcms-media-'); if($tmp===false) throw new RuntimeException('Could not create temporary image file.');
+    file_put_contents($tmp,$raw,LOCK_EX); $mime=cms_detect_mime($tmp);
+    if(!str_starts_with($mime,'image/')){ @unlink($tmp); throw new RuntimeException('Selected URL did not return an image.'); }
+    return ['tmp'=>$tmp,'mime'=>$mime,'url'=>$current,'bytes'=>strlen((string)$raw)];
+  }
+  throw new RuntimeException('Too many image redirects.');
+}
+
+function cms_media_search(array $data, string $provider, string $q, int $page = 1): array {
+  $q=trim($q); if($q==='') return [];
+  $page=max(1,min(30,$page)); $provider=strtolower($provider);
+  $cfg=$data['settings']['mediaSources'][$provider]??[];
+  if($provider!=='openverse' && empty($cfg['enabled'])) throw new RuntimeException(ucfirst($provider).' media source is not enabled.');
+  $items=[];
+  if($provider==='openverse'){
+    $url='https://api.openverse.org/v1/images/?q='.rawurlencode($q).'&page_size=24&page='.$page.'&mature=false';
+    $j=cms_http_json_request($url);
+    foreach(($j['results']??[]) as $r) $items[]=['id'=>(string)($r['id']??''),'title'=>(string)($r['title']??'Openverse image'),'thumb'=>(string)($r['thumbnail']??$r['url']??''),'url'=>(string)($r['url']??''),'creator'=>(string)($r['creator']??''),'license'=>(string)($r['license']??''),'licenseUrl'=>(string)($r['license_url']??''),'landing'=>(string)($r['foreign_landing_url']??''),'source'=>'Openverse'];
+  } elseif($provider==='pexels'){
+    $key=(string)($cfg['apiKey']??''); if($key==='') throw new RuntimeException('Add a Pexels API key in Media sources.');
+    $j=cms_http_json_request('https://api.pexels.com/v1/search?query='.rawurlencode($q).'&per_page=24&page='.$page,'GET',['Authorization: '.$key]);
+    foreach(($j['photos']??[]) as $r) $items[]=['id'=>(string)($r['id']??''),'title'=>(string)($r['alt']??'Pexels image'),'thumb'=>(string)($r['src']['medium']??''),'url'=>(string)($r['src']['large2x']??$r['src']['original']??''),'creator'=>(string)($r['photographer']??''),'license'=>'Pexels License','licenseUrl'=>'https://www.pexels.com/license/','landing'=>(string)($r['url']??''),'source'=>'Pexels'];
+  } elseif($provider==='pixabay'){
+    $key=(string)($cfg['apiKey']??''); if($key==='') throw new RuntimeException('Add a Pixabay API key in Media sources.');
+    $j=cms_http_json_request('https://pixabay.com/api/?key='.rawurlencode($key).'&q='.rawurlencode($q).'&image_type=photo&safesearch=true&per_page=24&page='.$page);
+    foreach(($j['hits']??[]) as $r) $items[]=['id'=>(string)($r['id']??''),'title'=>(string)($r['tags']??'Pixabay image'),'thumb'=>(string)($r['webformatURL']??''),'url'=>(string)($r['largeImageURL']??$r['webformatURL']??''),'creator'=>(string)($r['user']??''),'license'=>'Pixabay Content License','licenseUrl'=>'https://pixabay.com/service/license-summary/','landing'=>(string)($r['pageURL']??''),'source'=>'Pixabay'];
+  } elseif($provider==='unsplash'){
+    $key=(string)($cfg['apiKey']??''); if($key==='') throw new RuntimeException('Add an Unsplash access key in Media sources.');
+    $j=cms_http_json_request('https://api.unsplash.com/search/photos?query='.rawurlencode($q).'&per_page=24&page='.$page,'GET',['Authorization: Client-ID '.$key,'Accept-Version: v1']);
+    foreach(($j['results']??[]) as $r) $items[]=['id'=>(string)($r['id']??''),'title'=>(string)($r['alt_description']??$r['description']??'Unsplash image'),'thumb'=>(string)($r['urls']['small']??''),'url'=>(string)($r['urls']['regular']??''),'creator'=>(string)($r['user']['name']??''),'license'=>'Unsplash License','licenseUrl'=>'https://unsplash.com/license','landing'=>(string)($r['links']['html']??''),'source'=>'Unsplash'];
+  } else throw new RuntimeException('Unknown media provider.');
+  return array_values(array_filter($items,fn($x)=>!empty($x['url'])&&!empty($x['thumb'])));
+}
+
+function cms_ai_generate(array $data, string $prompt, string $context = '', string $tone = '', string $systemOverride = ''): array {
+  $cfg=$data['settings']['ai']??[]; if(($cfg['accessTier']??'free')!=='pro') throw new RuntimeException('Connected AI generation is available only in Pro mode. Free mode uses manual AI shortcuts.'); if(empty($cfg['enabled'])) throw new RuntimeException('AI Assistant is disabled.');
+  $provider=strtolower((string)($cfg['provider']??'openai')); $key=trim((string)($cfg['apiKey']??'')); if($key==='') throw new RuntimeException('Add an API key for the selected AI provider.');
+  $system=trim($systemOverride!==''?$systemOverride:(string)($cfg['systemPrompt']??''));
+  $input=trim($prompt).($tone!==''?"\n\nTone: ".$tone:'').($context!==''?"\n\nExisting content/context:\n".$context:'');
+  if($provider==='gemini'){
+    $model=trim((string)($cfg['model']??''))?:'gemini-3.7-flash';
+    $url='https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent';
+    $j=cms_http_json_request($url,'POST',['x-goog-api-key: '.$key],['system_instruction'=>['parts'=>[['text'=>$system]]],'contents'=>[['role'=>'user','parts'=>[['text'=>$input]]]]]);
+    $text=(string)($j['candidates'][0]['content']['parts'][0]['text']??'');
+  } else {
+    $defaults=['openai'=>['https://api.openai.com/v1/chat/completions','gpt-5'],'kimi'=>['https://api.moonshot.cn/v1/chat/completions','kimi-k3'],'mistral'=>['https://api.mistral.ai/v1/chat/completions','mistral-small-latest'],'custom'=>['','']];
+    if(!isset($defaults[$provider])) throw new RuntimeException('This AI provider needs a custom OpenAI-compatible endpoint.');
+    [$defaultUrl,$defaultModel]=$defaults[$provider]; $url=trim((string)($cfg['endpoint']??''))?:$defaultUrl; $model=trim((string)($cfg['model']??''))?:$defaultModel;
+    if($url===''||$model==='') throw new RuntimeException('Configure the AI endpoint and model.');
+    $j=cms_http_json_request($url,'POST',['Authorization: Bearer '.$key],['model'=>$model,'messages'=>[['role'=>'system','content'=>$system],['role'=>'user','content'=>$input]],'temperature'=>0.7]);
+    $text=(string)($j['choices'][0]['message']['content']??'');
+  }
+  if(trim($text)==='') throw new RuntimeException('The AI provider returned no text.');
+  return ['ok'=>true,'text'=>trim($text),'provider'=>$provider,'model'=>$model??''];
+}
+
+function cms_checkout_cart(array $data, array $submitted, array $options = []): array {
+  $products=$data['products']['items']??[]; $lines=[]; $subtotal=0.0; $currency=(string)($data['products']['currency']??'EUR');
+  foreach(array_slice($submitted,0,50) as $row){
+    $qty=max(1,min(99,(int)($row['qty']??1))); $found=null;
+    foreach($products as $p){ if((string)($p['id']??'')===(string)($row['id']??'') || ((string)($p['slug']??'')!=='' && (string)($p['slug']??'')===(string)($row['slug']??''))){$found=$p;break;} }
+    if(!$found) continue;
+    $mode=(string)($found['purchaseMode']??$data['products']['defaultPurchaseMode']??'quote'); if($mode!=='checkout') continue;
+    $price=(float)($found['price']??0); $variationId=(string)($row['variationId']??''); $variation=null;
+    if($variationId!=='' && is_array($found['variations']??null)) foreach($found['variations'] as $v){ if((string)($v['id']??$v['sku']??'')===$variationId){$variation=$v;break;} }
+    if($variation && isset($variation['price'])) $price=(float)$variation['price']; if($price<=0) continue;
+    $line=['id'=>(string)($found['id']??''),'slug'=>(string)($found['slug']??''),'title'=>(string)($found['title']??'Product'),'sku'=>(string)(($variation['sku']??null)?:($found['sku']??'')),'variationId'=>$variationId,'qty'=>$qty,'price'=>$price,'currency'=>(string)(($variation['currency']??null)?:($found['currency']??$currency)),'image'=>(string)(($variation['image']??null)?:($found['image']??''))];
+    $lines[]=$line; $subtotal+=$price*$qty;
+  }
+  if(!$lines) throw new RuntimeException('No checkout-enabled products were found in the cart.');
+
+  $discountCode=strtoupper(trim((string)($options['discountCode']??''))); $discount=0.0;
+  if($discountCode!==''){
+    $matched=null;
+    foreach(($data['products']['discountCodes']??[]) as $code){ if(!empty($code['enabled']) && strtoupper(trim((string)($code['code']??'')))===$discountCode){$matched=$code;break;} }
+    if(!$matched) throw new RuntimeException('Discount code is not valid.');
+    $value=max(0,(float)($matched['value']??0)); $type=(string)($matched['type']??'percent');
+    $discount=$type==='fixed' ? min($subtotal,$value) : min($subtotal,$subtotal*min(100,$value)/100);
+  }
+
+  $shippingId=trim((string)($options['shippingId']??'')); $shipping=0.0; $shippingLabel=''; $enabledShipping=[];
+  foreach(($data['products']['shippingMethods']??[]) as $method) if(!empty($method['enabled'])) $enabledShipping[]=$method;
+  if($enabledShipping){
+    $selected=null;
+    foreach($enabledShipping as $method) if((string)($method['id']??'')===$shippingId){$selected=$method;break;}
+    if(!$selected) $selected=$enabledShipping[0];
+    $shippingId=(string)($selected['id']??''); $shippingLabel=(string)($selected['label']??'Delivery'); $shipping=max(0,(float)($selected['price']??0));
+  }
+  $total=max(0,$subtotal-$discount+$shipping);
+  return ['lines'=>$lines,'subtotal'=>round($subtotal,2),'discount'=>round($discount,2),'discountCode'=>$discountCode,'shipping'=>round($shipping,2),'shippingId'=>$shippingId,'shippingLabel'=>$shippingLabel,'total'=>round($total,2),'currency'=>$currency];
+}
+
+function cms_start_checkout(array $data, array $payload): array {
+  $cfg=$data['settings']['commerceIntegrations']['checkout']??[]; $mode=(string)($cfg['mode']??'order-form');
+  $cart=cms_checkout_cart($data,is_array($payload['items']??null)?$payload['items']:[],$payload);
+  if($mode==='payment-link'){
+    $url=trim((string)($cfg['paymentLink']??'')); if(!preg_match('#^https://#i',$url)) throw new RuntimeException('Configure an HTTPS hosted payment link.');
+    return ['ok'=>true,'mode'=>$mode,'url'=>$url,'cart'=>$cart];
+  }
+  if($mode==='adapter'){
+    $url=trim((string)($cfg['adapterUrl']??'')); if(!preg_match('#^https://#i',$url)) throw new RuntimeException('Configure an HTTPS checkout adapter URL.');
+    $headers=[]; $token=trim((string)($cfg['bearerToken']??'')); if($token!=='')$headers[]='Authorization: Bearer '.$token;
+    $j=cms_http_json_request($url,'POST',$headers,['event'=>'checkout.start','cart'=>$cart,'customer'=>is_array($payload['customer']??null)?$payload['customer']:[],'returnUrl'=>cms_base_url($data)]);
+    $redirect=(string)($j['url']??$j['redirect_url']??$j['checkout_url']??''); if(!preg_match('#^https://#i',$redirect)) throw new RuntimeException('Checkout adapter did not return an HTTPS redirect URL.');
+    return ['ok'=>true,'mode'=>$mode,'url'=>$redirect,'cart'=>$cart];
+  }
+  return ['ok'=>true,'mode'=>'order-form','cart'=>$cart];
+}
+
+function cms_abandoned_cart_capture(array &$data, string $email, array $items, array $options = []): array {
+  if(empty($data['settings']['abandonedCart']['enabled'])) return ['ok'=>true,'skipped'=>true];
+  $email=strtolower(trim($email)); if(!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('A valid email is required to save the cart.');
+  $cart=cms_checkout_cart($data,$items,$options); $now=date('c'); $carts=is_array($data['settings']['abandonedCart']['carts']??null)?$data['settings']['abandonedCart']['carts']:[]; $index=-1;
+  foreach($carts as $i=>$row){ if(strtolower((string)($row['email']??''))===$email && empty($row['completedAt']) && (strtotime((string)($row['updatedAt']??$row['createdAt']??''))?:0)>time()-172800){$index=$i;break;} }
+  $entry=['id'=>'cart-'.bin2hex(random_bytes(6)),'token'=>bin2hex(random_bytes(18)),'email'=>$email,'createdAt'=>$now,'updatedAt'=>$now,'completedAt'=>'','firstSentAt'=>'','secondSentAt'=>'','cart'=>$cart];
+  if($index>=0){$entry=array_replace($carts[$index],$entry,['id'=>$carts[$index]['id']??$entry['id'],'token'=>$carts[$index]['token']??$entry['token'],'createdAt'=>$carts[$index]['createdAt']??$now]);$carts[$index]=$entry;} else $carts[]=$entry;
+  $data['settings']['abandonedCart']['carts']=array_slice($carts,-500); if(!cms_save_data($data)) throw new RuntimeException('Could not save the cart reminder.');
+  return ['ok'=>true,'saved'=>true,'token'=>$entry['token'],'cart'=>$cart];
+}
+
+function cms_abandoned_cart_complete(array &$data, string $email): array {
+  $email=strtolower(trim($email)); if(!filter_var($email,FILTER_VALIDATE_EMAIL)) return ['ok'=>true,'skipped'=>true]; $changed=0;
+  foreach(($data['settings']['abandonedCart']['carts']??[]) as $i=>$row){ if(strtolower((string)($row['email']??''))===$email && empty($row['completedAt'])){$data['settings']['abandonedCart']['carts'][$i]['completedAt']=date('c');$changed++;} }
+  if($changed) cms_save_data($data); return ['ok'=>true,'completed'=>$changed];
+}
+
+function cms_abandoned_cart_recover(array $data, string $token): ?array {
+  $token=trim($token); if($token==='') return null;
+  foreach(($data['settings']['abandonedCart']['carts']??[]) as $row){ if(!empty($row['token']) && hash_equals((string)$row['token'],$token) && empty($row['completedAt'])) return ['items'=>$row['cart']['lines']??[],'email'=>$row['email']??'','cart'=>$row['cart']??[]]; }
+  return null;
+}
+
+function cms_process_abandoned_carts(array &$data): array {
+  $cfg=$data['settings']['abandonedCart']??[]; if(empty($cfg['enabled'])) return ['ok'=>true,'processed'=>0,'sent'=>0,'message'=>'Abandoned-cart reminders are disabled.'];
+  $first=max(5,(int)($cfg['firstDelayMinutes']??60))*60; $second=max((int)($cfg['secondDelayMinutes']??1440), (int)($cfg['firstDelayMinutes']??60)+5)*60; $sent=0; $processed=0; $now=time();
+  foreach(($data['settings']['abandonedCart']['carts']??[]) as $i=>$row){
+    if(!empty($row['completedAt'])) continue; $created=strtotime((string)($row['createdAt']??''))?:0; if(!$created) continue; $processed++;
+    $email=(string)($row['email']??''); if(!filter_var($email,FILTER_VALIDATE_EMAIL)) continue;
+    $items=[]; foreach(($row['cart']['lines']??[]) as $line) $items[]=(int)($line['qty']??1).' × '.(string)($line['title']??'Product');
+    $resume=cms_base_url($data).'/?recover-cart='.rawurlencode((string)($row['token']??'')); $list=$items?"\n\n".implode("\n",$items):'';
+    if(empty($row['firstSentAt']) && $now-$created >= $first){
+      $body=trim((string)($cfg['firstMessage']??'Your cart is waiting.')).$list."\n\nReturn to your cart:\n".$resume;
+      if(cms_send_mail($email,(string)($cfg['firstSubject']??'You left something in your cart'),$body,$data)){$data['settings']['abandonedCart']['carts'][$i]['firstSentAt']=date('c');$sent++;}
+    }
+    if(empty($row['secondSentAt']) && $now-$created >= $second){
+      $body=trim((string)($cfg['secondMessage']??'Your saved cart is still available.')).$list."\n\nReturn to your cart:\n".$resume;
+      if(cms_send_mail($email,(string)($cfg['secondSubject']??'Your cart is still waiting'),$body,$data)){$data['settings']['abandonedCart']['carts'][$i]['secondSentAt']=date('c');$sent++;}
+    }
+  }
+  if($sent) cms_save_data($data); return ['ok'=>true,'processed'=>$processed,'sent'=>$sent,'message'=>'Processed '.$processed.' pending cart(s); sent '.$sent.' reminder(s).'];
+}
+
+function cms_booking_slots(array $data, string $date, string $serviceId = ''): array {
+  if(empty($data['booking']['enabled'])) return [];
+  $tz=new DateTimeZone(CMS_TIMEZONE); $dt=DateTimeImmutable::createFromFormat('!Y-m-d',$date,$tz); if(!$dt || $dt->format('Y-m-d')!==$date) throw new RuntimeException('Choose a valid booking date.');
+  $today=(new DateTimeImmutable('today',$tz)); if($dt<$today) return [];
+  $day=(string)$dt->format('N'); $dayName=strtolower($dt->format('l')); $weekly=$data['booking']['weeklySlots']??[]; $slots=array_values(array_filter($weekly[$dayName]??$weekly[$day]??[],fn($x)=>preg_match('/^\d{2}:\d{2}$/',(string)$x)));
+  $taken=[]; foreach(($data['booking']['bookings']??[]) as $booking){ if(($booking['date']??'')===$date && empty($booking['cancelledAt'])) $taken[]=(string)($booking['time']??''); }
+  if($date===$today->format('Y-m-d')){ $current=(new DateTimeImmutable('now',$tz))->format('H:i'); $slots=array_values(array_filter($slots,fn($slot)=>$slot>$current)); }
+  return array_values(array_filter($slots,fn($slot)=>!in_array((string)$slot,$taken,true)));
+}
+
+function cms_booking_create(array &$data, array $payload): array {
+  if(empty($data['booking']['enabled'])) throw new RuntimeException('Online booking is not enabled.');
+  $name=trim(strip_tags((string)($payload['name']??''))); $email=strtolower(trim((string)($payload['email']??''))); $phone=trim(strip_tags((string)($payload['phone']??''))); $serviceId=trim((string)($payload['serviceId']??'')); $date=trim((string)($payload['date']??'')); $time=trim((string)($payload['time']??''));
+  if($name===''||strlen($name)>120) throw new RuntimeException('Name is required.'); if(!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Valid email is required.');
+  $service=null; foreach(($data['booking']['services']??[]) as $item) if((string)($item['id']??'')===$serviceId){$service=$item;break;} if(!$service || ($service['enabled']??true)===false) throw new RuntimeException('Choose a valid service.');
+  $slots=cms_booking_slots($data,$date,$serviceId); if(!in_array($time,$slots,true)) throw new RuntimeException('That time is no longer available. Please choose another slot.');
+  $code='BK-'.strtoupper(bin2hex(random_bytes(3))); $entry=['code'=>$code,'createdAt'=>date('c'),'serviceId'=>$serviceId,'serviceName'=>(string)($service['title']??$service['name']??'Service'),'date'=>$date,'time'=>$time,'name'=>$name,'email'=>$email,'phone'=>substr($phone,0,80),'cancelledAt'=>''];
+  if(!isset($data['booking']['bookings'])||!is_array($data['booking']['bookings'])) $data['booking']['bookings']=[]; $data['booking']['bookings'][]=$entry; $data['booking']['bookings']=array_slice($data['booking']['bookings'],-1000);
+  if(!cms_save_data($data)) throw new RuntimeException('Could not save the booking.');
+  $subject='Booking confirmed - '.$entry['serviceName'].' - '.$date.' '.$time; $body="Booking confirmed.\n\nReference: {$code}\nService: {$entry['serviceName']}\nDate: {$date}\nTime: {$time}\nName: {$name}"; cms_send_mail($email,$subject,$body,$data);
+  $notify=trim((string)($data['booking']['technical']['notifyEmail']??'')); if($notify==='') $notify=trim((string)($data['settings']['forms']['emailTo']??'')); if($notify==='') $notify=BREAKGLASS_ADMIN_EMAIL;
+  foreach(preg_split('/[;,]+/',$notify)?:[] as $to){$to=trim($to);if(filter_var($to,FILTER_VALIDATE_EMAIL)) cms_send_mail($to,'New website booking - '.$entry['serviceName'],$body."\nEmail: {$email}\nPhone: {$phone}",$data);}
+  $webhook=trim((string)($data['booking']['technical']['webhookUrl']??'')); if($webhook!=='' && preg_match('#^https://#i',$webhook) && cms_public_remote_url($webhook)){try{cms_http_json_request($webhook,'POST',[],['event'=>'booking.created','booking'=>$entry]);}catch(Throwable $e){}}
+  return ['ok'=>true,'booking'=>['code'=>$code,'serviceName'=>$entry['serviceName'],'date'=>$date,'time'=>$time],'message'=>(string)($data['booking']['confirmationText']??'Booking confirmed.')];
+}
+
+function cms_chatbot_context(array $data, int $maxChars = 9000): string {
+  $chunks=[]; $clean=fn($v)=>trim(preg_replace('/\s+/u',' ',strip_tags((string)$v))??'');
+  $chunks[]='Site: '.$clean($data['settings']['siteName']??'');
+  foreach(['about','services','features','pricing','faq','products','contact'] as $key){
+    $section=$data[$key]??[]; if(!is_array($section)) continue; if(isset($section['title'])) $chunks[]=ucfirst($key).': '.$clean($section['title']).' '.$clean($section['subtitle']??$section['text']??'');
+    foreach(array_slice(is_array($section['items']??null)?$section['items']:[],0,60) as $item){ if(!is_array($item)) continue; $bits=[]; foreach(['title','name','question','answer','text','excerpt','body','price','secondaryPrice','period'] as $field) if(!empty($item[$field])) $bits[]=$clean($item[$field]); if(!empty($item['features'])&&is_array($item['features'])) $bits[]=implode(', ',array_map($clean,$item['features'])); if($bits)$chunks[]=implode(' | ',$bits); }
+  }
+  if(!empty($data['contact']['details'])&&is_array($data['contact']['details'])) $chunks[]='Contact: '.implode(' | ',array_map($clean,$data['contact']['details']));
+  foreach(($data['booking']['services']??[]) as $service) $chunks[]='Booking service: '.$clean($service['title']??$service['name']??'').' '.$clean($service['price']??'').' '.((int)($service['durationMinutes']??$service['duration']??0)).' minutes';
+  return substr(implode("\n",array_filter($chunks)),0,max(1000,min(20000,$maxChars)));
+}
+
+function cms_chatbot_fallback(array $data, string $question): string {
+  $lower=function($v){$v=(string)$v;return function_exists('mb_strtolower')?mb_strtolower($v,'UTF-8'):strtolower($v);}; $q=$lower(strip_tags($question)); $tokens=array_values(array_unique(array_filter(preg_split('/[^\pL\pN]+/u',$q)?:[],fn($x)=>strlen($x)>=3))); $candidates=[];
+  foreach(['faq','services','products','pricing'] as $group) foreach(($data[$group]['items']??[]) as $item){ if(!is_array($item))continue; $text=implode(' ',array_filter([(string)($item['title']??''),(string)($item['question']??''),(string)($item['answer']??''),(string)($item['text']??''),(string)($item['body']??''),implode(' ',is_array($item['features']??null)?$item['features']:[])])); $low=$lower(strip_tags($text)); $score=0; foreach($tokens as $token) if(str_contains($low,$token))$score++; if($score>0)$candidates[]=[$score,$text]; }
+  usort($candidates,fn($a,$b)=>$b[0]<=>$a[0]); if($candidates){$answer=trim(preg_replace('/\s+/u',' ',strip_tags((string)$candidates[0][1]))??'');return substr($answer,0,700);}
+  return (string)($data['chatbot']['fallback']??$data['chatbot']['fallbackText']??'Please use the contact form and the team will help you.');
+}
+
+function cms_chatbot_reply(array $data, array $payload): array {
+  if(empty($data['chatbot']['enabled'])) throw new RuntimeException('Chatbot is not enabled.'); $question=trim(strip_tags((string)($payload['message']??''))); if($question==='') throw new RuntimeException('Write a question first.'); if(strlen($question)>1200) throw new RuntimeException('Question is too long.');
+  $tech=$data['chatbot']['technical']??[]; $knowledge=cms_chatbot_context($data,(int)($tech['maxContextChars']??9000)); $history=[]; foreach(array_slice(is_array($payload['history']??null)?$payload['history']:[],-8) as $row){$role=(string)($row['role']??'');$text=trim(strip_tags((string)($row['text']??'')));if(in_array($role,['user','assistant'],true)&&$text!=='')$history[]=ucfirst($role).': '.substr($text,0,500);} $prompt="Visitor question: {$question}".($history?"\n\nRecent conversation:\n".implode("\n",$history):'');
+  $ai=$data['settings']['ai']??[]; if(!empty($tech['aiEnabled'])&&!empty($ai['enabled'])&&($ai['accessTier']??'free')==='pro'&&!empty($ai['apiKey'])){ try{$res=cms_ai_generate($data,$prompt,$knowledge,'',(string)($tech['systemPrompt']??''));return ['ok'=>true,'reply'=>$res['text'],'mode'=>'ai'];}catch(Throwable $e){} }
+  return ['ok'=>true,'reply'=>cms_chatbot_fallback($data,$question),'mode'=>'local'];
+}
+
 function cms_now(): DateTimeImmutable {
   static $timezone = null;
   if (!$timezone) $timezone = new DateTimeZone(CMS_TIMEZONE);
@@ -1115,7 +1504,9 @@ function cms_render_breakglass(string $stage = 'password', string $message = '',
       . '</form>';
   echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     . '<meta name="robots" content="noindex,nofollow"><title>Administrator verification</title><style>'
-    . ':root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at top left,#dbeafe,transparent 40%),radial-gradient(circle at bottom right,#ede9fe,transparent 42%),#f8fafc;color:#172033;font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.card{width:min(100%,440px);background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.09);border-radius:26px;padding:30px;box-shadow:0 28px 90px rgba(15,23,42,.16)}.mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;margin-bottom:20px;background:linear-gradient(135deg,#0d6efd,#6610f2);color:white;font-weight:800;box-shadow:0 14px 30px rgba(13,110,253,.24)}h1{margin:0 0 8px;font-size:1.7rem;letter-spacing:-.035em}p{margin:0 0 20px;color:#64748b}label{display:block;margin:0 0 7px;font-weight:700;color:#334155}input{width:100%;border:1px solid #cbd5e1;border-radius:14px;padding:13px 14px;font:inherit;outline:none;background:#fff}input:focus{border-color:#0d6efd;box-shadow:0 0 0 4px rgba(13,110,253,.1)}button{width:100%;border:0;border-radius:999px;margin-top:14px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer;background:linear-gradient(135deg,#0d6efd,#6610f2);color:#fff;box-shadow:0 14px 34px rgba(13,110,253,.22)}.notice{border-radius:14px;padding:11px 13px;margin:0 0 18px;font-weight:650}.notice.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}.notice.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.secondary{margin-top:6px}.link-button{background:transparent;color:#475569;box-shadow:none;margin-top:5px;padding:9px}.small{font-size:.86rem;color:#64748b;margin-top:18px}</style></head><body><main class="card">'
+    . ':root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at top left,#dbeafe,transparent 40%),radial-gradient(circle at bottom right,#ede9fe,transparent 42%),#f8fafc;color:#172033;font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.card{width:min(100%,440px);background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.09);border-radius:26px;padding:30px;box-shadow:0 28px 90px rgba(15,23,42,.16)}.mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;margin-bottom:20px;background:linear-gradient(135deg,#0d6efd,#6610f2);color:white;font-weight:800;box-shadow:0 14px 30px rgba(13,110,253,.24)}h1{margin:0 0 8px;font-size:1.7rem;letter-spacing:-.035em}p{margin:0 0 20px;color:#64748b}label{display:block;margin:0 0 7px;font-weight:700;color:#334155}input{width:100%;border:1px solid #cbd5e1;border-radius:14px;padding:13px 14px;font:inherit;outline:none;background:#fff}input:focus{border-color:#0d6efd;box-shadow:0 0 0 4px rgba(13,110,253,.1)}button{width:100%;border:0;border-radius:999px;margin-top:14px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer;background:linear-gradient(135deg,#0d6efd,#6610f2);color:#fff;box-shadow:0 14px 34px rgba(13,110,253,.22)}.notice{border-radius:14px;padding:11px 13px;margin:0 0 18px;font-weight:650}.notice.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}.notice.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.secondary{margin-top:6px}.link-button{background:transparent;color:#475569;box-shadow:none;margin-top:5px;padding:9px}.small{font-size:.86rem;color:#64748b;margin-top:18px}
+
+</style></head><body><main class="card">'
     . '<div class="mark">LP</div><h1>Administrator verification</h1><p>Super admin access is protected by the LPCMS password and a one-time code sent to ' . cms_e($maskedEmail) . '.</p>'
     . $messageHtml . $form
     . '<div class="small">The 5-character code expires after 10 minutes. This page is not indexed and responses are not cached.</div>'
@@ -1561,8 +1952,9 @@ function cms_require_super_admin(): void {
 
 function cms_filter_editor_payload(array $payload, array $current): array {
   $locks = [
-    ['settings','users'], ['settings','htaccess'], ['settings','libraries'], ['settings','analytics'], ['settings','hcaptcha'],
-    ['settings','cache'], ['settings','media'], ['settings','app'], ['settings','themeManager'], ['settings','headless'], ['settings','mailer'], ['settings','commerceIntegrations'], ['redirects'], ['embeds']
+    ['settings','users'], ['settings','htaccess'], ['settings','libraries'], ['settings','analytics'], ['settings','hcaptcha'], ['settings','forms'],
+    ['settings','cache'], ['settings','media'], ['settings','mediaSources'], ['settings','ai'], ['settings','app'], ['settings','sitePlan'], ['settings','abandonedCart'],
+    ['settings','themeManager'], ['settings','headless'], ['settings','mailer'], ['settings','commerceIntegrations'], ['booking','technical'], ['chatbot','technical'], ['redirects'], ['embeds']
   ];
   foreach ($locks as $path) {
     $src = $current;
@@ -1595,31 +1987,78 @@ function cms_strip_private_settings(array $data): array {
     $data['settings']['commerceIntegrations']['webhook']['bearerToken'] = '';
     $data['settings']['commerceIntegrations']['webhook']['bearerTokenSet'] = $has;
   }
+  if (isset($data['settings']['commerceIntegrations']['checkout'])) {
+    $has = !empty($data['settings']['commerceIntegrations']['checkout']['bearerToken']);
+    $data['settings']['commerceIntegrations']['checkout']['bearerToken'] = '';
+    $data['settings']['commerceIntegrations']['checkout']['bearerTokenSet'] = $has;
+  }
+  if (isset($data['settings']['ai'])) {
+    $has = !empty($data['settings']['ai']['apiKey']);
+    $data['settings']['ai']['apiKey'] = '';
+    $data['settings']['ai']['apiKeySet'] = $has;
+  }
+  if (isset($data['settings']['abandonedCart'])) {
+    $has = !empty($data['settings']['abandonedCart']['cronKey']);
+    $data['settings']['abandonedCart']['cronKey'] = '';
+    $data['settings']['abandonedCart']['cronKeySet'] = $has;
+  }
+  foreach (['pexels','pixabay','unsplash'] as $provider) {
+    if (isset($data['settings']['mediaSources'][$provider])) {
+      $has = !empty($data['settings']['mediaSources'][$provider]['apiKey']);
+      $data['settings']['mediaSources'][$provider]['apiKey'] = '';
+      $data['settings']['mediaSources'][$provider]['apiKeySet'] = $has;
+    }
+  }
   return $data;
 }
 
 function cms_public_data(array $data): array {
   $data = cms_strip_private_settings($data);
-  if (!cms_is_admin() || !cms_is_super_admin()) {
-    unset($data['settings']['hcaptcha']['secret']);
-    unset($data['settings']['forms']['submissions']);
-    unset($data['settings']['users']);
-    unset($data['settings']['mailer']);
-    unset($data['settings']['commerceIntegrations']);
+  $admin = cms_is_admin();
+  $super = cms_is_super_admin();
+  if ($super) return $data;
+
+  unset($data['settings']['hcaptcha']['secret']);
+  unset($data['settings']['forms']);
+  unset($data['settings']['users']);
+  unset($data['settings']['mailer']);
+  unset($data['settings']['commerceIntegrations']);
+  unset($data['settings']['mediaSources']);
+
+  $ai = $data['settings']['ai'] ?? [];
+  $data['settings']['ai'] = $admin ? [
+    'enabled' => !empty($ai['enabled']),
+    'accessTier' => (string)($ai['accessTier'] ?? 'free'),
+    'providerConnected' => !empty($ai['apiKeySet']),
+  ] : [];
+
+  $abandoned = $data['settings']['abandonedCart'] ?? [];
+  $data['settings']['abandonedCart'] = ['enabled' => !empty($abandoned['enabled'])];
+  if (!$admin) unset($data['settings']['sitePlan']);
+
+  if (isset($data['booking']) && is_array($data['booking'])) {
+    unset($data['booking']['technical']);
+    if (!$admin) unset($data['booking']['bookings']);
   }
+  if (isset($data['chatbot']) && is_array($data['chatbot'])) unset($data['chatbot']['technical']);
   return $data;
 }
 
 function cms_headless_public_data(array $data): array {
   $data = cms_strip_private_settings($data);
   unset($data['settings']['hcaptcha']['secret']);
-  unset($data['settings']['forms']['submissions']);
+  unset($data['settings']['forms']);
   unset($data['settings']['users']);
   unset($data['settings']['mailer']);
   unset($data['settings']['commerceIntegrations']);
+  unset($data['settings']['ai']);
+  unset($data['settings']['mediaSources']);
+  unset($data['settings']['sitePlan']);
+  $data['settings']['abandonedCart'] = ['enabled' => !empty($data['settings']['abandonedCart']['enabled'])];
+  if (isset($data['booking']) && is_array($data['booking'])) { unset($data['booking']['bookings'], $data['booking']['technical']); }
+  if (isset($data['chatbot']) && is_array($data['chatbot'])) unset($data['chatbot']['technical']);
   return $data;
 }
-
 
 function cms_theme_presets(): array {
   return [
@@ -2370,7 +2809,7 @@ function cms_apply_redirects(array $data): void {
 }
 
 function cms_verify_hcaptcha(array $data, string $token): bool {
-  $enabled = !empty($data['settings']['libraries']['hcaptcha']);
+  $enabled = !empty($data['settings']['hcaptcha']['enabled']);
   $secret = (string)($data['settings']['hcaptcha']['secret'] ?? '');
   if (!$enabled) return true;
   if ($secret === '' || $token === '') return false;
@@ -2390,6 +2829,8 @@ function cms_app_settings(array $data): array {
     'themeColor' => '#0d6efd',
     'backgroundColor' => '#ffffff',
     'icon' => '/assets/img/app-icon.png',
+    'icon192' => '/assets/img/app-icon-192.png',
+    'appleTouchIcon' => '/assets/img/apple-touch-icon.png',
     'androidInstallUrl' => '/?install=android',
     'appleInstallUrl' => '/?install=apple',
     'offlineMessage' => 'You are offline. Please reconnect to continue editing.'
@@ -2399,9 +2840,14 @@ function cms_app_settings(array $data): array {
 function cms_render_manifest(array $data): void {
   $app = cms_app_settings($data);
   $base = cms_base_url($data);
-  $icon = trim((string)($app['icon'] ?? ''));
-  if ($icon === '') $icon = '/assets/img/app-icon.png';
-  if (!preg_match('/^https?:\/\//', $icon)) $icon = rtrim($base, '/') . '/' . ltrim($icon, '/');
+  $resolveIcon = static function (string $value, string $fallback) use ($base): string {
+    $value = trim($value);
+    if ($value === '') $value = $fallback;
+    if (!preg_match('/^https?:\/\//', $value)) $value = rtrim($base, '/') . '/' . ltrim($value, '/');
+    return $value;
+  };
+  $icon512 = $resolveIcon((string)($app['icon'] ?? ''), '/assets/img/app-icon.png');
+  $icon192 = $resolveIcon((string)($app['icon192'] ?? ''), '/assets/img/app-icon-192.png');
   $manifest = [
     'name' => (string)$app['name'],
     'short_name' => (string)$app['shortName'],
@@ -2412,8 +2858,8 @@ function cms_render_manifest(array $data): void {
     'background_color' => (string)$app['backgroundColor'],
     'theme_color' => (string)$app['themeColor'],
     'icons' => [
-      ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
-      ['src' => $icon, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']
+      ['src' => $icon192, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
+      ['src' => $icon512, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']
     ]
   ];
   header('Content-Type: application/manifest+json; charset=utf-8');
@@ -2703,8 +3149,22 @@ if (isset($_GET['api'])) {
       if ($postedPassword === '' && !empty($current['settings']['mailer']['smtp']['password'])) $payload['settings']['mailer']['smtp']['password'] = $current['settings']['mailer']['smtp']['password'];
       $postedToken = (string)($payload['settings']['commerceIntegrations']['webhook']['bearerToken'] ?? '');
       if ($postedToken === '' && !empty($current['settings']['commerceIntegrations']['webhook']['bearerToken'])) $payload['settings']['commerceIntegrations']['webhook']['bearerToken'] = $current['settings']['commerceIntegrations']['webhook']['bearerToken'];
-      unset($payload['settings']['mailer']['smtp']['passwordSet'], $payload['settings']['commerceIntegrations']['webhook']['bearerTokenSet']);
+      $checkoutToken = (string)($payload['settings']['commerceIntegrations']['checkout']['bearerToken'] ?? '');
+      if ($checkoutToken === '' && !empty($current['settings']['commerceIntegrations']['checkout']['bearerToken'])) $payload['settings']['commerceIntegrations']['checkout']['bearerToken'] = $current['settings']['commerceIntegrations']['checkout']['bearerToken'];
+      $aiKey = (string)($payload['settings']['ai']['apiKey'] ?? '');
+      if ($aiKey === '' && !empty($current['settings']['ai']['apiKey'])) $payload['settings']['ai']['apiKey'] = $current['settings']['ai']['apiKey'];
+      foreach (['pexels','pixabay','unsplash'] as $provider) {
+        $postedKey = (string)($payload['settings']['mediaSources'][$provider]['apiKey'] ?? '');
+        if ($postedKey === '' && !empty($current['settings']['mediaSources'][$provider]['apiKey'])) $payload['settings']['mediaSources'][$provider]['apiKey'] = $current['settings']['mediaSources'][$provider]['apiKey'];
+      }
+      unset($payload['settings']['mailer']['smtp']['passwordSet'], $payload['settings']['commerceIntegrations']['webhook']['bearerTokenSet'], $payload['settings']['commerceIntegrations']['checkout']['bearerTokenSet'], $payload['settings']['ai']['apiKeySet']);
+      foreach (['pexels','pixabay','unsplash'] as $provider) unset($payload['settings']['mediaSources'][$provider]['apiKeySet']);
+      $cronKey = (string)($payload['settings']['abandonedCart']['cronKey'] ?? '');
+      if ($cronKey === '' && !empty($current['settings']['abandonedCart']['cronKey'])) $payload['settings']['abandonedCart']['cronKey'] = $current['settings']['abandonedCart']['cronKey'];
+      unset($payload['settings']['abandonedCart']['cronKeySet']);
     }
+    $payload['settings']['abandonedCart']['carts'] = $current['settings']['abandonedCart']['carts'] ?? [];
+    $payload['booking']['bookings'] = $current['booking']['bookings'] ?? [];
     if (!empty($current['settings']['forms']['submissions']) && empty($payload['settings']['forms']['submissions'])) {
       $payload['settings']['forms']['submissions'] = $current['settings']['forms']['submissions'];
     }
@@ -2743,6 +3203,113 @@ if (isset($_GET['api'])) {
       cms_json(['ok' => true, 'message' => 'Mailer logs cleared.', 'logs' => []]);
     }
     cms_json(['ok' => false, 'message' => 'Unknown mailer tool action.'], 422);
+  }
+
+
+  if ($api === 'media-search') {
+    cms_require_admin();
+    $provider=(string)($_GET['provider']??'openverse'); $q=(string)($_GET['q']??''); $page=(int)($_GET['page']??1);
+    try { cms_json(['ok'=>true,'provider'=>$provider,'results'=>cms_media_search(cms_load_data(),$provider,$q,$page)]); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'media-import' && $method === 'POST') {
+    cms_require_admin();
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[]; $url=trim((string)($payload['url']??'')); $targetKey=(string)($payload['target']??'uploads');
+    $targets=['uploads'=>UPLOAD_DIR,'gallery'=>GALLERY_DIR,'img'=>IMG_DIR]; if(!isset($targets[$targetKey])) cms_json(['ok'=>false,'error'=>'Invalid media target.'],422);
+    $remote=null;
+    try {
+      $remote=cms_remote_image_bytes($url); $name=trim((string)($payload['title']??''))?:basename((string)parse_url($remote['url'],PHP_URL_PATH))?:'imported-image';
+      try { $stored=cms_store_image_as_avif($remote['tmp'],$name,$targets[$targetKey]); $message='Free media imported and converted to AVIF.'; }
+      catch(RuntimeException $e){ $stored=cms_store_image_original($remote['tmp'],$name,$targets[$targetKey],true); $message='Free media imported in original format because AVIF conversion is unavailable.'; }
+      @unlink($remote['tmp']); $asset='assets/'.basename($targets[$targetKey]).'/'.rawurlencode($stored['name']);
+      cms_json(['ok'=>true,'url'=>$asset,'format'=>$stored['format'],'width'=>$stored['width'],'height'=>$stored['height'],'bytes'=>$stored['bytes'],'message'=>$message,'credit'=>['creator'=>(string)($payload['creator']??''),'source'=>(string)($payload['source']??''),'license'=>(string)($payload['license']??''),'licenseUrl'=>(string)($payload['licenseUrl']??''),'landing'=>(string)($payload['landing']??'')]]);
+    } catch(Throwable $e){ if(is_array($remote)&&!empty($remote['tmp']))@unlink($remote['tmp']); cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'icon-search') {
+    cms_require_admin(); $q=trim((string)($_GET['q']??'')); $prefix=trim((string)($_GET['prefix']??'')); if($q==='')cms_json(['ok'=>true,'icons'=>[]]);
+    try { $url='https://api.iconify.design/search?query='.rawurlencode($q).'&limit=72'.($prefix!==''?'&prefix='.rawurlencode($prefix):''); $j=cms_http_json_request($url); cms_json(['ok'=>true,'icons'=>array_values(array_slice($j['icons']??[],0,72))]); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'ai-generate' && $method === 'POST') {
+    cms_require_admin(); $payload=json_decode(file_get_contents('php://input')?:'',true)?:[];
+    try { cms_json(cms_ai_generate(cms_load_data(),(string)($payload['prompt']??''),(string)($payload['context']??''),(string)($payload['tone']??''))); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'abandoned-cart-recover' && $method === 'GET') {
+    $token = trim((string)($_GET['token'] ?? ''));
+    if ($token === '') cms_json(['ok'=>false,'error'=>'Recovery token required.'],422);
+    $cart = cms_abandoned_cart_recover(cms_load_data(), $token);
+    if (!$cart) cms_json(['ok'=>false,'error'=>'Saved cart was not found or is no longer available.'],404);
+    cms_json(['ok'=>true,'cart'=>$cart['cart'] ?? [],'email'=>$cart['email'] ?? '']);
+  }
+
+  if ($api === 'abandoned-cart' && $method === 'POST') {
+    if(!cms_rate_limit_consume('abandoned-cart',30,900)) cms_json(['ok'=>false,'error'=>'Too many cart updates. Try again later.'],429);
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[];
+    $fresh=cms_load_data();
+    if(empty($fresh['settings']['abandonedCart']['enabled'])) cms_json(['ok'=>false,'error'=>'Cart recovery is not enabled.'],422);
+    $action=(string)($payload['action']??'capture');
+    $email=trim((string)($payload['email']??''));
+    if(!filter_var($email,FILTER_VALIDATE_EMAIL)) cms_json(['ok'=>false,'error'=>'Valid email required.'],422);
+    if($action==='complete') cms_json(['ok'=>true,'result'=>cms_abandoned_cart_complete($fresh,$email)]);
+    try {
+      $result=cms_abandoned_cart_capture($fresh,$email,is_array($payload['items']??null)?$payload['items']:[],['shippingId'=>$payload['shippingId']??'','discountCode'=>$payload['discountCode']??'']);
+      cms_json(['ok'=>true,'token'=>$result['token']??'','cart'=>$result['cart']??[]]);
+    } catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'abandoned-cart-tools') {
+    cms_require_super_admin();
+    $fresh=cms_load_data();
+    $carts=$fresh['settings']['abandonedCart']['carts']??[];
+    if($method==='GET') cms_json(['ok'=>true,'enabled'=>!empty($fresh['settings']['abandonedCart']['enabled']),'count'=>count($carts),'carts'=>array_values(array_slice(array_reverse($carts),0,50))]);
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[];
+    $action=(string)($payload['action']??'process');
+    if($action==='process') cms_json(['ok'=>true,'result'=>cms_process_abandoned_carts($fresh),'carts'=>$fresh['settings']['abandonedCart']['carts']??[]]);
+    if($action==='clear-completed'){
+      $fresh['settings']['abandonedCart']['carts']=array_values(array_filter($carts,fn($c)=>empty($c['completedAt'])));
+      cms_save_data($fresh); cms_json(['ok'=>true,'message'=>'Completed recovered carts cleared.','carts'=>$fresh['settings']['abandonedCart']['carts']]);
+    }
+    cms_json(['ok'=>false,'error'=>'Unknown cart recovery action.'],422);
+  }
+
+  if ($api === 'abandoned-cart-cron' && $method === 'GET') {
+    $fresh=cms_load_data();
+    $saved=(string)($fresh['settings']['abandonedCart']['cronKey']??'');
+    $key=(string)($_GET['key']??'');
+    if($saved==='' || $key==='' || !hash_equals($saved,$key)) cms_json(['ok'=>false,'error'=>'Invalid scheduler key.'],403);
+    if(empty($fresh['settings']['abandonedCart']['enabled'])) cms_json(['ok'=>false,'error'=>'Cart recovery is disabled.'],422);
+    cms_json(['ok'=>true,'result'=>cms_process_abandoned_carts($fresh)]);
+  }
+
+  if ($api === 'booking-slots' && $method === 'GET') {
+    try { cms_json(['ok'=>true,'slots'=>cms_booking_slots(cms_load_data(),(string)($_GET['date']??''),(string)($_GET['serviceId']??''))]); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'booking-create' && $method === 'POST') {
+    if(!cms_rate_limit_consume('booking-create',12,900)) cms_json(['ok'=>false,'error'=>'Too many booking attempts. Try again later.'],429);
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[]; $fresh=cms_load_data();
+    try { cms_json(cms_booking_create($fresh,$payload)); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'chatbot' && $method === 'POST') {
+    if(!cms_rate_limit_consume('chatbot',30,600)) cms_json(['ok'=>false,'error'=>'Too many chat messages. Try again later.'],429);
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[];
+    try { cms_json(cms_chatbot_reply(cms_load_data(),$payload)); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+  }
+
+  if ($api === 'checkout-start' && $method === 'POST') {
+    if(!cms_rate_limit_consume('checkout-start',20,900)) cms_json(['ok'=>false,'error'=>'Too many checkout attempts. Try again later.'],429);
+    $payload=json_decode(file_get_contents('php://input')?:'',true)?:[];
+    try { cms_json(cms_start_checkout(cms_load_data(),$payload)); }
+    catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
   }
 
   if ($api === 'sync-htaccess' && $method === 'POST') {
@@ -2828,7 +3395,9 @@ if (isset($_GET['api'])) {
         if (cms_send_mail($recipient, 'New website form submission', "Type: {$entry['type']}\nName: {$entry['name']}\nEmail: {$entry['email']}\nPhone: {$entry['phone']}\n\n{$entry['message']}", $data)) $sentCount++;
       }
     }
-    $webhook = str_contains(strtolower($entry['type']), 'order') ? cms_post_commerce_webhook($data, ['event' => 'order.submitted', 'submission' => $entry]) : ['skipped' => true];
+    $isOrder = str_contains(strtolower($entry['type']), 'order');
+    $webhook = $isOrder ? cms_post_commerce_webhook($data, ['event' => 'order.submitted', 'submission' => $entry]) : ['skipped' => true];
+    if ($isOrder && !empty($data['settings']['abandonedCart']['enabled'])) cms_abandoned_cart_complete($data, $entry['email']);
     cms_json(['ok' => true, 'message' => $sentCount > 0 ? 'Thank you. Your request was sent.' : 'Thank you. Your request was saved, but email delivery needs mail/SMTP configuration.', 'commerceWebhook' => $webhook]);
   }
 
@@ -2912,11 +3481,12 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
   <meta name="twitter:card" content="summary_large_image">
   <?php $appSettings = cms_app_settings($data); if (!empty($appSettings['enabled'])): ?>
   <meta name="theme-color" content="<?= cms_e((string)$appSettings['themeColor']) ?>">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="<?= cms_e((string)$appSettings['shortName']) ?>">
   <link rel="manifest" href="<?= cms_e(rtrim(cms_route_prefix(), '/') . '/manifest.webmanifest') ?>">
-  <?php if (!empty($appSettings['icon'])): ?><link rel="apple-touch-icon" href="<?= cms_e((string)$appSettings['icon']) ?>"><?php endif; ?>
+  <?php $appleTouchIcon = (string)($appSettings['appleTouchIcon'] ?? $appSettings['icon'] ?? ''); if ($appleTouchIcon !== ''): ?><link rel="apple-touch-icon" href="<?= cms_e($appleTouchIcon) ?>"><?php endif; ?>
   <?php endif; ?>
   <?php if (!empty($libs['bootstrap'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['bootstrapIcons'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><?php endif; ?>
@@ -2941,8 +3511,8 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     h1,h2,h3,h4,h5,h6{letter-spacing:-.025em;color:#172033}.eyebrow{color:var(--cms-brand);font-weight:720;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}
     .site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(15,23,42,.07);box-shadow:0 10px 28px rgba(15,23,42,.035)}
     .brand-mark{display:flex;gap:.65rem;align-items:center;font-weight:740;font-size:1.05rem}.brand-mark img{max-height:40px;width:auto}.brand-dot{min-width:38px;width:auto;padding:0 9px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:780;box-shadow:0 10px 22px rgba(13,110,253,.24)}
-    .main-nav{display:flex;align-items:center;gap:.8rem}.main-nav ul{display:flex;align-items:center;gap:.2rem;list-style:none;margin:0;padding:0}.main-nav li{position:relative}.nav-linkx{display:inline-flex;align-items:center;padding:.62rem .82rem;border-radius:999px;color:#42526b;font-weight:620;font-size:.94rem}.nav-linkx:hover{background:rgba(13,110,253,.075);color:var(--cms-brand)}.submenu{display:none!important;position:absolute;left:0;top:100%;background:#fff;box-shadow:0 22px 70px rgba(15,23,42,.12);border:1px solid rgba(15,23,42,.08);min-width:220px;border-radius:18px;padding:.5rem!important}.has-sub:hover>.submenu{display:block!important}.submenu li,.submenu a{width:100%}.nav-actions{display:flex;align-items:center;gap:.5rem}.icon-btn{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:999px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:#40516b;box-shadow:0 8px 22px rgba(15,23,42,.04);transition:.18s ease}.icon-btn:hover{transform:translateY(-1px);color:var(--cms-brand)}.hamburger{display:none}.mobile-panel{display:none}
-    @media(max-width:1199px){.main-nav{display:none}.hamburger{display:inline-flex}.mobile-panel{display:block;position:fixed;top:0;right:0;width:min(390px,92vw);height:100vh;background:#fff;z-index:80;box-shadow:-20px 0 70px rgba(15,23,42,.16);transform:translateX(110%);transition:.25s ease;padding:1.25rem;overflow:auto}.mobile-panel.open{transform:translateX(0)}.mobile-panel ul{list-style:none;padding:0;margin:1rem 0}.mobile-panel a{display:block;padding:.9rem;border-bottom:1px solid rgba(15,23,42,.07)}}
+    .main-nav{display:flex;align-items:center;gap:.8rem}.main-nav ul{display:flex;align-items:center;gap:.2rem;list-style:none;margin:0;padding:0}.main-nav li{position:relative}.nav-linkx{display:inline-flex;align-items:center;padding:.62rem .82rem;border-radius:999px;color:#42526b;font-weight:620;font-size:.94rem;transition:.18s ease}.nav-linkx:hover{background:rgba(13,110,253,.075);color:var(--cms-brand)}.submenu{display:block!important;position:absolute;left:0;top:calc(100% + 10px);background:rgba(255,255,255,.98);box-shadow:0 28px 80px rgba(15,23,42,.16);border:1px solid rgba(15,23,42,.08);min-width:250px;border-radius:18px;padding:.55rem!important;opacity:0;visibility:hidden;transform:translateY(8px) scale(.985);transition:.18s ease;pointer-events:none}.submenu:before{content:"";position:absolute;left:24px;top:-7px;width:14px;height:14px;background:#fff;border-left:1px solid rgba(15,23,42,.08);border-top:1px solid rgba(15,23,42,.08);transform:rotate(45deg)}.has-sub:hover>.submenu,.has-sub:focus-within>.submenu{opacity:1;visibility:visible;transform:none;pointer-events:auto}.submenu li,.submenu a{width:100%}.submenu .nav-linkx{border-radius:12px;padding:.72rem .8rem;justify-content:space-between}.submenu .nav-linkx:after{content:"↗";opacity:.35;font-size:.78rem}.nav-actions{display:flex;align-items:center;gap:.5rem}.icon-btn{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:999px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:#40516b;box-shadow:0 8px 22px rgba(15,23,42,.04);transition:.18s ease}.icon-btn:hover{transform:translateY(-1px);color:var(--cms-brand)}.hamburger{display:none}.mobile-panel{display:none}
+    @media(max-width:1199px){.main-nav{display:none}.hamburger{display:inline-flex}.mobile-panel{display:block;position:fixed;top:0;right:0;width:min(390px,92vw);height:100vh;background:#fff;z-index:80;box-shadow:-20px 0 70px rgba(15,23,42,.16);transform:translateX(110%);transition:.25s ease;padding:1.25rem;overflow:auto}.mobile-panel.open{transform:translateX(0)}.mobile-panel ul{list-style:none;padding:0;margin:1rem 0}.mobile-panel a{display:block;padding:.9rem;border-bottom:1px solid rgba(15,23,42,.07)}.mobile-panel .mobile-submenu{display:block;list-style:none;margin:.1rem 0 .45rem;padding:.25rem .35rem .35rem .85rem;border-left:2px solid rgba(13,110,253,.15);background:#f8fbff;border-radius:0 14px 14px 0}.mobile-panel .mobile-submenu a{padding:.7rem .8rem;border-bottom:0;border-radius:10px;color:#52627a}.mobile-panel .mobile-submenu a:hover{background:#fff;color:var(--cms-brand)}}
     .btn-cms{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:999px;padding:.78rem 1.15rem;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;font-weight:700;box-shadow:0 14px 34px rgba(13,110,253,.21);transition:.18s ease}.btn-cms:hover{color:#fff;transform:translateY(-2px);box-shadow:0 18px 40px rgba(13,110,253,.28)}.btn-ghost{border:1px solid rgba(15,23,42,.1);background:#fff;color:#27364d;border-radius:999px;padding:.72rem 1.05rem;font-weight:650;box-shadow:0 8px 24px rgba(15,23,42,.035)}.btn-ghost:hover{border-color:rgba(13,110,253,.28);color:var(--cms-brand)}
     .section{padding:96px 0;position:relative}.section-title{max-width:740px;margin:0 auto 2.75rem;text-align:center}.section-title h2{font-size:clamp(2rem,4vw,3rem);font-weight:760;line-height:1.08;margin:.35rem 0}.section-title p{color:var(--cms-muted);font-size:1.05rem;margin:0}.section-title,.cms-card,.hero-card,.contact-box,.cta{animation:cmsFadeUp .65s ease both}@keyframes cmsFadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
     .hero{min-height:88vh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 8%,rgba(13,110,253,.16),transparent 35%),radial-gradient(circle at 88% 18%,rgba(102,16,242,.15),transparent 34%),linear-gradient(180deg,#f8fbff,#fff)}.hero:before{content:"";position:absolute;inset:auto -12% -18% -12%;height:36%;background:linear-gradient(90deg,rgba(13,110,253,.06),rgba(102,16,242,.07));filter:blur(45px)}.hero-card{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);box-shadow:0 28px 78px rgba(15,23,42,.12);border-radius:calc(var(--cms-radius) + 12px);overflow:hidden}.hero h1,.hero .h1{font-size:clamp(2.55rem,6.5vw,5rem);font-weight:780;letter-spacing:-.055em;line-height:.98}.hero p{font-size:1.12rem;color:var(--cms-muted);max-width:640px}.hero-img{min-height:410px;background-size:cover;background-position:center;background-image:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));border-radius:var(--cms-radius);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.hero-dots{display:flex;gap:.45rem;margin-top:1.25rem}.hero-dots button{width:10px;height:10px;border:0;border-radius:999px;background:#cbd5e1}.hero-dots button.active{background:var(--cms-brand);width:28px}
@@ -2951,7 +3521,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-save-backdrop{z-index:140}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
     .admin-panel{position:fixed;top:0;left:0;height:100vh;width:min(720px,100vw);background:#f8fafc;z-index:110;box-shadow:26px 0 90px rgba(15,23,42,.18);transform:translateX(-110%);transition:.25s ease;overflow:auto}.admin-panel.open{transform:translateX(0)}.admin-panel header{position:sticky;top:0;background:rgba(248,250,252,.92);backdrop-filter:blur(14px);z-index:2;padding:1rem 1rem .85rem;border-bottom:1px solid rgba(15,23,42,.08)}.admin-title{font-weight:760;font-size:1.05rem}.admin-subtitle{font-size:.78rem;color:#64748b}.admin-panel .body{padding:1rem}.admin-actions{background:#fff;border:1px solid rgba(15,23,42,.07);border-radius:18px;padding:.75rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem;margin-top:.85rem}.admin-tab{border:1px solid rgba(15,23,42,.08);background:#fff;color:#41526b;padding:.58rem .65rem;border-radius:13px;font-weight:650;font-size:.84rem;text-align:left;display:flex;gap:.45rem;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.035)}.admin-tab.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff;box-shadow:0 14px 30px rgba(13,110,253,.2)}.admin-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;margin-bottom:1rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-card>h4:first-child,.admin-card>h5:first-child,.admin-card>h6:first-child{margin-top:0}.design-token-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.75rem 0 1rem}.design-token-field{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0}.design-token-field .form-control-color{display:block;width:100%!important;max-width:none;height:44px;padding:.3rem;border-radius:11px}.design-token-text-grid{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:.7rem;align-items:start}.design-token-text-grid .form-label{margin-bottom:.8rem}.theme-grid .theme-card p:last-of-type{margin-bottom:.65rem}.theme-card .theme-warnings{margin-bottom:.7rem}.theme-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.theme-card-actions .btn-cms,.theme-card-actions .btn-ghost{min-height:44px}@media(max-width:480px){.design-token-grid,.design-token-text-grid{grid-template-columns:1fr 1fr}.theme-grid{grid-template-columns:1fr}}.form-control,.form-select{border-radius:12px;border-color:rgba(15,23,42,.12)}.form-control:focus,.form-select:focus{border-color:rgba(13,110,253,.5);box-shadow:0 0 0 .2rem rgba(13,110,253,.08)}.form-control-color{width:100%}.form-label .small{color:#40516b}.editor-card{border:1px solid rgba(15,23,42,.1);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 10px 34px rgba(15,23,42,.05)}.editor-toolbar{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;padding:.55rem;border-bottom:1px solid rgba(15,23,42,.08);background:linear-gradient(180deg,#fbfdff,#f6f8fb)}.editor-toolbar button,.editor-toolbar select{min-height:34px;border:1px solid rgba(15,23,42,.09);background:#fff;border-radius:9px;padding:.38rem .55rem;font-weight:650;color:#334155}.editor-toolbar button:hover{border-color:rgba(13,110,253,.3);color:var(--cms-brand);background:#f6faff}.editor-toolbar .editor-sep{width:1px;height:24px;background:rgba(15,23,42,.1);margin:0 .1rem}.rich-editor{min-height:190px;padding:1rem 1.1rem;outline:0;line-height:1.65}.rich-editor.large{min-height:330px}.rich-editor:focus{background:#fbfdff}.html-editor{border:0;border-top:1px solid rgba(15,23,42,.08);border-radius:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;min-height:170px}.commerce-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.integration-card{border:1px solid rgba(15,23,42,.08);border-radius:15px;padding:.75rem;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:.65rem}.integration-card strong{display:block}.integration-card .form-check{margin:0}.mailer-log{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:.8rem;max-height:320px;overflow:auto}.brand-preview{display:flex;gap:.8rem;align-items:center;padding:.85rem;border:1px solid rgba(15,23,42,.08);border-radius:16px;background:#fff}.favicon-admin-field{width:88px!important;min-height:88px!important;aspect-ratio:1!important;border-radius:20px!important;margin:0!important}.favicon-placeholder{font-weight:800;font-size:1.2rem}.admin-panel .body{padding:1.05rem}.admin-card{transition:.15s ease}.admin-card:hover{border-color:rgba(13,110,253,.14)}@media(max-width:620px){.commerce-integration-grid{grid-template-columns:1fr}.admin-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}.cookie-box{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(15,23,42,.18);border:1px solid rgba(15,23,42,.08);padding:1rem;max-width:720px;width:calc(100% - 32px)}
     .search-result{display:block;padding:.85rem;border-bottom:1px solid rgba(15,23,42,.08)}.share-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.share-row a{border:1px solid rgba(15,23,42,.1);border-radius:999px;padding:.5rem .8rem;font-weight:650}.load-more-wrap{text-align:center;margin-top:2rem}.product-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2))}.product-price{font-size:1.1rem;color:var(--cms-brand);font-weight:760}.old-price{text-decoration:line-through;color:var(--cms-muted);font-size:.92rem}.discount-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.25rem .55rem;background:rgba(32,201,151,.12);color:#047857;font-size:.78rem;font-weight:720}.product-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.product-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.75rem 0 1rem}.product-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:pointer}.basket-btn{position:fixed;right:18px;bottom:82px;z-index:60}.basket-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--cms-brand);font-size:.78rem;font-weight:800}.basket-line{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center;border-bottom:1px solid rgba(15,23,42,.08);padding:.75rem 0}.quote-floating{bottom:82px}.cart-floating{bottom:140px}.catalog-toolbar{display:grid;grid-template-columns:2fr repeat(4,minmax(150px,1fr));gap:.75rem;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:22px;padding:1rem;box-shadow:0 14px 38px rgba(15,23,42,.05)}.catalog-search{min-width:220px}.product-card{position:relative}.product-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .75rem}.product-badges span{display:inline-flex;border:1px solid rgba(15,23,42,.08);border-radius:999px;padding:.15rem .45rem;font-size:.72rem;color:#64748b;background:#f8fafc}.product-badges span.colour-badge{align-items:center;gap:.25rem;padding:.2rem;background:#fff}.colour-swatch{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,42,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}.colour-swatch.is-white,.colour-swatch.is-light{border-color:rgba(15,23,42,.22);box-shadow:inset 0 0 0 2px rgba(248,250,252,.95),0 1px 3px rgba(15,23,42,.08)}.colour-filter{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;min-height:42px;padding:.35rem .45rem;border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff}.colour-filter-label{font-size:.72rem;font-weight:750;color:#64748b;margin-right:.15rem}.colour-chip{width:34px;height:34px;border:1px solid rgba(15,23,42,.12);border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:.16s ease}.colour-chip:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,23,42,.08)}.colour-chip.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.12)}.colour-chip-all{width:auto;padding:0 .7rem;font-size:.8rem;font-weight:720;color:#42526b}.variation-swatches{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.35rem}.variation-choice{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(15,23,42,.1);border-radius:999px;background:#fff;padding:.45rem .7rem;cursor:pointer;transition:.16s ease}.variation-choice:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.variation-choice.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.variation-choice small{color:#64748b;font-weight:650}.variation-box,.qty-box{margin:.75rem 0}.qty-box{max-width:150px}.cart-total{font-size:1.1rem;font-weight:780;color:#172033;text-align:right;margin-top:1rem}.payment-note{background:#f8fafc;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:.85rem;margin-top:1rem}.payment-note p{margin:.35rem 0 0;color:var(--cms-muted)}@media(max-width:1199px){.catalog-toolbar{grid-template-columns:1fr 1fr}.catalog-search{grid-column:1/-1}}@media(max-width:767px){.catalog-toolbar{grid-template-columns:1fr}.cart-floating{bottom:136px}.quote-floating{bottom:82px}}
-    .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove{position:absolute;right:.55rem;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#be123c;box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-editor.is-admin:hover .cms-image-remove{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
+    .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove,.cms-image-free{position:absolute;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-remove{right:.55rem;color:#be123c}.cms-image-free{left:.55rem;color:var(--cms-brand)}.cms-image-editor.is-admin:hover .cms-image-remove,.cms-image-editor.is-admin:hover .cms-image-free{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
 
     .catalog-toolbar{display:flex!important;align-items:stretch;gap:.7rem;flex-wrap:wrap;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px;padding:.85rem;box-shadow:0 18px 48px rgba(15,23,42,.06)}
     .catalog-toolbar{display:flex!important;flex-direction:column;align-items:stretch;gap:.7rem}.catalog-search-wrap{width:100%;flex:0 0 100%;min-width:0}.catalog-filter-row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}.catalog-filter-row .filter-trigger{min-width:122px;height:42px;padding:.45rem .7rem}.catalog-filter-row .catalog-select{height:42px;min-width:142px;flex:0 0 158px}.catalog-filter-row .filter-reset{height:42px;padding:.45rem .75rem}.catalog-filter-row .filter-dropdown{flex:0 0 auto}@media(max-width:767px){.catalog-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-filter-row .filter-dropdown,.catalog-filter-row .catalog-select,.catalog-filter-row .filter-trigger,.catalog-filter-row .filter-reset{width:100%;min-width:0;max-width:none;flex:auto}.catalog-filter-row .filter-reset{grid-column:1/-1}}
@@ -2960,7 +3530,23 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     .cms-inline-toolbar{position:fixed;z-index:140;display:flex;align-items:center;gap:.25rem;padding:.36rem;border:1px solid rgba(15,23,42,.12);border-radius:12px;background:rgba(255,255,255,.98);box-shadow:0 14px 42px rgba(15,23,42,.18);backdrop-filter:blur(10px)}.cms-inline-toolbar button{width:31px;height:31px;border:0;border-radius:8px;background:#f8fafc;color:#334155;display:grid;place-items:center}.cms-inline-toolbar button:hover,.cms-inline-toolbar button.active{background:#eaf3ff;color:var(--cms-brand)}.cms-inline-toolbar select{height:31px;max-width:108px;border:1px solid rgba(15,23,42,.1);border-radius:8px;background:#fff;padding:0 .4rem;font-size:.78rem;color:#334155}.cms-inline-toolbar input[type=color]{width:31px;height:31px;border:1px solid rgba(15,23,42,.1);border-radius:8px;padding:3px;background:#fff}.cms-inline-toolbar .toolbar-divider{width:1px;height:22px;background:rgba(15,23,42,.1);margin:0 .1rem}
 .catalog-search-wrap{position:relative;flex:0 0 auto;min-width:0;width:100%}.catalog-search-wrap i{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#94a3b8;z-index:2;pointer-events:none}.catalog-search{height:48px;border-radius:16px;padding-left:2.6rem}.catalog-select{height:48px;border-radius:16px;min-width:150px;flex:0 0 170px}.filter-dropdown{position:relative;flex:0 0 auto}.filter-trigger{height:48px;border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:16px;padding:.55rem .8rem;display:inline-flex;align-items:center;gap:.55rem;min-width:136px;justify-content:space-between;color:#26364d;font-weight:680;box-shadow:0 8px 20px rgba(15,23,42,.035);transition:.16s ease}.filter-trigger:hover,.filter-trigger.open,.filter-trigger.active{border-color:rgba(13,110,253,.35);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.filter-trigger strong{display:inline-flex;align-items:center;gap:.3rem;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cms-brand);font-size:.82rem}.filter-panel{position:absolute;z-index:80;top:calc(100% + 8px);left:0;width:min(92vw,340px);background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:20px;padding:.85rem;box-shadow:0 24px 72px rgba(15,23,42,.16)}.filter-panel-title{font-weight:780;color:#172033}.filter-clear{border:0;background:transparent;color:var(--cms-brand);font-weight:720;font-size:.82rem}.filter-option-list{display:grid;gap:.35rem}.filter-option{width:100%;border:1px solid transparent;background:#f8fafc;border-radius:14px;padding:.62rem .7rem;text-align:left;font-weight:650;color:#43536b;display:flex;align-items:center;justify-content:space-between;gap:.75rem}.filter-option:hover{background:#eef6ff}.filter-option.active{border-color:rgba(13,110,253,.32);background:#eef6ff;color:var(--cms-brand)}.swatch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}.swatch-option{border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:16px;padding:.55rem .35rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-height:72px;color:#42526b;font-weight:650;font-size:.75rem;transition:.16s ease}.swatch-option:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.swatch-option.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.swatch-option.is-all{justify-content:center}.swatch-option .colour-swatch{width:28px;height:28px}.price-filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-bottom:.75rem}.price-filter-fields label{font-size:.72rem;font-weight:760;color:#64748b}.price-filter-fields input{border-radius:14px}.range-stack{position:relative;height:36px;margin:.25rem .2rem .75rem}.range-stack:before{content:"";position:absolute;left:0;right:0;top:16px;height:6px;border-radius:999px;background:#e2e8f0}.range-stack input[type=range]{position:absolute;left:0;right:0;top:0;width:100%;height:36px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}.range-stack input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.range-stack input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:999px;background:#fff;border:5px solid var(--cms-brand);box-shadow:0 4px 14px rgba(13,110,253,.28);cursor:pointer}.active-filter-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.25rem 0 1rem}.active-filter-chip{display:inline-flex;align-items:center;gap:.35rem;border:1px solid rgba(13,110,253,.18);background:#f3f8ff;color:#1d4ed8;border-radius:999px;padding:.35rem .6rem;font-size:.82rem;font-weight:650}.active-filter-chip button{border:0;background:transparent;color:inherit;padding:0;line-height:1}.filter-reset{height:48px;border-radius:16px;padding:.55rem .85rem}.price-label-row{display:flex;align-items:center;justify-content:space-between;color:#64748b;font-size:.82rem}.filter-colour-inline{display:inline-flex;align-items:center;gap:.35rem}@media(max-width:1199px){.catalog-toolbar{align-items:flex-start}.catalog-search-wrap{flex-basis:auto}.filter-trigger,.catalog-select{min-width:148px}}@media(max-width:767px){.catalog-toolbar{display:grid!important;grid-template-columns:1fr}.catalog-search-wrap,.filter-dropdown,.catalog-select,.filter-trigger,.filter-reset{width:100%;min-width:0}.filter-panel{position:static;width:100%;margin-top:.5rem;box-shadow:0 12px 34px rgba(15,23,42,.1)}.swatch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+
+    .cms-live-icon{width:1.15em;height:1.15em;display:inline-block;background:currentColor;vertical-align:-.16em;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}.cms-icon .cms-live-icon{width:1.45rem;height:1.45rem}
+    .menu-editor-card{border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:.85rem;background:#fbfdff;margin-bottom:.75rem}.submenu-editor{margin:.7rem 0 0 1.2rem;padding:.7rem;border-left:2px solid rgba(13,110,253,.18);background:#fff;border-radius:0 14px 14px 0}.submenu-editor-row{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(150px,1.25fr) 115px 40px;gap:.45rem;align-items:center;margin-bottom:.45rem}.menu-row{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(150px,1.25fr) 115px;gap:.5rem;align-items:center}.mini-remove{width:38px;height:38px;border-radius:10px;border:1px solid rgba(15,23,42,.1);background:#fff}
+    .section-sort-row{display:grid;grid-template-columns:34px minmax(100px,1fr) 150px 90px;gap:.55rem;align-items:center;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:.55rem .65rem;margin-bottom:.5rem;background:#fff}.section-sort-row.dragging{opacity:.45}.drag-handle{cursor:grab;color:#94a3b8;font-size:1.1rem}.section-pattern-2>.section{background:linear-gradient(145deg,var(--cms-soft),#fff 60%)}.section-pattern-2>.section .section-title{text-align:left;margin-left:0;max-width:840px}.section-pattern-2>.section .cms-card{border-radius:calc(var(--cms-radius) + 8px);box-shadow:0 22px 62px rgba(15,23,42,.085)}.section-pattern-2>#features .row.align-items-center,.section-pattern-2>#about .row.align-items-center{flex-direction:row-reverse}.section-pattern-2>#stats .stat-card{text-align:left}.section-pattern-2>#cta .cta{text-align:left}
+    .media-source-toolbar{display:grid;grid-template-columns:150px 1fr auto;gap:.55rem;align-items:center}.topic-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.7rem 0}.topic-chip{border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:999px;padding:.42rem .7rem;font-size:.8rem}.free-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}.free-media-card{border:1px solid rgba(15,23,42,.08);border-radius:15px;overflow:hidden;background:#fff;display:flex;flex-direction:column}.free-media-card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eef2f7}.free-media-card .meta{padding:.65rem;display:flex;flex-direction:column;gap:.4rem;flex:1}.free-media-card .title{font-weight:700;font-size:.84rem;line-height:1.25}.free-media-card .credit{font-size:.72rem;color:#64748b}.free-media-card button{margin-top:auto}
+    .icon-picker-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem}.icon-pick{border:1px solid rgba(15,23,42,.09);background:#fff;border-radius:12px;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:.4rem;color:#334155}.icon-pick:hover{border-color:rgba(13,110,253,.35);color:var(--cms-brand);background:#f8fbff}.icon-pick .cms-live-icon{font-size:1.55rem}.icon-pick small{font-size:.58rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-output{min-height:190px;font-family:inherit}.ai-provider-links{display:flex;gap:.5rem;flex-wrap:wrap}.plan-pill{display:inline-flex;padding:.28rem .55rem;border-radius:999px;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:.72rem;font-weight:750;text-transform:uppercase}
+    @media(max-width:720px){.submenu-editor-row,.menu-row{grid-template-columns:1fr}.submenu-editor-row .mini-remove{width:100%}.section-sort-row{grid-template-columns:30px 1fr}.section-sort-row select,.section-sort-row .form-check{grid-column:2}.free-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.media-source-toolbar{grid-template-columns:1fr}.icon-picker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
     @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}}
+    .pricing-grid{max-width:940px;margin-inline:auto}.plan-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.3rem .62rem;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.pricing-dual-price{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap}.pricing-dual-price .secondary{font-size:1.05rem;color:var(--cms-muted);font-weight:700}.pricing-card .plan-feature{display:flex;gap:.5rem;align-items:flex-start}.pricing-card .plan-feature i{color:var(--cms-brand);margin-top:.15rem}
+    .image-card-media{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--cms-radius) - 4px);background:var(--cms-soft)}.content-list-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:2rem;align-items:center;padding:1.1rem 0}.content-list-row:nth-child(even){grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr)}.content-list-row:nth-child(even) .content-list-media{order:2}.content-list-media{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:var(--cms-soft)}.logo-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;align-items:center}.logo-item{min-height:96px;border:1px solid rgba(15,23,42,.07);border-radius:18px;background:#fff;display:grid;place-items:center;padding:1rem;text-align:center;font-weight:750;color:#64748b}.logo-item img{max-width:130px;max-height:54px;object-fit:contain;filter:grayscale(.2)}
+    .booking-shell{max-width:980px;margin:auto}.booking-service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem}.booking-service{border:1px solid rgba(15,23,42,.1);border-radius:18px;background:#fff;padding:1rem;text-align:left}.booking-service.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.booking-slots{display:flex;flex-wrap:wrap;gap:.5rem}.booking-slot{border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:999px;padding:.55rem .8rem;font-weight:700}.booking-slot.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff}.booking-confirm{border:1px solid rgba(32,201,151,.25);background:rgba(32,201,151,.08);border-radius:18px;padding:1rem}
+    .chatbot-launcher{position:fixed;right:18px;bottom:74px;z-index:75;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;box-shadow:0 18px 45px rgba(13,110,253,.3);font-size:1.2rem}.chatbot-panel{position:fixed;right:18px;bottom:140px;z-index:95;width:min(390px,calc(100vw - 36px));height:min(590px,72vh);background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:24px;box-shadow:0 28px 90px rgba(15,23,42,.22);display:flex;flex-direction:column;overflow:hidden}.chatbot-head{padding:1rem;border-bottom:1px solid rgba(15,23,42,.08);display:flex;align-items:center;justify-content:space-between}.chatbot-messages{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.7rem;background:#f8fafc}.chat-msg{max-width:86%;border-radius:17px;padding:.7rem .85rem;white-space:pre-wrap;font-size:.92rem}.chat-msg.bot{align-self:flex-start;background:#fff;border:1px solid rgba(15,23,42,.07)}.chat-msg.user{align-self:flex-end;background:var(--cms-brand);color:#fff}.chatbot-compose{padding:.75rem;border-top:1px solid rgba(15,23,42,.08);display:flex;gap:.5rem}.chatbot-compose input{border-radius:999px}.chatbot-compose button{width:44px;height:44px;flex:0 0 44px}
+    .cart-options{border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:.9rem;background:#f8fafc}.cart-summary-row{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0}.cart-summary-row.total{font-size:1.08rem;font-weight:800;border-top:1px solid rgba(15,23,42,.1);margin-top:.45rem;padding-top:.65rem}
+    .section-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}.section-preview-card{border:1px solid rgba(15,23,42,.08);border-radius:16px;background:#fff;padding:.7rem;display:flex;flex-direction:column;gap:.5rem}.section-preview-mini{height:72px;border-radius:12px;background:linear-gradient(145deg,#f2f6fb,#fff);border:1px solid rgba(15,23,42,.05);padding:.6rem;display:grid;gap:.35rem}.section-preview-mini span{display:block;height:7px;border-radius:999px;background:#d7e2ef}.section-preview-mini span:nth-child(1){width:58%;background:rgba(13,110,253,.24)}.section-preview-mini span:nth-child(2){width:90%}.section-preview-mini span:nth-child(3){width:72%}.section-preview-card .meta{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.section-preview-card strong{text-transform:capitalize;font-size:.86rem}
+    .plan-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.plan-admin-card{border:1px solid rgba(15,23,42,.09);border-radius:18px;background:#fff;padding:1rem}.plan-admin-card.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.technical-box{border:1px dashed rgba(15,23,42,.18);border-radius:16px;background:#fbfdff;padding:1rem}.booking-admin-row,.simple-list-row{border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:.75rem;margin-bottom:.6rem;background:#fff}.ai-inline-btn{border-left:1px solid rgba(15,23,42,.1)!important;margin-left:.1rem!important;width:38px!important}.ai-inline-modal textarea{min-height:150px}
+    @media(max-width:767px){.content-list-row,.content-list-row:nth-child(even){grid-template-columns:1fr}.content-list-row:nth-child(even) .content-list-media{order:0}.section-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-admin-grid{grid-template-columns:1fr}.chatbot-panel{right:12px;bottom:130px;width:calc(100vw - 24px)}}
     <?= $theme['customCss'] ?? '' ?>
   </style>
   <?php foreach (($activeThemeAssets['css'] ?? []) as $themeCss): ?>
@@ -2992,7 +3578,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
   <?php if (!empty($libs['bootstrap'])): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script><?php endif; ?>
   <?php if (!empty($libs['glightbox'])): ?><script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script><?php endif; ?>
-  <?php if (!empty($libs['hcaptcha'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
+  <?php if (!empty($data['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js"></script><?php endif; ?>
   <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js"></script><?php endforeach; ?>
   <script>
@@ -3010,7 +3596,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     function absolute(url){ if(!url) return location.href; try{return new URL(url, location.href).href}catch(e){return location.href} }
     function slug(s){ return String(s||'item').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
     function pretty(group,item){ const s=slug(item?.slug||item?.title||'item'); if(group==='blog') return '/blog/'+s; if(group==='products') return '/product/'+s; if(group==='pages') return '/page/'+s; return '?slug='+encodeURIComponent(s); }
-    function icon(name, fallback){ return h('i',{className:name||fallback||'bi bi-circle'}); }
+    function icon(name, fallback){ const ref=String(name||fallback||'bi bi-circle'); if(ref.includes(':')){ const [prefix,...rest]=ref.split(':'); const n=rest.join(':'); const url='https://api.iconify.design/'+encodeURIComponent(prefix)+'/'+encodeURIComponent(n)+'.svg'; return h('span',{className:'cms-live-icon','aria-hidden':'true',style:{WebkitMaskImage:`url(${url})`,maskImage:`url(${url})`}}); } return h('i',{className:ref}); }
 
     async function prepareImageForUpload(file){
       const filename=String(file?.name||'');
@@ -3115,12 +3701,28 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       return ReactDOM.createPortal(dialog,document.body);
     }
 
+    function FreeImageDialog({api,path,target='img',onClose}){
+      const [provider,setProvider]=useState('openverse'); const [q,setQ]=useState('business'); const [results,setResults]=useState([]); const [busy,setBusy]=useState(false); const [importing,setImporting]=useState('');
+      const topics=['business','technology','nature','food','travel','people','office','architecture'];
+      async function search(term=q){const text=String(term||'').trim();if(!text)return;setBusy(true);try{const r=await fetch('?api=media-search&provider='+encodeURIComponent(provider)+'&q='+encodeURIComponent(text)+'&page=1');const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Media search failed.');setResults(j.results||[]);setQ(text)}catch(e){api.setNotice(e.message)}finally{setBusy(false)}}
+      async function choose(item){setImporting(item.id||item.url);try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');api.update(path,j.url);api.setNotice('Free image imported into '+path+'.');onClose()}catch(e){api.setNotice(e.message)}finally{setImporting('')}}
+      useEffect(()=>{search('business')},[provider]);
+      const dialog=h('div',{className:'cms-modal-backdrop',onClick:onClose},h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()},
+        h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'},h('div',null,h('h3',{className:'h4 mb-1'},'Choose a free image'),h('p',{className:'small muted mb-0'},'Search, preview and import a local copy directly into this image field.')),h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))),
+        h('div',{className:'media-source-toolbar'},h('select',{className:'form-select',value:provider,onChange:e=>{setProvider(e.target.value);setResults([])}},h('option',{value:'openverse'},'Openverse'),h('option',{value:'pexels'},'Pexels'),h('option',{value:'pixabay'},'Pixabay')),h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search free images...'}),h('button',{className:'btn-cms',disabled:busy,onClick:()=>search()},busy?'Searching...':'Search')),
+        h('div',{className:'topic-chips'},topics.map(t=>h('button',{type:'button',className:'topic-chip',key:t,onClick:()=>search(t)},t))),
+        results.length?h('div',{className:'free-media-grid'},results.slice(0,18).map(item=>h('article',{className:'free-media-card',key:item.id||item.url},h('img',{src:item.thumb,alt:item.title||'',loading:'lazy'}),h('div',{className:'meta'},h('div',{className:'title'},item.title||'Free image'),h('div',{className:'credit'},[item.creator,item.source,item.license].filter(Boolean).join(' · ')),h('button',{className:'btn-ghost',disabled:!!importing,onClick:()=>choose(item)},importing===(item.id||item.url)?'Importing...':'Use this image'))))):h('div',{className:'small muted py-4 text-center'},busy?'Searching...':'No results yet.')
+      ));
+      return ReactDOM.createPortal(dialog,document.body);
+    }
+
     function EditableImage({api,path,alt='',className='',fallback=null,fallbackSrc='',target='img',hideWhenEmpty=false,onView=null,eager=false}){
       const inputRef=useRef(null);
       const [busy,setBusy]=useState(false);
       const [dragging,setDragging]=useState(false);
       const [status,setStatus]=useState('');
       const [pendingFile,setPendingFile]=useState(null);
+      const [freeOpen,setFreeOpen]=useState(false);
       const stored=String(get(api.data,path)||'');
       const value=stored||fallbackSrc||'';
       if(!api.admin && !value && hideWhenEmpty) return null;
@@ -3157,20 +3759,41 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
           api.admin&&h(React.Fragment,null,
             h('input',{ref:inputRef,type:'file',accept:'image/*,.avif,.heic,.heif',hidden:true,onChange:e=>accept(e.target.files?.[0])}),
             h('button',{type:'button',className:'cms-image-overlay',disabled:busy,onClick:e=>{e.preventDefault();e.stopPropagation();inputRef.current?.click()}},icon(busy?'bi bi-arrow-repeat':'bi bi-crop'),h('span',null,busy?'Uploading...':dragging?'Drop image here':status||'Upload / cover / crop')),
+            h('button',{type:'button',className:'cms-image-free','aria-label':'Choose free image',title:'Choose free image',onClick:e=>{e.preventDefault();e.stopPropagation();setFreeOpen(true)}},icon('bi bi-search')),
             stored&&h('button',{type:'button',className:'cms-image-remove','aria-label':'Remove image',title:'Remove image',onClick:e=>{e.preventDefault();e.stopPropagation();api.update(path,'');setStatus('Image removed')}},icon('bi bi-trash'))
           )
         ),
-        pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setStatus('')},onOriginal:()=>performUpload(pendingFile),onCrop:performUpload})
+        pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setStatus('')},onOriginal:()=>performUpload(pendingFile),onCrop:performUpload}),
+        freeOpen&&h(FreeImageDialog,{api,path,target,onClose:()=>setFreeOpen(false)})
       );
     }
 
     const InlineEditContext = React.createContext(null);
 
+    function AiInlineDialog({cms,path,current,html=false,onClose}){
+      const [mode,setMode]=useState('improve'); const [instruction,setInstruction]=useState(''); const [language,setLanguage]=useState(''); const [output,setOutput]=useState(''); const [busy,setBusy]=useState(false);
+      const modes={write:'Write new content for this field',improve:'Improve this content while keeping its meaning',shorten:'Make this shorter and clearer',clearer:'Rewrite this in simple, clear language',professional:'Rewrite in a professional business tone',friendly:'Rewrite in a friendly approachable tone',translate:'Translate this content',seo:'Rewrite this to be SEO-friendly and useful to humans'};
+      function promptText(){ return `${modes[mode]||modes.improve}.${language?` Target language: ${language}.`:''}${instruction?` Extra instruction: ${instruction}.`:''}${html?' Return clean HTML suitable for a website content field.':' Return only the replacement text.'}`; }
+      async function generate(){setBusy(true);setOutput('');try{const r=await fetch('?api=ai-generate',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':cms.csrf},body:JSON.stringify({prompt:promptText(),context:String(current||''),tone:mode,target:path})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'AI generation failed.');setOutput(j.text||'')}catch(e){cms.setNotice?.(e.message||'AI generation failed.')}finally{setBusy(false)}}
+      async function copyPrompt(){const text=`${promptText()}\n\nCurrent content:\n${String(current||'')}`;try{await navigator.clipboard.writeText(text);cms.setNotice?.('AI prompt copied.')}catch(e){cms.setNotice?.('Copy failed.')}}
+      function apply(){if(!output.trim())return;cms.update(path,output.trim());cms.setNotice?.('AI content applied. Save JSON when ready.');onClose();}
+      return ReactDOM.createPortal(h('div',{className:'cms-modal-backdrop',onClick:onClose},h('div',{className:'cms-modal small ai-inline-modal',onClick:e=>e.stopPropagation()},
+        h('div',{className:'d-flex justify-content-between align-items-start gap-2 mb-3'},h('div',null,h('h3',{className:'h5 mb-1'},'AI content tools'),h('div',{className:'small muted'},path)),h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))),
+        h(Field,{label:'Action'},h('select',{className:'form-select',value:mode,onChange:e=>setMode(e.target.value)},Object.entries(modes).map(([k,v])=>h('option',{key:k,value:k},v)))),
+        mode==='translate'&&h(Field,{label:'Target language'},h('input',{className:'form-control',value:language,onChange:e=>setLanguage(e.target.value),placeholder:'e.g. Latvian, English, German'})),
+        h(Field,{label:'Optional instruction'},h('input',{className:'form-control',value:instruction,onChange:e=>setInstruction(e.target.value),placeholder:'Keywords, audience, offer, length...'})),
+        h('div',{className:'small muted mb-2'},'Current content: ',String(current||'').replace(/<[^>]+>/g,' ').slice(0,220)),
+        h('div',{className:'d-flex gap-2 flex-wrap mb-3'},h('button',{className:'btn-cms',disabled:busy,onClick:generate},busy?'Generating...':'Generate'),h('button',{className:'btn-ghost',onClick:copyPrompt},'Copy prompt')),
+        h(Field,{label:'AI result'},h('textarea',{className:'form-control',value:output,onChange:e=>setOutput(e.target.value),placeholder:'Generated content appears here. You can edit it before applying.'})),
+        h('div',{className:'d-flex justify-content-end gap-2'},h('button',{className:'btn-ghost',onClick:onClose},'Cancel'),h('button',{className:'btn-cms',disabled:!output.trim(),onClick:apply},'Apply'))
+      )),document.body);
+    }
+
     function Editable({path,tag='span',className='',html=false,placeholder=''}){
       const cms=React.useContext(InlineEditContext);
       if(!cms) return null;
-      const {data,admin,update,requestSavePrompt}=cms;
-      const Tag=tag; const val=get(data,path) ?? ''; const elRef=useRef(null); const toolbarRef=useRef(null); const pendingInline=useRef(false); const [active,setActive]=useState(false); const [pos,setPos]=useState({top:8,left:8});
+      const {data,admin,update,requestSavePrompt,csrf,setNotice}=cms;
+      const Tag=tag; const val=get(data,path) ?? ''; const elRef=useRef(null); const toolbarRef=useRef(null); const pendingInline=useRef(false); const [active,setActive]=useState(false); const [aiOpen,setAiOpen]=useState(false); const [pos,setPos]=useState({top:8,left:8});
       const parts=String(path).split('.'); const leaf=parts[parts.length-1]||''; const supportsStyle=!html && !/^\d+$/.test(leaf); const stylePath=supportsStyle?[...parts.slice(0,-1),leaf+'Style'].join('.'):''; const rawStyle=supportsStyle?get(data,stylePath):null; const savedStyle=(rawStyle&&typeof rawStyle==='object'&&!Array.isArray(rawStyle))?rawStyle:{};
       function editorStyle(){ const out={}; if(savedStyle.textAlign) out.textAlign=savedStyle.textAlign; if(savedStyle.color) out.color=savedStyle.color; if(savedStyle.fontWeight) out.fontWeight=savedStyle.fontWeight; if(savedStyle.fontSize) out.fontSize=savedStyle.fontSize; if(savedStyle.fontStyle) out.fontStyle=savedStyle.fontStyle; if(savedStyle.textDecoration) out.textDecoration=savedStyle.textDecoration; return out; }
       function positionToolbar(){ if(!elRef.current)return; const r=elRef.current.getBoundingClientRect(); const width=620; setPos({top:Math.max(8,r.top-46),left:Math.max(8,Math.min(window.innerWidth-width-8,r.left))}); }
@@ -3193,9 +3816,10 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         ['left','center','right'].map(a=>h('button',{type:'button',key:a,className:savedStyle.textAlign===a?'active':'',title:'Align '+a,'aria-label':'Align '+a,onClick:()=>changeStyle('textAlign',savedStyle.textAlign===a?'':a)},icon('bi bi-text-'+a))),
         h('span',{className:'toolbar-divider'}),
         h('label',{className:'cms-inline-color',title:'Text colour'},h('span',{className:'visually-hidden'},'Text colour'),h('input',{type:'color','aria-label':'Text colour',value:savedStyle.color||'#1f2937',onInput:e=>changeStyle('color',e.target.value)})),
-        h('button',{type:'button',title:'Clear text styling','aria-label':'Clear text styling',onClick:clearStyle},icon('bi bi-eraser'))
+        h('button',{type:'button',title:'Clear text styling','aria-label':'Clear text styling',onClick:clearStyle},icon('bi bi-eraser')),
+        data.settings?.ai?.enabled&&h('button',{type:'button',className:'ai-inline-btn',title:'AI write / improve / translate',onClick:()=>{commitCurrentText();setAiOpen(true)}},icon('bi bi-stars'))
       );
-      return h(React.Fragment,null,node,ReactDOM.createPortal(toolbar,document.body));
+      return h(React.Fragment,null,node,ReactDOM.createPortal(toolbar,document.body),aiOpen&&h(AiInlineDialog,{cms:{data,update,csrf,setNotice},path,current:get(data,path)||'',html,onClose:()=>setAiOpen(false)}));
     }
 
     function App(){
@@ -3223,6 +3847,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       useEffect(()=>{ localStorage.setItem('cms_quote_items', JSON.stringify(quoteItems)); }, [quoteItems]);
       useEffect(()=>{ localStorage.setItem('cms_shop_cart', JSON.stringify(shopCartItems)); }, [shopCartItems]);
       useEffect(()=>{ if(data.settings?.app?.enabled && 'serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }, [data.settings?.app?.enabled]);
+      useEffect(()=>{ const token=new URLSearchParams(location.search).get('recover-cart'); if(!token)return; fetch('?api=abandoned-cart-recover&token='+encodeURIComponent(token)).then(r=>r.json()).then(j=>{if(j.ok&&Array.isArray(j.cart?.lines)){setShopCartItems(j.cart.lines);setModal({type:'cart',email:j.email||''});setNotice('Your saved cart has been restored.');const u=new URL(location.href);u.searchParams.delete('recover-cart');history.replaceState({},'',u.pathname+u.search+u.hash);}}).catch(()=>{}); },[]);
 
       function numberValue(v){ if(typeof v==='number') return v; const m=String(v||'').replace(',','.').match(/[0-9]+(?:\.[0-9]+)?/); return m ? Number(m[0]) : 0; }
       function productVariationList(item){ return Array.isArray(item?.variations) ? item.variations.filter(v=>v&&typeof v==='object') : []; }
@@ -3242,7 +3867,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       function clearCart(){ setShopCartItems([]); }
       function cartTotal(){ return shopCartItems.reduce((sum,it)=>sum+(Number(it.price||0)*Number(it.qty||1)),0); }
       function quoteMessage(){ return quoteItems.length ? 'Quote request products:\n' + quoteItems.map((it,i)=>`${i+1}. ${basketLine(it)}`).join('\n') + '\n\nMessage:' : ''; }
-      function orderMessage(){ const cfg=data.products||{}; const pay=cfg.payment?.directDebit||{}; const total=cartTotal(); const lines=shopCartItems.map((it,i)=>`${i+1}. ${basketLine(it)}`).join('\n'); const payment=pay.enabled ? `\n\nPayment method: ${pay.title||'Direct bank transfer'}\n${pay.instructions||''}${pay.accountName?'\nAccount: '+pay.accountName:''}${pay.iban?'\nIBAN: '+pay.iban:''}${pay.swift?'\nSWIFT/BIC: '+pay.swift:''}${pay.bankName?'\nBank: '+pay.bankName:''}` : ''; return shopCartItems.length ? 'Order products:\n' + lines + `\n\nTotal: ${formatMoney(total,cfg.currency||'EUR')}` + payment + '\n\nCustomer message:' : ''; }
+      function orderMessage(serverCart=null){ const cfg=data.products||{}; const pay=cfg.payment?.directDebit||{}; const cart=serverCart||null; const items=cart?.lines||shopCartItems; const total=cart?.total??cartTotal(); const lines=items.map((it,i)=>`${i+1}. ${(it.qty||1)} × ${it.title||'Product'}${it.sku?' ['+it.sku+']':''}${it.variationLabel?' ('+it.variationLabel+')':''} - ${formatMoney(it.price||0,it.currency||cfg.currency||'EUR')}`).join('\n'); const details=cart?`\nSubtotal: ${formatMoney(cart.subtotal||0,cfg.currency||'EUR')}${Number(cart.discount||0)>0?'\nDiscount: -'+formatMoney(cart.discount,cfg.currency||'EUR'):''}${cart.shippingLabel?'\nShipping: '+cart.shippingLabel+' '+formatMoney(cart.shipping||0,cfg.currency||'EUR'):''}`:''; const payment=pay.enabled ? `\n\nPayment method: ${pay.title||'Direct bank transfer'}\n${pay.instructions||''}${pay.accountName?'\nAccount: '+pay.accountName:''}${pay.iban?'\nIBAN: '+pay.iban:''}${pay.swift?'\nSWIFT/BIC: '+pay.swift:''}${pay.bankName?'\nBank: '+pay.bankName:''}` : ''; return items.length ? 'Order products:\n' + lines + details + `\n\nTotal: ${formatMoney(total,cfg.currency||'EUR')}` + payment + '\n\nCustomer message:' : ''; }
 
       function update(path,val){ setData(d=>set(d,path,val)); setDirty(true); }
       function replace(next){ setData(next); setDirty(true); }
@@ -3250,23 +3875,12 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await r.json(); if(j.ok){setData(j.data);setDirty(false);if(!silent)setNotice('Saved to data.json');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
       const api = {data,setData,update,replace,Editable,admin,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
-      return h(InlineEditContext.Provider,{value:{data,admin,update,requestSavePrompt}},
+      const sectionRegistry={hero:Hero,about:About,stats:Stats,features:FeatureBlocks,services:Services,process:Process,gallery:Gallery,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,logos:LogoStrip,products:Products,booking:Booking,pricing:Pricing,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
+      const defaultSectionOrder=Object.keys(sectionRegistry); const savedOrder=Array.isArray(data.settings?.sectionOrder)?data.settings.sectionOrder:defaultSectionOrder; const sectionOrder=[...savedOrder.filter(x=>sectionRegistry[x]),...defaultSectionOrder.filter(x=>!savedOrder.includes(x))];
+      return h(InlineEditContext.Provider,{value:{data,admin,update,requestSavePrompt,csrf,setNotice}},
         h(Header,{api}),
         boot.route?.item && h(RoutePage,{api,route:boot.route}),
-        data.hero?.enabled && h(Hero,{api}),
-        data.about?.enabled && h(About,{api}),
-        data.stats?.enabled && h(Stats,{api}),
-        data.features?.enabled && h(FeatureBlocks,{api}),
-        data.services?.enabled && h(Services,{api}),
-        data.process?.enabled && h(Process,{api}),
-        data.gallery?.enabled && h(Gallery,{api}),
-        data.testimonials?.enabled && h(Testimonials,{api}),
-        data.products?.enabled && h(Products,{api}),
-        data.pricing?.enabled && h(Pricing,{api}),
-        data.blog?.enabled && h(Blog,{api}),
-        data.faq?.enabled && h(FAQ,{api}),
-        data.contact?.enabled && h(Contact,{api}),
-        data.cta?.enabled && h(CTA,{api}),
+        ...sectionOrder.map(key=>{const Comp=sectionRegistry[key];if(!Comp||!data[key]?.enabled)return null;const pattern=String(data.settings?.sectionPatterns?.[key]||'1');return h('div',{key,className:'section-pattern-'+pattern},h(Comp,{api}));}),
         h(Footer,{api}),
         h('button',{className:'btn-cms scroll-up',onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
         admin && h('button',{className:'btn-cms admin-login',onClick:()=>setAdminOpen(true)}, icon('bi bi-sliders'), ' Admin'),
@@ -3277,6 +3891,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         admin&&h('button',{type:'button',className:'btn-ghost theme-quick-btn',onClick:()=>{setAdminRequestedTab('theme');setAdminOpen(true)}},icon('bi bi-palette'),' Themes'),
         h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
         h(CookieBanner,{data}),
+        data.chatbot?.enabled && !admin && h(ChatbotWidget,{api}),
         modal && h(Modal,{modal,setModal,api}),
         savePrompt && h(SaveChangesDialog,{api,prompt:savePrompt,onClose:()=>setSavePrompt(null)}),
         notice && h('div',{className:'cms-modal-backdrop',onClick:()=>setNotice('')}, h('div',{className:'cms-modal small'}, h('p',{className:'mb-3'},notice), h('button',{className:'btn-cms',onClick:()=>setNotice('')},'OK')))
@@ -3293,11 +3908,11 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     }
 
     function translate(api,obj,key){ return obj?.i18n?.[api.lang]?.[key] || obj?.[key] || ''; }
-    function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const showBuy=isProduct && api.data.products?.showBuyButton && item.buyButton!==false && price>0; const showQuote=isProduct && api.data.products?.showQuoteButton && item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), h(EditableImage,{api,path:path+'.image',alt:item.title||'',className:'admin-image-field mb-4',hideWhenEmpty:true,eager:true}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&h('a',{className:'btn-cms',href:item.buyUrl||'#contact'},api.data.products?.buyButtonText||'Buy'), showQuote&&h('button',{className:'btn-ghost',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
+    function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const mode=price<=0?'quote':String(item.purchaseMode||api.data.products?.defaultPurchaseMode||'quote'); const showBuy=isProduct&&mode==='checkout'&&api.data.products?.showBuyButton&&item.buyButton!==false&&price>0; const showQuote=isProduct&&mode==='quote'&&api.data.products?.showQuoteButton&&item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), h(EditableImage,{api,path:path+'.image',alt:item.title||'',className:'admin-image-field mb-4',hideWhenEmpty:true,eager:true}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&(item.checkoutUrl?h('a',{className:'btn-cms',href:item.checkoutUrl,target:'_blank',rel:'noopener noreferrer'},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now'):h('button',{className:'btn-cms',onClick:()=>api.addToCart(item)},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now')), showQuote&&h('button',{className:'btn-cms',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
     function Container({api,children,className=''}){ const grid=api.data.settings.theme.grid || 'container'; return h('div',{className:cls(grid,className)},children); }
     function SectionTitle({api,base}){ const E=api.Editable; return h('div',{className:'section-title'}, h('div',{className:'eyebrow'}, base), h(E,{path:base+'.title',tag:'h2'}), h(E,{path:base+'.subtitle',tag:'p'})); }
 
-    function Header({api}){ const {data,setModal,lang,setLang,admin,update}=api; const [open,setOpen]=useState(false); const E=api.Editable; const menu=data.header.menu||[]; function renderMenu(items,mobile=false){ return h('ul',null,items.map((it,i)=>h('li',{key:i,className:it.children?.length?'has-sub':''}, h('a',{className:mobile?'':'nav-linkx',href:it.href||'#',onClick:()=>setOpen(false)}, translate(api,it,'label'), it.children?.length? h('span',{className:'ms-1'},'▾'):null), it.children?.length?h('ul',{className:'submenu'},it.children.map((c,j)=>h('li',{key:j},h('a',{className:'nav-linkx',href:c.href||'#'},translate(api,c,'label'))))):null))); }
+    function Header({api}){ const {data,setModal,lang,setLang,admin,update}=api; const [open,setOpen]=useState(false); const E=api.Editable; const menu=data.header.menu||[]; function linkProps(it,mobile=false){const blank=it?.target==='_blank';return {className:mobile?'':'nav-linkx',href:it?.href||'#',target:blank?'_blank':undefined,rel:blank?'noopener noreferrer':undefined,onClick:()=>setOpen(false)}} function renderMenu(items,mobile=false){ return h('ul',null,items.map((it,i)=>h('li',{key:i,className:!mobile&&it.children?.length?'has-sub':''}, h('a',linkProps(it,mobile), translate(api,it,'label'), it.children?.length? h('span',{className:'ms-1'},'▾'):null), it.children?.length?h('ul',{className:mobile?'mobile-submenu':'submenu'},it.children.map((c,j)=>h('li',{key:j},h('a',linkProps(c,mobile),translate(api,c,'label'))))):null))); }
       return h('header',{className:'site-header'}, h(Container,{api,className:'py-3 d-flex align-items-center justify-content-between'},
         h('a',{href:'#home',className:'brand-mark'}, data.header.logoImage ? h('img',{src:data.header.logoImage,alt:data.settings.siteName}) : h('span',{className:'brand-dot'}, data.settings?.branding?.placeholderMark||'LP'), h(E,{path:'header.logoText'})),
         h('nav',{className:'main-nav'}, renderMenu(menu)),
@@ -3317,8 +3932,9 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 
     function Process({api}){ const E=api.Editable; return h('section',{id:'process',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'process'}), h('div',{className:'row justify-content-center'}, h('div',{className:'col-lg-8'}, (api.data.process?.items||[]).map((it,i)=>h('article',{className:'timeline-step d-flex gap-3 mb-4',key:i}, h(EditableImage,{api,path:`process.items.${i}.image`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check')}), h('div',{className:'cms-card flex-fill'}, h('div',{className:'small muted mb-1'},'0'+(i+1)), h(E,{path:`process.items.${i}.title`,tag:'h3',className:'h4'}), h(E,{path:`process.items.${i}.text`,tag:'p',className:'muted mb-0'})))))))); }
 
-    function Pricing({api}){ const E=api.Editable; return h('section',{id:'pricing',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'pricing'}), h('div',{className:'row g-4'}, (api.data.pricing?.items||[]).map((it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:cls('cms-card pricing-card',i===1&&'featured')}, h(E,{path:`pricing.items.${i}.title`,tag:'h3',className:'h4'}), h('div',{className:'d-flex align-items-end gap-2 my-3'}, h(E,{path:`pricing.items.${i}.price`,tag:'div',className:'pricing-price'}), h(E,{path:`pricing.items.${i}.period`,tag:'div',className:'muted mb-2'})), h(E,{path:`pricing.items.${i}.text`,tag:'p',className:'muted'}), Array.isArray(it.features)&&h('ul',{className:'list-unstyled'},it.features.map((f,j)=>h('li',{key:j,className:'mb-2'},icon('bi bi-check2 text-primary me-2'),h(E,{path:`pricing.items.${i}.features.${j}`})))), h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`pricing.items.${i}.buttonText`})))))))); }
-
+    function ImageCards({api}){ const d=api.data.cards||{}, E=api.Editable; const cols=Math.max(2,Math.min(4,Number(d.columns||3))); return h('section',{id:'cards',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'cards'}),h('div',{className:'row g-4'},(d.items||[]).map((it,i)=>h('div',{className:`col-md-6 col-lg-${12/cols}`,key:i},h('article',{className:'cms-card'},h(EditableImage,{api,path:`cards.items.${i}.image`,alt:it.title||'',className:'image-card-media mb-3'}),h(E,{path:`cards.items.${i}.title`,tag:'h3',className:'h5'}),h(E,{path:`cards.items.${i}.text`,tag:'p',className:'muted'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`cards.items.${i}.buttonText`})))))))); }
+    function ContentList({api}){ const d=api.data.contentList||{}, E=api.Editable; return h('section',{id:'content-list',className:'section cms-soft'},h(Container,{api},h(SectionTitle,{api,base:'contentList'}),h('div',null,(d.items||[]).map((it,i)=>h('article',{className:'content-list-row',key:i},h(EditableImage,{api,path:`contentList.items.${i}.image`,alt:it.title||'',className:'content-list-media'}),h('div',null,h(E,{path:`contentList.items.${i}.title`,tag:'h3',className:'h3'}),h(E,{path:`contentList.items.${i}.text`,tag:'p',className:'muted fs-5'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`contentList.items.${i}.buttonText`})))))))); }
+    function LogoStrip({api}){ const d=api.data.logos||{}, E=api.Editable; return h('section',{id:'logos',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'logos'}),h('div',{className:'logo-strip'},(d.items||[]).map((it,i)=>h('div',{className:'logo-item',key:i},it.image?h(EditableImage,{api,path:`logos.items.${i}.image`,alt:it.label||'',hideWhenEmpty:true}):h(E,{path:`logos.items.${i}.label`})))))); }
     function FAQ({api}){ const E=api.Editable; const [open,setOpen]=useState(0); return h('section',{id:'faq',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'faq'}), h('div',{className:'mx-auto',style:{maxWidth:860}}, (api.data.faq?.items||[]).map((it,i)=>h('div',{className:'faq-item',key:i}, h('button',{className:'faq-q',onClick:()=>setOpen(open===i?null:i)}, h(E,{path:`faq.items.${i}.question`}), h('span',null,open===i?'−':'+')), open===i&&h('div',{className:'faq-a'}, h(E,{path:`faq.items.${i}.answer`,tag:'div',html:true}))))))); }
 
     function LoadMoreGrid({api,base,render,columns}){ const section=api.data[base]||{}; const startCount=section.homeLimit||section.batch||3; const addCount=section.batch||startCount; const items=section.items||[]; useEffect(()=>{},[base]); const [count,setCount]=useState(startCount); useEffect(()=>setCount(startCount),[base,startCount]); return h(React.Fragment,null, h('div',{className:'row g-4'}, items.slice(0,count).map((item,i)=>render(item,i,columns))), section.showButton && count<items.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>c+addCount)}, section.buttonText||'Load more'))); }
@@ -3330,7 +3946,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     function Testimonials({api}){ const E=api.Editable; return h('section',{id:'testimonials',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'testimonials'}), h(LoadMoreGrid,{api,base:'testimonials',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h('div',{className:'d-flex align-items-center gap-3 mb-3'}, h(EditableImage,{api,path:`testimonials.items.${i}.photo`,alt:it.name||'',className:'avatar cms-image-avatar',fallback:icon('bi bi-person')}), h('div',null,h(E,{path:`testimonials.items.${i}.name`,tag:'strong'}), h(E,{path:`testimonials.items.${i}.role`,tag:'div',className:'small muted'}))), h(E,{path:`testimonials.items.${i}.text`,tag:'p',className:'mb-0'}))) }))); }
 
     function ProductPrice({api,item,path,variation=null}){ const price=api.productPriceValue(item,variation); const old=api.productOldPriceValue(item,variation); return h('div',{className:'d-flex align-items-center gap-2 flex-wrap mb-3'}, h('span',{className:'product-price'}, api.formatProductPrice(item,variation)), old>price&&price>0&&h('span',{className:'old-price'}, new Intl.NumberFormat(undefined,{style:'currency',currency:variation?.currency||item.currency||api.data.products?.currency||'EUR'}).format(old)), item.discountLabel&&h('span',{className:'discount-badge'},item.discountLabel)); }
-    function ProductButtons({api,item,variation=null,qty=1}){ const price=api.productPriceValue(item,variation); const cfg=api.data.products||{}; const vars=api.productVariationList(item); const needsChoice=vars.length>0 && !variation; const showBuy=cfg.showBuyButton && item.buyButton!==false && price>0; const showQuote=cfg.showQuoteButton && item.quoteButton!==false; return h('div',{className:'product-actions'}, showBuy&&h('button',{className:'btn-cms',onClick:()=> needsChoice ? api.setModal({type:'item',group:'products',index:(cfg.items||[]).indexOf(item)}) : api.addToCart(item,variation,qty)},cfg.shopEnabled?(cfg.cartEnabled?'Buy / Add to cart':(cfg.buyButtonText||'Buy')):(cfg.buyButtonText||'Buy')), showQuote&&h('button',{className:showBuy?'btn-ghost':'btn-cms',onClick:()=>api.addToQuote(item,variation,qty)},cfg.quoteButtonText||'Add to quote')); }
+    function ProductButtons({api,item,variation=null,qty=1}){ const price=api.productPriceValue(item,variation); const cfg=api.data.products||{}; const vars=api.productVariationList(item); const needsChoice=vars.length>0 && !variation; const mode=price<=0?'quote':String(item.purchaseMode||cfg.defaultPurchaseMode||'quote'); const showBuy=mode==='checkout'&&cfg.showBuyButton&&item.buyButton!==false&&price>0; const showQuote=mode==='quote'&&cfg.showQuoteButton&&item.quoteButton!==false; const direct=String(item.checkoutUrl||'').trim(); const buyLabel=item.checkoutButtonText||cfg.buyButtonText||'Checkout now'; return h('div',{className:'product-actions'}, showBuy&&(direct&&!needsChoice?h('a',{className:'btn-cms',href:direct,target:'_blank',rel:'noopener noreferrer'},buyLabel):h('button',{className:'btn-cms',onClick:()=>needsChoice?api.setModal({type:'item',group:'products',index:(cfg.items||[]).indexOf(item)}):api.addToCart(item,variation,qty)},buyLabel)), showQuote&&h('button',{className:'btn-cms',onClick:()=>api.addToQuote(item,variation,qty)},cfg.quoteButtonText||'Add to quote')); }
     function isColourKey(key){ return ['colour','color','colours','colors','tone','shade'].includes(String(key||'').toLowerCase()); }
     function colourValueCss(value){ const raw=String(value||'').trim(); const key=raw.toLowerCase().replace(/[^a-z0-9#]/g,''); if(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(raw)) return raw; const map={black:'#111827',white:'#ffffff',blue:'#2563eb',navy:'#1e3a8a',sky:'#38bdf8',red:'#ef4444',green:'#22c55e',lime:'#84cc16',yellow:'#facc15',orange:'#f97316',purple:'#8b5cf6',violet:'#7c3aed',pink:'#ec4899',rose:'#f43f5e',brown:'#92400e',beige:'#d6b98c',cream:'#fff7ed',gray:'#9ca3af',grey:'#9ca3af',silver:'#cbd5e1',gold:'#f59e0b'}; if(map[key]) return map[key]; const parts=key.match(/black|white|blue|navy|sky|red|green|lime|yellow|orange|purple|violet|pink|rose|brown|beige|cream|gray|grey|silver|gold/g); if(parts&&parts.length){ const colors=parts.map(x=>map[x]||x); return colors.length>1 ? `linear-gradient(135deg,${colors.join(',')})` : colors[0]; } let hash=0; for(let i=0;i<raw.length;i++) hash=(hash*31+raw.charCodeAt(i))>>>0; return `hsl(${hash%360} 72% 52%)`; }
     function ColourSwatch({value,selected=false,className='',title=''}){ const v=String(value||'').trim(); const low=v.toLowerCase(); return h('span',{className:cls('colour-swatch',(low==='white'||low==='cream')&&'is-white',low.includes('light')&&'is-light',selected&&'active',className),style:{background:colourValueCss(v)},title:title||v,'aria-label':title||v}, h('span',{className:'visually-hidden'},title||v)); }
@@ -3358,7 +3974,48 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         h(ActiveFilterChips,{q,cat,categories,attrs,price,setQ,setCat,setAttrs,setPrice})
       ), h('div',{className:'small muted mb-3'}, filtered.length,' product',filtered.length===1?'':'s',' found'), h('div',{className:'row g-4'}, filtered.slice(0,count).map((item)=>h(ProductCard,{api,it:item,i:items.indexOf(item),key:item.slug||item.sku||item.title}))), cfg.showButton && count<filtered.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>c+batch)}, cfg.buttonText||'Load more')))); }
 
+    function Booking({api}){
+      const d=api.data.booking||{};
+      const services=(d.services||[]).filter(x=>x.enabled!==false);
+      const [service,setService]=useState(services[0]?.id||'');
+      const [date,setDate]=useState('');
+      const [slots,setSlots]=useState([]);
+      const [time,setTime]=useState('');
+      const [form,setForm]=useState({name:'',email:'',phone:''});
+      const [busy,setBusy]=useState(false);
+      const [msg,setMsg]=useState('');
+      async function loadSlots(v,sv=service){
+        setDate(v); setTime(''); setSlots([]); if(!v)return;
+        try{const r=await fetch('?api=booking-slots&date='+encodeURIComponent(v)+'&serviceId='+encodeURIComponent(sv));const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Could not load times.');setSlots(j.slots||[])}catch(e){setMsg(e.message)}
+      }
+      async function book(e){
+        e.preventDefault(); setBusy(true); setMsg('');
+        try{const r=await fetch('?api=booking-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,serviceId:service,date,time})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Booking failed.');setMsg(j.message||'Booking confirmed.');setTime('');await loadSlots(date,service)}catch(e){setMsg(e.message||'Booking failed.')}finally{setBusy(false)}
+      }
+      const serviceCards=h('div',{className:'booking-service-grid mb-4'},services.map(sv=>{
+        const meta=`${sv.durationMinutes||sv.duration||60} min${Number(sv.price||0)>0?' · '+new Intl.NumberFormat(undefined,{style:'currency',currency:d.currency||api.data.products?.currency||'EUR'}).format(Number(sv.price)):''}`;
+        return h('button',{type:'button',className:cls('booking-service',service===sv.id&&'active'),key:sv.id,onClick:()=>{setService(sv.id);if(date)loadSlots(date,sv.id)}},h('strong',null,sv.title||sv.name||'Service'),h('div',{className:'small muted'},meta));
+      }));
+      const slotList=h('div',{className:'booking-slots'},slots.length?slots.map(t=>h('button',{type:'button',className:cls('booking-slot',time===t&&'active'),key:t,onClick:()=>setTime(t)},t)):h('span',{className:'small muted'},date?'No available times for this date.':'Choose a date first.'));
+      const bookingForm=h('form',{className:'cms-card',onSubmit:book},
+        h('div',{className:'row g-3'},
+          h('div',{className:'col-md-6'},h(Field,{label:'Choose date'},h('input',{type:'date',className:'form-control',min:new Date().toISOString().slice(0,10),value:date,onChange:e=>loadSlots(e.target.value),required:true}))),
+          h('div',{className:'col-md-6'},h('div',{className:'small fw-bold mb-2'},'Available time'),slotList),
+          h('div',{className:'col-md-4'},h('input',{className:'form-control',placeholder:'Name',value:form.name,onChange:e=>setForm({...form,name:e.target.value}),required:true})),
+          h('div',{className:'col-md-4'},h('input',{className:'form-control',type:'email',placeholder:'Email',value:form.email,onChange:e=>setForm({...form,email:e.target.value}),required:true})),
+          h('div',{className:'col-md-4'},h('input',{className:'form-control',placeholder:'Phone',value:form.phone,onChange:e=>setForm({...form,phone:e.target.value})}))
+        ),
+        h('button',{className:'btn-cms mt-3',disabled:busy||!time},busy?'Confirming...':'Book → confirmation in real time'),
+        msg&&h('div',{className:'booking-confirm mt-3'},msg)
+      );
+      return h('section',{id:'booking',className:'section cms-soft'},h(Container,{api},h('div',{className:'booking-shell'},h(SectionTitle,{api,base:'booking'}),serviceCards,bookingForm)));
+    }
+
+    function Pricing({api}){ const E=api.Editable; return h('section',{id:'pricing',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'pricing'}), h('div',{className:'row g-4 pricing-grid'}, (api.data.pricing?.items||[]).slice(0,2).map((it,i)=>h('div',{className:'col-md-6',key:i}, h('article',{className:cls('cms-card pricing-card',i===1&&'featured')}, it.badge&&h('span',{className:'plan-badge mb-3'},h(E,{path:`pricing.items.${i}.badge`})), h(E,{path:`pricing.items.${i}.title`,tag:'h3',className:'h3'}), h('div',{className:'pricing-dual-price my-3'}, h(E,{path:`pricing.items.${i}.price`,tag:'div',className:'pricing-price'}), (it.secondaryPrice||it.priceEur)&&h(E,{path:`pricing.items.${i}.secondaryPrice`,tag:'div',className:'secondary'}), h(E,{path:`pricing.items.${i}.period`,tag:'div',className:'muted'})), h(E,{path:`pricing.items.${i}.text`,tag:'p',className:'muted'}), Array.isArray(it.features)&&h('div',{className:'d-grid gap-2 my-3'},it.features.map((f,j)=>h('div',{key:j,className:'plan-feature'},icon('bi bi-check2-circle'),h(E,{path:`pricing.items.${i}.features.${j}`})))), h('a',{className:'btn-cms mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`pricing.items.${i}.buttonText`})))))))); }
+
     function Blog({api}){ const E=api.Editable; return h('section',{id:'blog',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'blog'}), h(LoadMoreGrid,{api,base:'blog',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'product-card-img mb-3',hideWhenEmpty:true}), h('small',{className:'muted'},it.date), h(E,{path:`blog.items.${i}.title`,tag:'h3',className:'h4 fw-bold mt-2'}), h(E,{path:`blog.items.${i}.excerpt`,tag:'p',className:'muted'}), h('a',{className:'btn-ghost',href:pretty('blog',it),onClick:e=>{ if(!e.metaKey&&!e.ctrlKey){ e.preventDefault(); api.setModal({type:'item',group:'blog',index:i}); }}},'Read post')))}))); }
+
+    function shareLinks(url,title){ const u=encodeURIComponent(url), t=encodeURIComponent(title||document.title); return [ {label:'Facebook',url:`https://www.facebook.com/sharer/sharer.php?u=${u}`}, {label:'X',url:`https://twitter.com/intent/tweet?url=${u}&text=${t}`}, {label:'LinkedIn',url:`https://www.linkedin.com/sharing/share-offsite/?url=${u}`}, {label:'WhatsApp',url:`https://wa.me/?text=${t}%20${u}`} ]; }
 
     function Contact({api}){ const d=api.data.contact, E=api.Editable; return h('section',{id:'contact',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'contact'}), h('div',{className:'row g-4'}, h('div',{className:'col-lg-7'}, h('iframe',{className:'map-frame',loading:'lazy',src:d.mapEmbed||''})), h('div',{className:'col-lg-5'}, h('div',{className:'contact-box'}, ['address','phone','email','hours'].map(k=>h('p',{key:k,className:'mb-2'}, h('strong',null,k.charAt(0).toUpperCase()+k.slice(1)+': '), h(E,{path:`contact.details.${k}`}))), h('button',{className:'btn-cms mt-3',onClick:()=>api.setModal({type:'form'})}, d.formButtonText||'Send request'), h('div',{className:'share-row'}, shareLinks(location.href, api.data.settings.siteName).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))))); }
 
@@ -3371,6 +4028,67 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 
     function SaveChangesDialog({api,prompt,onClose}){ const [busy,setBusy]=useState(false); const [error,setError]=useState(''); async function confirm(){ if(busy)return; setBusy(true); setError(''); const result=await api.save({silent:true}); if(result?.ok){ onClose(); } else { setError(result?.error||'Could not save changes.'); setBusy(false); } } return h('div',{className:'cms-modal-backdrop cms-save-backdrop',onClick:busy?undefined:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'}, h('div',null,h('h3',{className:'h5 mb-1'},'Save changes?'),h('div',{className:'small muted'},'Your changes are currently only previewed in the editor.')), h('button',{type:'button',className:'icon-btn',disabled:busy,onClick:onClose,'aria-label':'Keep editing'},icon('bi bi-x-lg'))), h('p',{className:'mb-3'},prompt?.message||'Save your inline changes to data.json now?'), error&&h('div',{className:'alert alert-danger py-2'},error), h('div',{className:'d-flex justify-content-end gap-2'}, h('button',{type:'button',className:'btn-ghost',disabled:busy,onClick:onClose},'Keep editing'), h('button',{type:'button',className:'btn-cms',disabled:busy,onClick:confirm},icon('bi bi-save'),busy?' Saving...':' Save changes')))); }
 
+    function ChatbotWidget({api}){
+      const cfg=api.data.chatbot||{};
+      const [open,setOpen]=useState(false);
+      const [messages,setMessages]=useState(()=>[{role:'bot',text:cfg.welcome||cfg.welcomeMessage||'Hi! How can I help?'}]);
+      const [q,setQ]=useState('');
+      const [busy,setBusy]=useState(false);
+      const end=useRef(null);
+
+      useEffect(()=>{ end.current?.scrollIntoView({behavior:'smooth'}); },[messages,open]);
+
+      async function send(e){
+        e?.preventDefault();
+        const text=q.trim();
+        if(!text||busy)return;
+        const history=messages.slice(-8).map(m=>({role:m.role==='bot'?'assistant':'user',text:m.text}));
+        setQ('');
+        setMessages(m=>[...m,{role:'user',text}]);
+        setBusy(true);
+        try{
+          const r=await fetch('?api=chatbot',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({message:text,history})
+          });
+          const j=await r.json();
+          if(!r.ok||!j.ok)throw new Error(j.error||cfg.fallback||'Please contact us.');
+          setMessages(m=>[...m,{role:'bot',text:j.reply||cfg.fallback||'Please contact us.'}]);
+        }catch(err){
+          setMessages(m=>[...m,{role:'bot',text:err.message||cfg.fallback||'Please contact us.'}]);
+        }finally{
+          setBusy(false);
+        }
+      }
+
+      const messageList=h('div',{className:'chatbot-messages'},
+        ...messages.map((m,i)=>h('div',{className:'chat-msg '+m.role,key:i},m.text)),
+        busy?h('div',{className:'chat-msg bot'},'Thinking…'):null,
+        h('span',{ref:end})
+      );
+      const compose=h('form',{className:'chatbot-compose',onSubmit:send},
+        h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),placeholder:cfg.placeholder||'Ask a question...'}),
+        h('button',{className:'btn-cms',disabled:busy||!q.trim(),'aria-label':'Send'},icon('bi bi-arrow-up'))
+      );
+      const panel=open?h('div',{className:'chatbot-panel'},
+        h('div',{className:'chatbot-head'},
+          h('div',null,
+            h('strong',null,cfg.title||'AI assistant'),
+            h('div',{className:'small muted'},'Ask about this website')
+          ),
+          h('button',{className:'icon-btn',onClick:()=>setOpen(false)},icon('bi bi-x-lg'))
+        ),
+        messageList,
+        compose
+      ):null;
+
+      return h(React.Fragment,null,
+        h('button',{className:'chatbot-launcher','aria-label':cfg.buttonText||'AI chat',onClick:()=>setOpen(v=>!v)},icon(open?'bi bi-x-lg':'bi bi-chat-dots-fill')),
+        panel
+      );
+    }
+
     function Modal({modal,setModal,api}){ if(modal.type==='search') return h(SearchModal,{api,onClose:()=>setModal(null)}); if(modal.type==='form') return h(FormModal,{api,modal,onClose:()=>setModal(null)}); if(modal.type==='basket') return h(BasketModal,{api,onClose:()=>setModal(null)}); if(modal.type==='cart') return h(CartModal,{api,onClose:()=>setModal(null)}); if(modal.type==='install') return h(InstallModal,{api,onClose:()=>setModal(null)}); if(modal.type==='item') return h(ItemModal,{api,modal,onClose:()=>setModal(null)}); return null; }
     function SearchModal({api,onClose}){ const [q,setQ]=useState(''); const results=useMemo(()=>{ if(!q.trim()) return []; const low=q.toLowerCase(); const out=[]; ['services','features','process','pricing','faq','products','blog','gallery','pages'].forEach(group=>(api.data[group]?.items||[]).forEach((it,i)=>{ if(JSON.stringify(it).toLowerCase().includes(low)) out.push({group,i,title:it.title||it.alt||group,text:it.excerpt||it.text||it.alt||'',href:['blog','products','pages'].includes(group)?pretty(group,it):'#'+group}); })); return out.slice(0,20); },[q,api.data]); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Ajax search'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('input',{autoFocus:true,className:'form-control form-control-lg',placeholder:'Search this page...',value:q,onChange:e=>setQ(e.target.value)}), h('div',{className:'mt-3'}, results.map((r,i)=>h('a',{key:i,className:'search-result',href:r.href,onClick:onClose}, h('strong',null,r.title), h('span',{className:'badge text-bg-light ms-2'},r.group), h('p',{className:'muted mb-0'},r.text)))))); }
 
@@ -3378,25 +4096,57 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 
     function BasketModal({api,onClose}){ const cfg=api.data.products||{}; return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,cfg.basketTitle||'Quote basket'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), api.quoteItems.length===0?h('p',{className:'muted'},'Quote basket is empty.') : h(React.Fragment,null, api.quoteItems.map((it,i)=>h('div',{className:'basket-line',key:i}, h('div',null,h('strong',null,it.title), h('div',{className:'small muted'}, (it.qty||1),' × ',api.formatProductPrice(it), it.sku?` · ${it.sku}`:'', it.variationLabel?` · ${it.variationLabel}`:'')), h('button',{className:'icon-btn',onClick:()=>api.removeQuote(i)},icon('bi bi-trash')))), h('div',{className:'d-flex gap-2 mt-3'}, h('button',{className:'btn-cms flex-fill',onClick:()=>api.setModal({type:'form',formType:'quote',message:api.quoteMessage()})},cfg.basketButtonText||'Send quote request'), h('button',{className:'btn-ghost',onClick:api.clearQuote},'Clear'))))); }
 
-    function CartModal({api,onClose}){ const cfg=api.data.products||{}; const pay=cfg.payment?.directDebit||{}; return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,cfg.cartTitle||'Shopping cart'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), api.shopCartItems.length===0?h('p',{className:'muted'},'Cart is empty.') : h(React.Fragment,null, api.shopCartItems.map((it,i)=>h('div',{className:'basket-line',key:i}, h('div',null,h('strong',null,it.title), h('div',{className:'small muted'}, (it.qty||1),' × ',api.formatProductPrice(it), it.sku?` · ${it.sku}`:'', it.variationLabel?` · ${it.variationLabel}`:'')), h('button',{className:'icon-btn',onClick:()=>api.removeCart(i)},icon('bi bi-trash')))), h('div',{className:'cart-total'},'Total: ', new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(api.cartTotal())), pay.enabled&&h('div',{className:'payment-note'}, h('strong',null,pay.title||'Direct bank transfer'), h('p',null,pay.instructions||'Submit order and we will confirm payment details.')), h('div',{className:'d-flex gap-2 mt-3'}, h('button',{className:'btn-cms flex-fill',onClick:()=>api.setModal({type:'form',formType:'order',message:api.orderMessage()})},cfg.cartButtonText||'Checkout'), h('button',{className:'btn-ghost',onClick:api.clearCart},'Clear'))))); }
+    function CartModal({api,onClose}){ const cfg=api.data.products||{}; const pay=cfg.payment?.directDebit||{}; const methods=(cfg.shippingMethods||[]).filter(x=>x.enabled!==false); const codes=(cfg.discountCodes||[]).filter(x=>x.enabled!==false); const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [email,setEmail]=useState(''); const [shippingId,setShippingId]=useState(methods[0]?.id||''); const [discountCode,setDiscountCode]=useState(''); const subtotal=api.cartTotal(); const ship=methods.find(x=>x.id===shippingId); const dc=codes.find(x=>String(x.code||'').toLowerCase()===discountCode.trim().toLowerCase()); const discount=dc?(dc.type==='fixed'?Math.min(subtotal,Number(dc.value||0)):subtotal*Math.max(0,Math.min(100,Number(dc.value||0)))/100):0; const shipping=Number(ship?.price||0); const total=Math.max(0,subtotal-discount+shipping); async function checkout(){setBusy(true);setError('');try{if(api.data.settings?.abandonedCart?.enabled&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter your email so the cart can be saved and checkout can continue.');if(api.data.settings?.abandonedCart?.enabled){await fetch('?api=abandoned-cart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'capture',email,items:api.shopCartItems,shippingId,discountCode})})}const r=await fetch('?api=checkout-start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:api.shopCartItems,shippingId,discountCode,customer:{email}})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Checkout could not start.');if(j.mode==='order-form'){api.setModal({type:'form',formType:'order',message:api.orderMessage(j.cart),email});return;}if(j.url){location.href=j.url;return;}throw new Error('Checkout did not return a payment URL.')}catch(e){setError(e.message||'Checkout failed.')}finally{setBusy(false)}} return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,cfg.cartTitle||'Shopping cart'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), api.shopCartItems.length===0?h('p',{className:'muted'},'Cart is empty.') : h(React.Fragment,null, api.shopCartItems.map((it,i)=>h('div',{className:'basket-line',key:i}, h('div',null,h('strong',null,it.title), h('div',{className:'small muted'}, (it.qty||1),' × ',api.formatProductPrice(it), it.sku?` · ${it.sku}`:'', it.variationLabel?` · ${it.variationLabel}`:'')), h('button',{className:'icon-btn',onClick:()=>api.removeCart(i)},icon('bi bi-trash')))), h('div',{className:'cart-options mt-3'},api.data.settings?.abandonedCart?.enabled&&h(Field,{label:'Email for checkout & saved-cart reminder'},h('input',{className:'form-control',type:'email',value:email,onChange:e=>setEmail(e.target.value),placeholder:'you@example.com'})),methods.length>0&&h(Field,{label:'Delivery / fulfilment'},h('select',{className:'form-select',value:shippingId,onChange:e=>setShippingId(e.target.value)},methods.map(m=>h('option',{key:m.id,value:m.id},`${m.label} · ${api.formatMoney?api.formatMoney(m.price,cfg.currency):new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(Number(m.price||0))}`)))),codes.length>0&&h(Field,{label:'Discount code'},h('input',{className:'form-control',value:discountCode,onChange:e=>setDiscountCode(e.target.value),placeholder:'Code'})),h('div',{className:'cart-summary-row'},h('span',null,'Subtotal'),h('strong',null,new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(subtotal))),discount>0&&h('div',{className:'cart-summary-row'},h('span',null,'Discount'),h('strong',null,'−'+new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(discount))),h('div',{className:'cart-summary-row'},h('span',null,'Shipping'),h('strong',null,new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(shipping))),h('div',{className:'cart-summary-row total'},h('span',null,'Total'),h('span',null,new Intl.NumberFormat(undefined,{style:'currency',currency:cfg.currency||'EUR'}).format(total)))), pay.enabled&&h('div',{className:'payment-note'}, h('strong',null,pay.title||'Direct bank transfer'), h('p',null,pay.instructions||'Submit order and we will confirm payment details.')), error&&h('div',{className:'alert alert-danger py-2 mt-3'},error), h('div',{className:'d-flex gap-2 mt-3'}, h('button',{className:'btn-cms flex-fill',disabled:busy,onClick:checkout},busy?'Starting checkout...':(cfg.cartButtonText||'Checkout now')), h('button',{className:'btn-ghost',disabled:busy,onClick:api.clearCart},'Clear'))))); }
 
-    function shareLinks(url,title){ const u=encodeURIComponent(url), t=encodeURIComponent(title||document.title); return [ {label:'Facebook',url:`https://www.facebook.com/sharer/sharer.php?u=${u}`}, {label:'X',url:`https://twitter.com/intent/tweet?url=${u}&text=${t}`}, {label:'LinkedIn',url:`https://www.linkedin.com/sharing/share-offsite/?url=${u}`}, {label:'WhatsApp',url:`https://wa.me/?text=${t}%20${u}`} ]; }
-
-    function FormModal({api,modal,onClose}){ const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():''); const [form,setForm]=useState({name:'',email:'',phone:'',message:initialMessage}); const [msg,setMsg]=useState(''); const hc=api.data.settings.hcaptcha||{}; async function submit(e){ e.preventDefault(); setMsg('Sending...'); const token=document.querySelector('[name="h-captcha-response"]')?.value||''; const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:token,type:modal?.formType||'contact'})}); const j=await r.json(); setMsg(j.error||j.message||'Sent'); if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); } }
-      return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,modal?.formType==='order'?'Checkout order':(modal?.formType==='quote'?'Send quote request':'Send request')), h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})), h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}), api.data.settings.libraries.hcaptcha && hc.siteKey && h('div',{className:'h-captcha mb-3','data-sitekey':hc.siteKey}), h('button',{className:'btn-cms w-100'},modal?.formType==='order'?(api.data.products?.checkoutButtonText||'Send order'):(modal?.formType==='quote'?'Send quote request':'Send')), msg&&h('p',{className:'mt-3 mb-0'},msg)) ); }
+    function FormModal({api,modal,onClose}){ const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():''); const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage}); const [msg,setMsg]=useState(''); const hc=api.data.settings.hcaptcha||{}; async function submit(e){ e.preventDefault(); setMsg('Sending...'); const token=document.querySelector('[name="h-captcha-response"]')?.value||''; const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:token,type:modal?.formType||'contact'})}); const j=await r.json(); setMsg(j.error||j.message||'Sent'); if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); } }
+      return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,modal?.formType==='order'?'Checkout order':(modal?.formType==='quote'?'Send quote request':'Send request')), h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})), h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}), hc.enabled && hc.siteKey && h('div',{className:'h-captcha mb-3','data-sitekey':hc.siteKey}), h('button',{className:'btn-cms w-100'},modal?.formType==='order'?(api.data.products?.checkoutButtonText||'Send order'):(modal?.formType==='quote'?'Send quote request':'Send')), msg&&h('p',{className:'mt-3 mb-0'},msg)) ); }
 
     function InstallModal({api,onClose}){ const app=api.data.settings.app||{}; const [promptEvent,setPromptEvent]=useState(window.__lpcmsInstallPrompt||null); useEffect(()=>{ const fn=e=>{e.preventDefault();window.__lpcmsInstallPrompt=e;setPromptEvent(e)}; window.addEventListener('beforeinstallprompt',fn); return()=>window.removeEventListener('beforeinstallprompt',fn); },[]); async function install(){ if(promptEvent){ promptEvent.prompt(); await promptEvent.userChoice; window.__lpcmsInstallPrompt=null; setPromptEvent(null); } else { location.href='?install='+(/iphone|ipad|ipod/i.test(navigator.userAgent)?'apple':'android'); } } return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Install mobile app'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('p',{className:'muted'},app.description||'Install this website as a mobile app.'), h('div',{className:'d-grid gap-2'}, h('button',{className:'btn-cms',onClick:install}, icon('bi bi-download'), promptEvent?'Install now':'Open install guide'), h('a',{className:'btn-ghost text-center',href:app.androidInstallUrl||'?install=android'},'Android guide'), h('a',{className:'btn-ghost text-center',href:app.appleInstallUrl||'?install=apple'},'Apple guide')))); }
 
     function CookieBanner({data}){ const cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},cfg.acceptText||'Accept')))); }
 
-    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['seo','bi bi-search','SEO','all'],['forms','bi bi-envelope','Forms','all'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
+    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['booking','bi bi-calendar-check','Booking','all'],['chatbot','bi bi-chat-dots','AI Chatbot','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['icons','bi bi-grid','Icons','all'],['seo','bi bi-search','SEO','all'],['ai','bi bi-stars','AI Writer','all'],['plan','bi bi-gem','Plans & demo','super'],['abandoned','bi bi-cart-x','Cart recovery','super'],['forms','bi bi-envelope','Forms','super'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor')), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='booking'&&h(BookingTab,{api}), tab==='chatbot'&&h(ChatbotTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='icons'&&h(IconsTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='ai'&&h(AiTab,{api}), tab==='plan'&&h(PlanTab,{api}), tab==='abandoned'&&h(AbandonedCartTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
 
     function Field({label,children}){ return h('label',{className:'form-label w-100 mb-3'}, h('span',{className:'small fw-bold d-block mb-1'},label), children); }
     function Txt({api,path,label,type='text'}){ return h(Field,{label}, h('input',{className:'form-control',type,value:get(api.data,path)||'',onChange:e=>api.update(path,e.target.value)})); }
     function Bool({api,path,label}){ return h('div',{className:'form-check form-switch mb-2'}, h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,path),onChange:e=>api.update(path,e.target.checked),id:path}), h('label',{className:'form-check-label',htmlFor:path},label)); }
-    function RichText({api,path,label,large=false}){ const start=get(api.data,path)||''; const [html,setHtml]=useState(start); const [source,setSource]=useState(false); const ref=useRef(null); useEffect(()=>{ const v=get(api.data,path)||''; setHtml(v); if(ref.current && ref.current.innerHTML!==v) ref.current.innerHTML=v; },[path,get(api.data,path)]); function save(){ if(ref.current){const v=ref.current.innerHTML;setHtml(v);api.update(path,v);} } function cmd(name,arg){ if(ref.current) ref.current.focus(); document.execCommand(name,false,arg||null); save(); } function link(){ const url=prompt('Link URL','https://'); if(url) cmd('createLink',url); } function image(){ const url=prompt('Image URL','https://'); if(url) cmd('insertImage',url); } function block(v){ if(v) cmd('formatBlock','<'+v+'>'); } return h(Field,{label}, h('div',{className:'editor-card'},
-      h('div',{className:'editor-toolbar'},
-        h('select',{defaultValue:'',onChange:e=>{block(e.target.value);e.target.value=''}},h('option',{value:''},'Text type'),h('option',{value:'p'},'Paragraph'),h('option',{value:'h2'},'Heading 2'),h('option',{value:'h3'},'Heading 3'),h('option',{value:'blockquote'},'Quote')),
+    function RichText({api,path,label,large=false}){
+      const start=get(api.data,path)||'';
+      const [html,setHtml]=useState(start);
+      const [source,setSource]=useState(false);
+      const [aiOpen,setAiOpen]=useState(false);
+      const ref=useRef(null);
+      const currentValue=get(api.data,path)||'';
+
+      useEffect(()=>{
+        const v=get(api.data,path)||'';
+        setHtml(v);
+        if(ref.current&&ref.current.innerHTML!==v)ref.current.innerHTML=v;
+      },[path,currentValue]);
+
+      function save(){
+        if(!ref.current)return;
+        const v=ref.current.innerHTML;
+        setHtml(v);
+        api.update(path,v);
+      }
+      function cmd(name,arg){
+        if(ref.current)ref.current.focus();
+        document.execCommand(name,false,arg||null);
+        save();
+      }
+      function link(){const url=prompt('Link URL','https://');if(url)cmd('createLink',url);}
+      function image(){const url=prompt('Image URL','https://');if(url)cmd('insertImage',url);}
+      function block(v){if(v)cmd('formatBlock','<'+v+'>');}
+      function openAi(){
+        if(!source)save();
+        setAiOpen(true);
+      }
+
+      const toolbar=h('div',{className:'editor-toolbar'},
+        h('select',{defaultValue:'',onChange:e=>{block(e.target.value);e.target.value='';}},
+          h('option',{value:''},'Text type'),h('option',{value:'p'},'Paragraph'),h('option',{value:'h2'},'Heading 2'),h('option',{value:'h3'},'Heading 3'),h('option',{value:'blockquote'},'Quote')
+        ),
         h('button',{type:'button',onClick:()=>cmd('bold')},icon('bi bi-type-bold')),
         h('button',{type:'button',onClick:()=>cmd('italic')},icon('bi bi-type-italic')),
         h('button',{type:'button',onClick:()=>cmd('underline')},icon('bi bi-type-underline')),
@@ -3410,17 +4160,26 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         h('button',{type:'button',onClick:link},icon('bi bi-link-45deg')),
         h('button',{type:'button',onClick:image},icon('bi bi-image')),
         h('button',{type:'button',onClick:()=>cmd('removeFormat')},icon('bi bi-eraser')),
-        h('button',{type:'button',className:source?'ms-auto active':'ms-auto',onClick:()=>{if(!source)save();setSource(v=>!v)}},source?'Visual':'HTML')
-      ),
-      !source&&h('div',{ref,className:cls('rich-editor',large&&'large'),contentEditable:true,suppressContentEditableWarning:true,onBlur:save,dangerouslySetInnerHTML:{__html:html}}),
-      source&&h('textarea',{className:'form-control html-editor',rows:large?14:8,value:html,onChange:e=>{setHtml(e.target.value);api.update(path,e.target.value)}})
-    )); }
+        api.data.settings?.ai?.enabled?h('button',{type:'button',className:'ai-inline-btn',title:'AI write / improve / translate',onClick:openAi},icon('bi bi-stars')):null,
+        h('button',{type:'button',className:source?'ms-auto active':'ms-auto',onClick:()=>{if(!source)save();setSource(v=>!v);}},source?'Visual':'HTML')
+      );
 
-    function SiteTab({api}){ return h(React.Fragment,null,
-      h('div',{className:'admin-card'},h('h4',{className:'h6'},'Site identity'),h(Txt,{api,path:'settings.siteName',label:'Site name'}),h(Txt,{api,path:'settings.baseUrl',label:'Base URL'}),h(Txt,{api,path:'header.logoText',label:'Logo text'})),
+      const editor=!source
+        ?h('div',{ref,className:cls('rich-editor',large&&'large'),contentEditable:true,suppressContentEditableWarning:true,onBlur:save,dangerouslySetInnerHTML:{__html:html}})
+        :h('textarea',{className:'form-control html-editor',rows:large?14:8,value:html,onChange:e=>{setHtml(e.target.value);api.update(path,e.target.value);}});
+
+      return h(Field,{label},
+        h('div',{className:'editor-card'},toolbar,editor),
+        aiOpen?h(AiInlineDialog,{cms:api,path,current:html,html:true,onClose:()=>setAiOpen(false)}):null
+      );
+    }
+
+    function SiteTab({api}){ const plan=get(api.data,'settings.sitePlan')||{}; const fallback=(plan.subdomain||'yourbusiness')+'.'+(plan.platformDomain||'digitalpulse.click'); return h(React.Fragment,null,
+      h('div',{className:'admin-card'},h('h4',{className:'h6'},'Site identity'),h(Txt,{api,path:'settings.siteName',label:'Site name'}),api.isSuper&&h(Txt,{api,path:'settings.baseUrl',label:'Base URL'}),h(Txt,{api,path:'header.logoText',label:'Logo text'}),h('div',{className:'small muted'},api.isSuper?`Deployment address: ${plan.customDomain||fallback}`:'Domain and deployment settings are managed by the super administrator.')),
       h('div',{className:'admin-card'},h('h4',{className:'h6'},'Logo'),h('div',{className:'brand-preview mb-2'},h(EditableImage,{api,path:'header.logoImage',alt:api.data.settings.siteName||'',className:'admin-image-field'})),h(Txt,{api,path:'header.logoImage',label:'Logo image URL (optional)'}),h('p',{className:'small muted mb-0'},'When no logo image is set, LPCMS shows the built-in LP mark next to your logo text.')),
       h('div',{className:'admin-card'},h('h4',{className:'h6'},'Favicon'),h('div',{className:'brand-preview mb-2'},h(EditableImage,{api,path:'settings.branding.favicon',alt:'Favicon',className:'favicon-admin-field',fallback:h('span',{className:'favicon-placeholder'},api.data.settings?.branding?.placeholderMark||'LP')}),h('div',null,h('strong',null,get(api.data,'settings.branding.favicon')?'Custom favicon':'LP placeholder favicon'),h('div',{className:'small muted'},'Used in browser tabs and bookmarks.'))),h(Txt,{api,path:'settings.branding.favicon',label:'Favicon image URL (optional)'}),h('p',{className:'small muted mb-0'},'If no favicon is uploaded, LPCMS automatically renders an LP placeholder using the active brand colour.'))
-    ) }
+    ); }
+
     function ThemeTab({api}){
       const colors=['brand','brand2','accent','text','muted','bg','softBg'];
       const [catalog,setCatalog]=useState(null),[busy,setBusy]=useState(''),[zip,setZip]=useState(null),[title,setTitle]=useState(''),[license,setLicense]=useState('User-provided / verify licence'),[themeDialog,setThemeDialog]=useState('');
@@ -3484,8 +4243,149 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       );
     }
     function compileScss(api){ if(!window.Sass){ api.setNotice('Enable Sass Builder in Libraries, save, and reload.'); return; } Sass.compile(api.data.settings.theme.customScss||'', res=>{ if(res.status===0) api.update('settings.theme.customCss',res.text); else api.setNotice(res.formatted||'SCSS error'); }); }
-    function MenuTab({api}){ const menu=api.data.header.menu||[]; function upd(i,k,v){ const next=[...menu]; next[i]={...next[i],[k]:v}; api.update('header.menu',next); } function add(){ api.update('header.menu',[...menu,{label:'New item',href:'#section',children:[]}]); } function remove(i){ api.update('header.menu',menu.filter((_,x)=>x!==i)); } return h(React.Fragment,null, menu.map((m,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h('input',{className:'form-control mb-2',value:m.label||'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Label'}), h('input',{className:'form-control mb-2',value:m.href||'',onChange:e=>upd(i,'href',e.target.value),placeholder:'#section or URL'}), h(Field,{label:'Submenu JSON'}, h('textarea',{className:'form-control',rows:3,value:JSON.stringify(m.children||[],null,2),onChange:e=>{try{upd(i,'children',JSON.parse(e.target.value))}catch(err){}}})), h('button',{className:'btn-ghost',onClick:()=>remove(i)},'Remove'))), h('button',{className:'btn-cms',onClick:add},'Add menu item')); }
-    function ContentTab({api}){ const secs=['hero','about','stats','features','services','process','gallery','testimonials','products','pricing','blog','faq','contact','cta']; const slides=api.data.hero?.slides||[]; return h(React.Fragment,null, h('div',{className:'admin-card'}, h('h5',null,'Section visibility'), secs.map(s=>h(Bool,{key:s,api,path:s+'.enabled',label:'Show '+s}))), h('div',{className:'admin-card'}, h('h5',null,'Section images'), h('p',{className:'small muted'},'Click an image area or drag a file onto it. Images are converted to compressed AVIF when available. If AVIF is unavailable on the server, JPG/PNG/WebP uploads still work and are saved as originals.'), slides.map((slide,i)=>h('div',{key:i},h('div',{className:'small fw-bold mb-1'},'Hero slide '+(i+1)),h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'}))), h('div',{className:'small fw-bold mb-1'},'About image'), h(EditableImage,{api,path:'about.image',alt:api.data.about?.title||'',className:'admin-image-field'}), h('div',{className:'small fw-bold mb-1'},'Features image'), h(EditableImage,{api,path:'features.image',alt:api.data.features?.title||'',className:'admin-image-field'})), h('div',{className:'admin-card'}, h('h5',null,'Visual text editor'), h(RichText,{api,path:'about.body',label:'About body',large:true}), h(RichText,{api,path:'cta.text',label:'CTA text / HTML',large:true}), h('p',{className:'small muted mb-0'},'Headings and card text are still editable directly on the public page. Rich text fields support bold, italic, lists, headings, links, and HTML editing.'))); }
+    function MenuTab({api}){
+      const menu=api.data.header.menu||[];
+      function upd(i,k,v){const next=[...menu];next[i]={...next[i],[k]:v};api.update('header.menu',next)}
+      function updChild(i,j,k,v){const next=[...menu];const children=[...(next[i]?.children||[])];children[j]={...children[j],[k]:v};next[i]={...next[i],children};api.update('header.menu',next)}
+      function add(){api.update('header.menu',[...menu,{label:'New item',href:'#section',target:'_self',children:[]}])}
+      function addChild(i){const next=[...menu];const children=[...(next[i]?.children||[]),{label:'Submenu item',href:'#section',target:'_self'}];next[i]={...next[i],children};api.update('header.menu',next)}
+      function remove(i){api.update('header.menu',menu.filter((_,x)=>x!==i))}
+      function removeChild(i,j){const next=[...menu];next[i]={...next[i],children:(next[i]?.children||[]).filter((_,x)=>x!==j)};api.update('header.menu',next)}
+      const targetSelect=(value,onChange)=>h('select',{className:'form-select',value:value==='_blank'?'_blank':'_self',onChange},h('option',{value:'_self'},'Default'),h('option',{value:'_blank'},'New tab'));
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},h('h4',{className:'h5'},'Navigation menu'),h('p',{className:'small muted'},'Build clean dropdown menus without editing JSON. Each menu and submenu link can open normally or in a new browser tab.'),
+          menu.map((m,i)=>h('div',{key:i,className:'menu-editor-card'},
+            h('div',{className:'menu-row'},h('input',{className:'form-control',value:m.label||'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Menu label'}),h('input',{className:'form-control',value:m.href||'',onChange:e=>upd(i,'href',e.target.value),placeholder:'#section or https://...'}),targetSelect(m.target,e=>upd(i,'target',e.target.value))),
+            h('div',{className:'d-flex gap-2 mt-2 flex-wrap'},h('button',{type:'button',className:'btn-ghost',onClick:()=>addChild(i)},icon('bi bi-plus-lg'),' Add submenu'),h('button',{type:'button',className:'btn-ghost',onClick:()=>remove(i)},icon('bi bi-trash'),' Remove menu item')),
+            (m.children||[]).length>0&&h('div',{className:'submenu-editor'},h('div',{className:'small fw-bold mb-2'},'Submenu'),(m.children||[]).map((c,j)=>h('div',{key:j,className:'submenu-editor-row'},h('input',{className:'form-control',value:c.label||'',onChange:e=>updChild(i,j,'label',e.target.value),placeholder:'Submenu label'}),h('input',{className:'form-control',value:c.href||'',onChange:e=>updChild(i,j,'href',e.target.value),placeholder:'URL or #section'}),targetSelect(c.target,e=>updChild(i,j,'target',e.target.value)),h('button',{type:'button',className:'mini-remove',title:'Remove submenu',onClick:()=>removeChild(i,j)},icon('bi bi-x-lg')))))
+          )),h('button',{className:'btn-cms',onClick:add},icon('bi bi-plus-lg'),' Add menu item'))
+      );
+    }
+
+    function ContentTab({api}){
+      const allSecs=['hero','about','stats','features','services','process','gallery','testimonials','cards','contentList','logos','products','booking','pricing','blog','faq','contact','cta'];
+      const configured=get(api.data,'settings.sectionOrder')||allSecs;
+      const order=[...configured.filter(x=>allSecs.includes(x)),...allSecs.filter(x=>!configured.includes(x))];
+      const [drag,setDrag]=useState('');
+      const slides=api.data.hero?.slides||[];
+
+      function move(from,to){
+        if(!from||from===to)return;
+        const next=[...order];
+        const a=next.indexOf(from),b=next.indexOf(to);
+        if(a<0||b<0)return;
+        next.splice(b,0,next.splice(a,1)[0]);
+        api.update('settings.sectionOrder',next);
+      }
+
+      function listEditor(base,label,defaults){
+        const arr=get(api.data,base+'.items')||[];
+        function upd(i,k,v){
+          const next=[...arr];
+          next[i]={...next[i],[k]:v};
+          api.update(base+'.items',next);
+        }
+        const rows=arr.map((it,i)=>{
+          const fields=[];
+          if(Object.prototype.hasOwnProperty.call(defaults,'image')){
+            fields.push(h(EditableImage,{api,path:`${base}.items.${i}.image`,alt:it.title||it.label||'',className:'admin-image-field mb-2',key:'image'}));
+          }
+          if(Object.prototype.hasOwnProperty.call(defaults,'title')){
+            fields.push(h('input',{className:'form-control mb-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Title',key:'title'}));
+          }
+          if(Object.prototype.hasOwnProperty.call(defaults,'label')){
+            fields.push(h('input',{className:'form-control mb-2',value:it.label||'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Label',key:'label'}));
+          }
+          if(Object.prototype.hasOwnProperty.call(defaults,'text')){
+            fields.push(h('textarea',{className:'form-control mb-2',rows:2,value:it.text||'',onChange:e=>upd(i,'text',e.target.value),placeholder:'Text',key:'text'}));
+          }
+          if(Object.prototype.hasOwnProperty.call(defaults,'buttonText')){
+            fields.push(h('div',{className:'row g-2',key:'button'},
+              h('div',{className:'col-6'},h('input',{className:'form-control',value:it.buttonText||'',onChange:e=>upd(i,'buttonText',e.target.value),placeholder:'Button text'})),
+              h('div',{className:'col-6'},h('input',{className:'form-control',value:it.buttonHref||'',onChange:e=>upd(i,'buttonHref',e.target.value),placeholder:'#contact'}))
+            ));
+          }
+          return h('div',{className:'simple-list-row',key:i},
+            h('div',{className:'d-flex justify-content-between gap-2 mb-2'},
+              h('strong',null,it.title||it.label||('Item '+(i+1))),
+              h('button',{className:'mini-remove',onClick:()=>api.update(base+'.items',arr.filter((_,x)=>x!==i))},icon('bi bi-x-lg'))
+            ),
+            ...fields
+          );
+        });
+        return h('div',{className:'admin-card'},
+          h('div',{className:'d-flex justify-content-between align-items-center mb-2'},
+            h('h5',{className:'mb-0'},label),
+            h('button',{className:'btn-ghost',onClick:()=>api.update(base+'.items',[...arr,{...defaults}])},'Add item')
+          ),
+          ...rows
+        );
+      }
+
+      const libraryCards=order.map(key=>h('div',{className:'section-preview-card',key},
+        h('div',{className:'section-preview-mini'},h('span'),h('span'),h('span')),
+        h('div',{className:'meta'},
+          h('strong',null,key==='contentList'?'content list':key),
+          h('div',{className:'form-check form-switch mb-0'},
+            h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,key+'.enabled'),onChange:e=>api.update(key+'.enabled',e.target.checked),'aria-label':'Show '+key})
+          )
+        ),
+        h('select',{className:'form-select form-select-sm',value:String(get(api.data,'settings.sectionPatterns.'+key)||'1'),onChange:e=>api.update('settings.sectionPatterns.'+key,e.target.value)},
+          h('option',{value:'1'},'Pattern 1 · Standard'),
+          h('option',{value:'2'},'Pattern 2 · Alternate')
+        )
+      ));
+
+      const orderRows=order.map(key=>h('div',{
+        key,
+        className:cls('section-sort-row',drag===key&&'dragging'),
+        draggable:true,
+        onDragStart:()=>setDrag(key),
+        onDragEnd:()=>setDrag(''),
+        onDragOver:e=>e.preventDefault(),
+        onDrop:e=>{e.preventDefault();move(drag,key);setDrag('');}
+      },
+        h('span',{className:'drag-handle'},icon('bi bi-grip-vertical')),
+        h('strong',null,key==='contentList'?'Content list':key.charAt(0).toUpperCase()+key.slice(1)),
+        h('span',{className:'small muted'},'Pattern '+String(get(api.data,'settings.sectionPatterns.'+key)||'1')),
+        h('span',{className:'small'},get(api.data,key+'.enabled')?'On':'Off')
+      ));
+
+      const imageRows=slides.map((slide,i)=>h('div',{key:i},
+        h('div',{className:'small fw-bold mb-1'},'Hero slide '+(i+1)),
+        h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'})
+      ));
+
+      const library=h('div',{className:'admin-card'},
+        h('h5',null,'Visual section library'),
+        h('p',{className:'small muted'},'Turn sections on/off from visual previews, then choose the alternate layout. Drag the order below.'),
+        h('div',{className:'section-library-grid'},...libraryCards)
+      );
+      const sectionOrder=h('div',{className:'admin-card'},h('h5',null,'Section order'),...orderRows);
+      const sectionImages=h('div',{className:'admin-card'},
+        h('h5',null,'Section images'),
+        ...imageRows,
+        h('div',{className:'small fw-bold mb-1'},'About image'),
+        h(EditableImage,{api,path:'about.image',alt:api.data.about?.title||'',className:'admin-image-field'}),
+        h('div',{className:'small fw-bold mb-1'},'Features image'),
+        h(EditableImage,{api,path:'features.image',alt:api.data.features?.title||'',className:'admin-image-field'})
+      );
+      const visualText=h('div',{className:'admin-card'},
+        h('h5',null,'Visual text editor'),
+        h(RichText,{api,path:'about.body',label:'About body',large:true}),
+        h(RichText,{api,path:'cta.text',label:'CTA text / HTML',large:true})
+      );
+
+      return h(React.Fragment,null,
+        library,
+        sectionOrder,
+        sectionImages,
+        listEditor('cards','Image cards',{image:'',title:'New card',text:'Card text.',buttonText:'Learn more',buttonHref:'#contact'}),
+        listEditor('contentList','Content list',{image:'',title:'New item',text:'Content text.',buttonText:'Learn more',buttonHref:'#contact'}),
+        listEditor('logos','Logo strip',{image:'',label:'Client / partner'}),
+        visualText
+      );
+    }
 
     const COMMERCE_INTEGRATIONS = [
       ['payments','paypal','PayPal'],['payments','stripe','Stripe'],['payments','braintree','Braintree'],['payments','klarna','Klarna'],['payments','apple-pay','Apple Pay'],['payments','google-pay','Google Pay'],['payments','paysera','Paysera'],['payments','swedbank','Swedbank'],['payments','seb','SEB'],['payments','luminor','Luminor'],['payments','klix','Klix by Citadele'],['payments','urbo','Urbo'],['payments','siauliu','Siauliu bankas'],['payments','lhv','LHV'],['payments','coop-pank','Coop Pank'],['payments','mobilepay','MobilePay'],['payments','nordea','Nordea'],['payments','giropay','Giropay'],['payments','ideal','iDEAL'],['payments','revolut','Revolut'],['payments','n26','N26'],['payments','exactly','Exactly'],['payments','makecommerce','MakeCommerce'],['payments','esto','ESTO'],['payments','blueorange','BlueOrange'],['payments','decta','Decta'],['payments','payscz','pays.cz'],['payments','przelewy24','Przelewy24'],
@@ -3500,6 +4400,7 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         h('h4',{className:'h5'},'E-commerce integrations'),
         h('p',{className:'small muted'},'A Mozello-style connection catalogue for payment, shipping and business services. Provider cards are configuration profiles; use the custom HTTPS webhook below to connect live order events to Make, Zapier, n8n, your ERP, or a provider-specific adapter.'),
         ['payments','shipping','other'].map(group=>h('div',{key:group,className:'mb-3'},h('div',{className:'small fw-bold text-uppercase mb-2'},group),h('div',{className:'commerce-integration-grid'},COMMERCE_INTEGRATIONS.filter(x=>x[0]===group).map(([_,id,label])=>h('div',{className:'integration-card',key:id},h('div',null,h('strong',null,label),h('span',{className:'small muted'},enabled(id)?'Enabled profile':'Available')),h('div',{className:'form-check form-switch'},h('input',{className:'form-check-input',type:'checkbox',checked:enabled(id),onChange:e=>toggle(id,e.target.checked),'aria-label':'Enable '+label}))))))),
+        h('hr'),h('h5',{className:'h6'},'Checkout connection'),h('p',{className:'small muted'},'Order form keeps the current bank-transfer flow. Hosted payment link redirects the cart to a payment page. Checkout adapter POSTs an authoritative server-priced cart to your HTTPS integration and expects a JSON payment URL back.'),h(Field,{label:'Checkout mode'},h('select',{className:'form-select',value:get(api.data,'settings.commerceIntegrations.checkout.mode')||'order-form',onChange:e=>api.update('settings.commerceIntegrations.checkout.mode',e.target.value)},h('option',{value:'order-form'},'Order form / bank transfer'),h('option',{value:'payment-link'},'Hosted payment link'),h('option',{value:'adapter'},'HTTPS payment adapter'))),get(api.data,'settings.commerceIntegrations.checkout.mode')==='payment-link'&&h(Txt,{api,path:'settings.commerceIntegrations.checkout.paymentLink',label:'Hosted payment URL'}),get(api.data,'settings.commerceIntegrations.checkout.mode')==='adapter'&&h(React.Fragment,null,h(Txt,{api,path:'settings.commerceIntegrations.checkout.adapterUrl',label:'Checkout adapter HTTPS URL'}),h(Txt,{api,path:'settings.commerceIntegrations.checkout.bearerToken',label:(get(api.data,'settings.commerceIntegrations.checkout.bearerTokenSet')?'Adapter bearer token (saved - enter to replace)':'Adapter bearer token'),type:'password'})),
         h('hr'),h('h5',{className:'h6'},'Order webhook'),h(Bool,{api,path:'settings.commerceIntegrations.webhook.enabled',label:'Send order submissions to HTTPS webhook'}),h(Txt,{api,path:'settings.commerceIntegrations.webhook.url',label:'Webhook URL'}),h(Txt,{api,path:'settings.commerceIntegrations.webhook.bearerToken',label:(get(api.data,'settings.commerceIntegrations.webhook.bearerTokenSet')?'Bearer token (saved - enter to replace)':'Bearer token (optional)'),type:'password'}),h('p',{className:'small muted mb-0'},'Secrets are masked in the browser after saving. Order submissions are posted as JSON with event order.submitted.')
       );
     }
@@ -3509,12 +4410,12 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       const cfg=api.data.products||{};
       function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('products.items',next); }
       function replaceItem(i,v){ const next=[...arr]; next[i]=v; api.update('products.items',next); }
-      function add(){ api.update('products.items',[...arr,{title:'New product',slug:'new-product',id:String(Date.now()).slice(-6),sku:'',type:'simple',category:'',brand:'',tags:[],price:0,oldPrice:0,discountLabel:'',currency:cfg.currency||'EUR',image:'',gallery:[],attributes:{},variations:[],stock:0,inStock:true,text:'Short product text.',body:'<p>Product description.</p>',features:[],buyUrl:'',buyButton:false,quoteButton:true,seo:{title:'New product',description:'',image:''}}]); }
+      function add(){ api.update('products.items',[...arr,{title:'New product',slug:'new-product',id:String(Date.now()).slice(-6),sku:'',type:'simple',category:'',brand:'',tags:[],price:0,oldPrice:0,discountLabel:'',currency:cfg.currency||'EUR',image:'',gallery:[],attributes:{},variations:[],stock:0,inStock:true,text:'Short product text.',body:'<p>Product description.</p>',features:[],purchaseMode:cfg.defaultPurchaseMode||'quote',checkoutUrl:'',buyUrl:'',buyButton:true,quoteButton:true,seo:{title:'New product',description:'',image:''}}]); }
       return h(React.Fragment,null,
         h('div',{className:'alert alert-info'},'Enable Shop mode to run products like a flat-file WooCommerce-style catalogue: product IDs/SKUs, categories, variation filters, discounts, gallery/modal view, cart, quote basket, and direct bank transfer checkout.'),
         api.isSuper&&h(CommerceIntegrations,{api}),
         h('div',{className:'admin-card'},
-          h('div',{className:'d-flex align-items-center justify-content-between gap-2 mb-2'}, h('h4',{className:'mb-0'},'Shop / catalogue settings'), h('button',{type:'button',className:'btn-ghost',onClick:()=>{ if(confirm('Replace current products with 20 demo products that show all filters?')) api.update('products.items',LPCMS_DEMO_PRODUCTS); }},'Import 20 demo products')),
+          h('div',{className:'d-flex align-items-center justify-content-between gap-2 mb-2'}, h('h4',{className:'mb-0'},'Shop / catalogue settings'), api.isSuper&&h('button',{type:'button',className:'btn-ghost',onClick:()=>{ if(confirm('Replace current products with 20 demo products that show all filters?')) api.update('products.items',LPCMS_DEMO_PRODUCTS); }},'Import 20 demo products')),
           h(Bool,{api,path:'products.enabled',label:'Show products/catalogue section'}),
           h(Bool,{api,path:'products.shopEnabled',label:'Enable shop mode'}),
           h(Bool,{api,path:'products.searchEnabled',label:'Enable Ajax product search'}),
@@ -3532,16 +4433,17 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
         ),
         h('div',{className:'admin-card'},
           h('h4',null,'Buttons and checkout'),
-          h(Bool,{api,path:'products.showBuyButton',label:'Enable Buy/Add to cart buttons'}),
-          h(Bool,{api,path:'products.showQuoteButton',label:'Enable Add to quote buttons'}),
+          h(Field,{label:'Default product action'},h('select',{className:'form-select',value:cfg.defaultPurchaseMode||'quote',onChange:e=>api.update('products.defaultPurchaseMode',e.target.value)},h('option',{value:'quote'},'Quote product'),h('option',{value:'checkout'},'Pay / Checkout now'))),
+          h(Bool,{api,path:'products.showBuyButton',label:'Enable checkout buttons'}),
+          h(Bool,{api,path:'products.showQuoteButton',label:'Enable quote buttons'}),
           h(Txt,{api,path:'products.buyButtonText',label:'Buy button text'}),
           h(Txt,{api,path:'products.quoteButtonText',label:'Quote button text'}),
           h(Txt,{api,path:'products.cartTitle',label:'Cart title'}),
           h(Txt,{api,path:'products.cartButtonText',label:'Cart checkout button'}),
           h(Txt,{api,path:'products.checkoutButtonText',label:'Order form submit button'})
         ),
-        h('div',{className:'admin-card'},
-          h('h4',null,'Categories, attributes and payment'),
+        api.isSuper&&h('div',{className:'admin-card technical-box'},
+          h('h4',null,'Super admin · categories, attributes and payment'),
           h(Field,{label:'Categories JSON'}, h('textarea',{className:'form-control',rows:4,value:JSON.stringify(cfg.categories||[],null,2),onChange:e=>{try{api.update('products.categories',JSON.parse(e.target.value))}catch(err){}}})),
           h(Field,{label:'Attribute filters JSON'}, h('textarea',{className:'form-control',rows:5,value:JSON.stringify(cfg.attributeFilters||[],null,2),onChange:e=>{try{api.update('products.attributeFilters',JSON.parse(e.target.value))}catch(err){}}})),
           h(Bool,{api,path:'products.payment.directDebit.enabled',label:'Enable direct debit / bank transfer instructions'}),
@@ -3564,12 +4466,13 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
             h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.price||0,onChange:e=>upd(i,'price',Number(e.target.value||0)),placeholder:'Price'})),
             h('div',{className:'col-6'},h('input',{className:'form-control mb-2',type:'number',value:it.oldPrice||0,onChange:e=>upd(i,'oldPrice',Number(e.target.value||0)),placeholder:'Old price'}))
           ),
+          h('div',{className:'row g-2 mb-2'},h('div',{className:api.isSuper?'col-5':'col-12'},h(Field,{label:'Product action'},h('select',{className:'form-select',value:it.purchaseMode||cfg.defaultPurchaseMode||'quote',onChange:e=>upd(i,'purchaseMode',e.target.value)},h('option',{value:'quote'},'Quote'),h('option',{value:'checkout'},'Checkout now')))),api.isSuper&&h('div',{className:'col-7'},h(Txt,{api,path:`products.items.${i}.checkoutUrl`,label:'Direct checkout URL (optional)'}))),
           h(EditableImage,{api,path:`products.items.${i}.image`,alt:it.title||'',className:'admin-image-field'}),
           h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Main image URL'}),
           h('textarea',{className:'form-control mb-2',rows:2,value:it.text||'',onChange:e=>upd(i,'text',e.target.value),placeholder:'Card text'}),
           h(RichText,{api,path:`products.items.${i}.body`,label:'Visual product description',large:true}),
-          h(Field,{label:'Full product JSON (variations, attributes, gallery, stock, SEO)'}, h('textarea',{className:'form-control',rows:9,value:JSON.stringify(it,null,2),onChange:e=>{try{replaceItem(i,JSON.parse(e.target.value))}catch(err){}}})),
-          h('p',{className:'small muted'},'Variable product example: add variations with id, sku, attributes, price, oldPrice, stock, and image. Set price 0 for quote-only products.')
+          api.isSuper&&h(Field,{label:'Super admin · full product JSON (variations, attributes, gallery, stock, SEO)'}, h('textarea',{className:'form-control',rows:9,value:JSON.stringify(it,null,2),onChange:e=>{try{replaceItem(i,JSON.parse(e.target.value))}catch(err){}}})),
+          h('p',{className:'small muted'},api.isSuper?'Variable product settings and direct checkout URLs are available here for super admin. Editors keep the simple product fields and action selector.':'Use the simple fields above to edit product content, price, image and action. Technical integration settings are managed by the super administrator.')
         )),
         h('button',{className:'btn-cms',onClick:add},'Add product')
       );
@@ -3578,67 +4481,362 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
     function BlogTab({api}){ const arr=api.data.blog?.items||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('blog.items',next); } function add(){ api.update('blog.items',[...arr,{title:'New post',slug:'new-post',date:new Date().toISOString().slice(0,10),image:'',excerpt:'Short post excerpt.',body:'<p>Write the post content here.</p>',seo:{title:'New post',description:'',image:''}}]); } return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'blog.enabled',label:'Enable blog section'}), h(Txt,{api,path:'blog.batch',label:'Load-more amount',type:'number'}), h(Bool,{api,path:'blog.showButton',label:'Show load more button'})), arr.map((it,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,it.title||'Post'), h('button',{className:'btn-ghost',onClick:()=>api.update('blog.items',arr.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Post title'}), h('input',{className:'form-control mb-2',value:it.slug||'',onChange:e=>upd(i,'slug',e.target.value),placeholder:'slug'}), h('input',{className:'form-control mb-2',value:it.date||'',onChange:e=>upd(i,'date',e.target.value),placeholder:'YYYY-MM-DD'}), h(EditableImage,{api,path:`blog.items.${i}.image`,alt:it.title||'',className:'admin-image-field'}), h('input',{className:'form-control mb-2',value:it.image||'',onChange:e=>upd(i,'image',e.target.value),placeholder:'Image URL (optional)'}), h('textarea',{className:'form-control mb-2',rows:2,value:it.excerpt||'',onChange:e=>upd(i,'excerpt',e.target.value),placeholder:'Excerpt'}), h(RichText,{api,path:`blog.items.${i}.body`,label:'Visual post body',large:true}), h('div',{className:'row g-2'}, h('div',{className:'col-12'},h('input',{className:'form-control mb-2',value:it.seo?.title||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),title:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO title'})), h('div',{className:'col-12'},h('textarea',{className:'form-control',rows:2,value:it.seo?.description||'',onChange:e=>{const next=[...arr]; next[i]={...next[i],seo:{...(next[i].seo||{}),description:e.target.value}}; api.update('blog.items',next);},placeholder:'SEO description'}))))), h('button',{className:'btn-cms',onClick:add},'Add blog post')); }
 
     function MediaTab({api}){
-      const [target,setTarget]=useState('uploads');
-      const [out,setOut]=useState(null);
-      const [dragging,setDragging]=useState(false);
-      const [pendingFile,setPendingFile]=useState(null);
-      const inputRef=useRef(null);
-      async function uploadImageFile(file){
-        if(!file)return;
-        setOut({message:'Preparing upload...'});
-        try{
-          const j=await uploadCmsImage(api,file,target);
-          setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});
-          if(target==='gallery'){
-            const items=api.data.gallery.items||[];
-            api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]);
-          }
-          setPendingFile(null);
-        }catch(err){ setOut({error:err?.message||'Upload failed.'}); }
-        finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; }
-      }
-      async function uploadFile(file){
-        if(!file)return;
-        if(target!=='docs'){
-          setDragging(false); setPendingFile(file); setOut({message:'Choose cover / crop options'}); return;
-        }
-        setOut({message:'Preparing upload...'});
-        try{
-          const fd=new FormData(); fd.append('file',file,file.name||'document.pdf'); fd.append('target',target);
-          const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});
-          const j=await r.json(); if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.');
-          setOut({message:j.message||'PDF uploaded',url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});
-        }catch(err){ setOut({error:err?.message||'Upload failed.'}); }
-        finally{ setDragging(false); if(inputRef.current)inputRef.current.value=''; }
-      }
-      const targetField=h(Field,{label:'Upload target'},
-        h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null);setPendingFile(null)}},
-          h('option',{value:'uploads'},'assets/uploads'), h('option',{value:'img'},'assets/img'), h('option',{value:'gallery'},'assets/gallery'), h('option',{value:'docs'},'assets/docs')
-        )
-      );
-      const dropzone=h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}},
-        icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-crop'),
-        h('strong',null,dragging?'Drop file here':target==='docs'?'Click or drag & drop':'Click or drag & drop to cover / crop'),
-        h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Choose original upload or a cover crop before the image is optimized and saved'),
-        h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf':'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])})
-      );
-      const result=out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')},
-        out.error||out.message,
-        out.url&&h(React.Fragment,null,
-          h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),
-          out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),
-          out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:''}))
-        )
-      );
+      const [target,setTarget]=useState('uploads'); const [out,setOut]=useState(null); const [dragging,setDragging]=useState(false); const [pendingFile,setPendingFile]=useState(null); const inputRef=useRef(null);
+      const sources=get(api.data,'settings.mediaSources')||{}; const [provider,setProvider]=useState(sources.provider||'openverse'); const [q,setQ]=useState('business'); const [results,setResults]=useState([]); const [searching,setSearching]=useState(false); const [page,setPage]=useState(1); const [importing,setImporting]=useState(''); const [imagePrompt,setImagePrompt]=useState('Create a clean, modern website hero image for my business, no text, high quality.');
+      const topics=['business','technology','nature','food','travel','people','office','architecture','fitness','fashion','education','health','abstract'];
+      async function uploadImageFile(file){if(!file)return;setOut({message:'Preparing upload...'});try{const j=await uploadCmsImage(api,file,target);setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});if(target==='gallery'){const items=api.data.gallery.items||[];api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]);}setPendingFile(null)}catch(err){setOut({error:err?.message||'Upload failed.'})}finally{setDragging(false);if(inputRef.current)inputRef.current.value=''}}
+      async function uploadFile(file){if(!file)return;if(target!=='docs'){setDragging(false);setPendingFile(file);setOut({message:'Choose cover / crop options'});return}setOut({message:'Preparing upload...'});try{const fd=new FormData();fd.append('file',file,file.name||'document.pdf');fd.append('target',target);const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.');setOut({message:j.message||'PDF uploaded',url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes})}catch(err){setOut({error:err?.message||'Upload failed.'})}finally{setDragging(false);if(inputRef.current)inputRef.current.value=''}}
+      async function search(nextPage=1,term=q){const text=String(term||'').trim();if(!text)return;setSearching(true);setOut(null);try{const r=await fetch('?api=media-search&provider='+encodeURIComponent(provider)+'&q='+encodeURIComponent(text)+'&page='+nextPage);const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Media search failed.');setResults(j.results||[]);setPage(nextPage);setQ(text)}catch(e){setOut({error:e.message});setResults([])}finally{setSearching(false)}}
+      async function importFree(item){if(target==='docs'){setOut({error:'Choose uploads, img, or gallery before importing an image.'});return}setImporting(item.id||item.url);try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');setOut({message:j.message,url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});if(target==='gallery'){const items=api.data.gallery.items||[];api.update('gallery.items',[...items,{src:j.url,alt:item.title||'Imported image',credit:item.creator||'',license:item.license||'',sourceUrl:item.landing||''}])}}catch(e){setOut({error:e.message})}finally{setImporting('')}}
+      const targetField=h(Field,{label:'Upload / import target'},h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null);setPendingFile(null)}},h('option',{value:'uploads'},'assets/uploads'),h('option',{value:'img'},'assets/img'),h('option',{value:'gallery'},'assets/gallery'),h('option',{value:'docs'},'assets/docs')));
+      const dropzone=h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}},icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-crop'),h('strong',null,dragging?'Drop file here':target==='docs'?'Click or drag & drop PDF':'Click or drag & drop image'),h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Crop or upload original; LPCMS optimizes the local copy'),h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf':'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])}));
+      const result=out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')},out.error||out.message,out.url&&h(React.Fragment,null,h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:''}))));
       return h(React.Fragment,null,
-        targetField,
-        dropzone,
-        result,
-        pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setOut(null)},onOriginal:()=>uploadImageFile(pendingFile),onCrop:uploadImageFile})
+        h('div',{className:'admin-card'},h('h4',{className:'h5'},'Media library'),targetField,dropzone,result,pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setOut(null)},onOriginal:()=>uploadImageFile(pendingFile),onCrop:uploadImageFile})),
+        h('div',{className:'admin-card'},h('div',{className:'d-flex align-items-center justify-content-between gap-2 mb-2'},h('div',null,h('h4',{className:'h5 mb-1'},'Free image search'),h('div',{className:'small muted'},'Search free/open media, preview it, then import a local optimized copy with one click.')),h('span',{className:'plan-pill'},provider)),h('div',{className:'media-source-toolbar'},h('select',{className:'form-select',value:provider,onChange:e=>{setProvider(e.target.value);setResults([]);setPage(1)}},h('option',{value:'openverse'},'Openverse · no key'),h('option',{value:'pexels'},'Pexels'),h('option',{value:'pixabay'},'Pixabay'),h('option',{value:'unsplash'},'Unsplash')),h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search(1)},placeholder:'Search free images...'}),h('button',{className:'btn-cms',disabled:searching,onClick:()=>search(1)},searching?'Searching...':'Search')),h('div',{className:'topic-chips'},topics.map(t=>h('button',{type:'button',className:'topic-chip',key:t,onClick:()=>{setQ(t);search(1,t)}},t))),results.length>0&&h('div',{className:'free-media-grid'},results.map(item=>h('article',{className:'free-media-card',key:item.id||item.url},h('img',{src:item.thumb,alt:item.title||'',loading:'lazy'}),h('div',{className:'meta'},h('div',{className:'title'},item.title||'Free image'),h('div',{className:'credit'},[item.creator,item.source,item.license].filter(Boolean).join(' · ')),item.landing&&h('a',{className:'small',href:item.landing,target:'_blank',rel:'noopener noreferrer'},'Source / licence'),h('button',{className:'btn-ghost',disabled:!!importing||target==='docs',onClick:()=>importFree(item)},importing===(item.id||item.url)?'Importing...':'Import image'))))),results.length>0&&h('div',{className:'d-flex justify-content-between mt-3'},h('button',{className:'btn-ghost',disabled:searching||page<=1,onClick:()=>search(page-1)},'Previous'),h('span',{className:'small muted align-self-center'},'Page ',page),h('button',{className:'btn-ghost',disabled:searching,onClick:()=>search(page+1)},'Next'))),
+        h('div',{className:'admin-card'},h('h4',{className:'h6'},'AI image tools'),h('p',{className:'small muted'},'Prepare an image prompt and open a consumer AI image tool in a new tab. Download the generated image there, then drag it into Media above.'),h(Field,{label:'Image prompt'},h('textarea',{className:'form-control',rows:4,value:imagePrompt,onChange:e=>setImagePrompt(e.target.value)})),h('div',{className:'d-flex flex-wrap gap-2'},h('button',{className:'btn-ghost',type:'button',onClick:async()=>{try{await navigator.clipboard.writeText(imagePrompt);api.setNotice('Image prompt copied.')}catch(e){api.setNotice('Copy failed.')}}},'Copy prompt'),h('a',{className:'btn-ghost text-decoration-none',href:'https://chatgpt.com/',target:'_blank',rel:'noopener noreferrer'},'Open ChatGPT'),h('a',{className:'btn-ghost text-decoration-none',href:'https://copilot.microsoft.com/',target:'_blank',rel:'noopener noreferrer'},'Open Copilot'),h('a',{className:'btn-ghost text-decoration-none',href:'https://gemini.google.com/',target:'_blank',rel:'noopener noreferrer'},'Open Gemini'))),
+        api.isSuper&&h('div',{className:'admin-card'},h('h4',{className:'h6'},'Media source connections'),h('p',{className:'small muted'},'Openverse works without credentials. Enable other sources and add their API keys; saved keys are masked in the browser.'),['pexels','pixabay','unsplash'].map(name=>h('div',{className:'border rounded-4 p-3 mb-2',key:name},h(Bool,{api,path:'settings.mediaSources.'+name+'.enabled',label:'Enable '+name}),h(Txt,{api,path:'settings.mediaSources.'+name+'.apiKey',label:(get(api.data,'settings.mediaSources.'+name+'.apiKeySet')?'API key (saved - enter to replace)':'API key'),type:'password'}))))
       );
     }
+
+    function IconsTab({api}){
+      const groups=[['','All libraries'],['bi','Bootstrap Icons'],['material-symbols','Material Symbols'],['mdi','Material Design'],['tabler','Tabler'],['lucide','Lucide'],['fluent','Fluent UI']]; const [prefix,setPrefix]=useState(''); const [q,setQ]=useState('home'); const [icons,setIcons]=useState([]); const [busy,setBusy]=useState(false);
+      const targets=[]; [['features','Features'],['services','Services'],['process','Process']].forEach(([base,label])=>(api.data[base]?.items||[]).forEach((it,i)=>targets.push({path:`${base}.items.${i}.icon`,label:`${label}: ${it.title||('Item '+(i+1))}`}))); (api.data.footer?.social||[]).forEach((it,i)=>targets.push({path:`footer.social.${i}.icon`,label:`Footer social: ${it.label||('Item '+(i+1))}`})); const [target,setTarget]=useState(targets[0]?.path||'features.items.0.icon');
+      async function search(){if(!q.trim())return;setBusy(true);try{const r=await fetch('?api=icon-search&q='+encodeURIComponent(q.trim())+'&prefix='+encodeURIComponent(prefix));const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Icon search failed.');setIcons(j.icons||[])}catch(e){api.setNotice(e.message)}finally{setBusy(false)}}
+      return h(React.Fragment,null,h('div',{className:'admin-card'},h('h4',{className:'h5'},'Live icon libraries'),h('p',{className:'small muted'},'Search Iconify live collections and assign any open-source icon to feature, service, or process items. Existing Bootstrap icon classes continue to work.'),h('div',{className:'row g-2'},h('div',{className:'col-4'},h('select',{className:'form-select',value:prefix,onChange:e=>setPrefix(e.target.value)},groups.map(([v,l])=>h('option',{value:v,key:v||'all'},l)))),h('div',{className:'col-8'},h('div',{className:'d-flex gap-2'},h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search icons...'}),h('button',{className:'btn-cms',disabled:busy,onClick:search},busy?'...':'Search')))),h(Field,{label:'Apply selected icon to'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},targets.map(x=>h('option',{value:x.path,key:x.path},x.label)))),target&&h('div',{className:'d-flex align-items-center gap-2 mb-3'},h('strong',null,'Current:'),icon(get(api.data,target)||'bi bi-circle'),h('code',null,get(api.data,target)||'bi bi-circle')),icons.length>0?h('div',{className:'icon-picker-grid'},icons.map(ref=>h('button',{type:'button',className:'icon-pick',key:ref,title:'Use '+ref,onClick:()=>api.update(target,ref)},icon(ref),h('small',null,ref.split(':').pop())))):h('div',{className:'small muted'},'Search to load icons.')));
+    }
+
     function SeoTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.seo.title',label:'Default meta title'}), h(Field,{label:'Default meta description'}, h('textarea',{className:'form-control',rows:3,value:get(api.data,'settings.seo.description')||'',onChange:e=>api.update('settings.seo.description',e.target.value)})), h(Txt,{api,path:'settings.seo.keywords',label:'Keywords'}), h(Txt,{api,path:'settings.seo.image',label:'OG image'}), h(Txt,{api,path:'settings.seo.canonical',label:'Canonical override'}), h(Txt,{api,path:'settings.seo.robots',label:'Robots'}), h('p',{className:'small muted'},'Blog and product SEO fields live inside each item in JSON. Pretty routes: /blog/post-slug, /product/product-slug, and /page/page-slug. Fallback query route: ?slug=slug.')) }
-    function FormsTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.forms.emailTo',label:'Send form submissions to email'}), h(Bool,{api,path:'settings.forms.storeSubmissions',label:'Store submissions in data.json'}), h(Txt,{api,path:'settings.hcaptcha.siteKey',label:'hCaptcha site key'}), h(Txt,{api,path:'settings.hcaptcha.secret',label:'hCaptcha secret'}), h('p',{className:'small muted'},'The public API never exposes the hCaptcha secret.')) }
+    function FormsTab({api}){
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h5'},'Forms'),
+          h(Txt,{api,path:'settings.forms.emailTo',label:'Send form submissions to email'}),
+          h(Bool,{api,path:'settings.forms.storeSubmissions',label:'Store submissions in data.json'})
+        ),
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h6'},'Spam protection'),
+          h(Bool,{api,path:'settings.hcaptcha.enabled',label:'Enable hCaptcha on forms'}),
+          get(api.data,'settings.hcaptcha.enabled')&&h(React.Fragment,null,
+            h(Txt,{api,path:'settings.hcaptcha.siteKey',label:'hCaptcha site key'}),
+            h(Txt,{api,path:'settings.hcaptcha.secret',label:'hCaptcha secret'})
+          ),
+          h('p',{className:'small muted mb-0'},'hCaptcha is configured only here in Forms; it is no longer a general frontend Library toggle. The secret is never exposed publicly.')
+        )
+      );
+    }
+    function AiTab({api}){
+      const cfg=get(api.data,'settings.ai')||{};
+      const [prompt,setPrompt]=useState('Improve this content while keeping it concise and useful.');
+      const [tone,setTone]=useState('professional');
+      const [target,setTarget]=useState('hero.subtitle');
+      const [output,setOutput]=useState('');
+      const [busy,setBusy]=useState(false);
+      const targets=[
+        ['hero.title','Hero title'],['hero.subtitle','Hero subtitle'],['about.title','About title'],['about.text','About text'],['about.body','About body'],
+        ['services.title','Services title'],['features.title','Features title'],['products.title','Products title'],['booking.title','Booking title'],['pricing.title','Pricing title'],
+        ['contact.title','Contact title'],['contact.text','Contact text'],['settings.seo.title','SEO title'],['settings.seo.description','SEO description']
+      ];
+      const tier=cfg.accessTier||'free';
+
+      async function generate(){
+        setBusy(true);
+        setOutput('');
+        try{
+          const context=String(get(api.data,target)||'');
+          const r=await fetch('?api=ai-generate',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},
+            body:JSON.stringify({prompt,context,tone,target})
+          });
+          const j=await r.json();
+          if(!r.ok||!j.ok)throw new Error(j.error||'AI generation failed.');
+          setOutput(j.text||'');
+        }catch(err){
+          api.setNotice(err.message);
+        }finally{
+          setBusy(false);
+        }
+      }
+
+      async function copyPrompt(){
+        const text=`Task: ${prompt}\nTone: ${tone}\nTarget: ${target}\nCurrent content: ${String(get(api.data,target)||'')}`;
+        try{
+          await navigator.clipboard.writeText(text);
+          api.setNotice('AI prompt copied.');
+        }catch(err){
+          api.setNotice('Copy failed.');
+        }
+      }
+
+      function apply(){
+        if(!output.trim())return;
+        api.update(target,output.trim());
+        api.setNotice('AI content applied. Save JSON when ready.');
+      }
+
+      const intro=h('div',{className:'admin-card'},
+        h('div',{className:'d-flex align-items-start justify-content-between gap-2'},
+          h('div',null,
+            h('h4',{className:'h5 mb-1'},'AI writing tools'),
+            h('p',{className:'small muted mb-0'},'Write new copy, improve or shorten text, translate it, or prepare SEO-friendly content. The sparkle button also appears beside inline text when connected AI is enabled.')
+          ),
+          h('span',{className:'plan-pill'},cfg.enabled?(tier==='pro'?'Connected AI':'AI enabled'):'AI off')
+        ),
+        !api.isSuper?h('div',{className:'alert alert-light border mt-3 mb-0'},'Provider, API key and access mode are managed by the super administrator.'):null
+      );
+
+      let providerCard=null;
+      if(api.isSuper){
+        const connectedFields=tier==='pro'?h(React.Fragment,null,
+          h(Field,{label:'Provider'},h('select',{className:'form-select',value:cfg.provider||'openai',onChange:e=>api.update('settings.ai.provider',e.target.value)},
+            h('option',{value:'openai'},'OpenAI API'),
+            h('option',{value:'kimi'},'Kimi / Moonshot API'),
+            h('option',{value:'gemini'},'Google Gemini API'),
+            h('option',{value:'mistral'},'Mistral API'),
+            h('option',{value:'custom'},'Custom OpenAI-compatible API')
+          )),
+          h(Txt,{api,path:'settings.ai.model',label:'Model'}),
+          (cfg.provider||'openai')==='custom'?h(Txt,{api,path:'settings.ai.endpoint',label:'Endpoint'}):null,
+          h(Txt,{api,path:'settings.ai.apiKey',label:cfg.apiKeySet?'API key (saved - enter to replace)':'API key',type:'password'}),
+          h(Field,{label:'System instruction'},h('textarea',{className:'form-control',rows:4,value:cfg.systemPrompt||'',onChange:e=>api.update('settings.ai.systemPrompt',e.target.value)}))
+        ):null;
+        providerCard=h('div',{className:'admin-card technical-box'},
+          h('h4',{className:'h6'},'Super admin · AI provider'),
+          h(Bool,{api,path:'settings.ai.enabled',label:'Enable AI tools'}),
+          h(Field,{label:'Access mode'},h('select',{className:'form-select',value:tier,onChange:e=>api.update('settings.ai.accessTier',e.target.value)},
+            h('option',{value:'free'},'Free · copy prompt'),
+            h('option',{value:'pro'},'Pro · connected API')
+          )),
+          connectedFields
+        );
+      }
+
+      const generator=h('div',{className:'admin-card'},
+        h('h4',{className:'h6'},'Content generator'),
+        h(Field,{label:'Write into'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},...targets.map(([v,l])=>h('option',{key:v,value:v},l)))),
+        h(Field,{label:'Tone'},h('select',{className:'form-select',value:tone,onChange:e=>setTone(e.target.value)},...['professional','friendly','concise','premium','playful','technical','sales'].map(v=>h('option',{key:v,value:v},v)))),
+        h(Field,{label:'Instruction'},h('textarea',{className:'form-control',rows:4,value:prompt,onChange:e=>setPrompt(e.target.value)})),
+        h('div',{className:'d-flex gap-2 flex-wrap mb-3'},
+          h('button',{className:'btn-cms',disabled:busy||!cfg.enabled||tier!=='pro',onClick:generate},busy?'Generating...':'Generate with connected AI'),
+          h('button',{className:'btn-ghost',onClick:copyPrompt},'Copy prompt')
+        ),
+        h(Field,{label:'Generated content'},h('textarea',{className:'form-control ai-output',value:output,onChange:e=>setOutput(e.target.value)})),
+        h('button',{className:'btn-ghost',disabled:!output.trim(),onClick:apply},'Apply to selected content')
+      );
+
+      return h(React.Fragment,null,intro,providerCard,generator);
+    }
+
+    function PlanTab({api}){
+      const p=get(api.data,'settings.sitePlan')||{};
+      const selected=p.selected||'premium';
+      const plans=[
+        {id:'premium',title:'Premium',type:'Business website',gbp:p.premiumGbp||'3.50',eur:p.premiumEur||'4.00'},
+        {id:'premium-pro',title:'Premium Pro',type:'E-commerce website',gbp:p.premiumProGbp||'6.50',eur:p.premiumProEur||'7.00'}
+      ];
+      const fallback=(p.subdomain||'yourbusiness')+'.'+(p.platformDomain||'digitalpulse.click');
+
+      function loadDemo(id){
+        if(!confirm('Load the '+(id==='premium'?'Premium business':'Premium Pro e-commerce')+' demo settings? Existing content stays, but commerce mode may change.'))return;
+        api.update('settings.sitePlan.selected',id);
+        if(id==='premium'){
+          api.update('products.enabled',false);
+          api.update('products.shopEnabled',false);
+          api.update('products.cartEnabled',false);
+          api.update('products.basketEnabled',false);
+        }else{
+          api.update('products.enabled',true);
+          api.update('products.shopEnabled',true);
+          api.update('products.cartEnabled',true);
+          api.update('products.basketEnabled',true);
+          api.update('products.defaultPurchaseMode','checkout');
+          if(!(api.data.products?.items||[]).length)api.update('products.items',LPCMS_DEMO_PRODUCTS.slice(0,8));
+        }
+        api.setNotice('Demo mode loaded. Review it, then Save JSON.');
+      }
+
+      const planCards=plans.map(x=>h('div',{className:cls('plan-admin-card',selected===x.id&&'active'),key:x.id},
+        h('span',{className:'plan-badge'},x.type),
+        h('h5',{className:'mt-2'},x.title),
+        h('div',{className:'h4'},'£'+x.gbp,' / €'+x.eur,h('small',{className:'muted'},' / month')),
+        h('div',{className:'d-flex gap-2 flex-wrap'},
+          h('button',{className:selected===x.id?'btn-cms':'btn-ghost',onClick:()=>api.update('settings.sitePlan.selected',x.id)},selected===x.id?'Selected':'Select plan'),
+          h('button',{className:'btn-ghost',onClick:()=>loadDemo(x.id)},'Load demo')
+        )
+      ));
+
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h5'},'Plans & demo mode'),
+          h('p',{className:'small muted'},'Only super admin can choose the client plan or load a demo. Premium is the business-site mode; Premium Pro enables the e-commerce demo.'),
+          h('div',{className:'plan-admin-grid'},...planCards)
+        ),
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h6'},'Domain'),
+          h(Txt,{api,path:'settings.sitePlan.subdomain',label:'digitalpulse.click subdomain'}),
+          h(Txt,{api,path:'settings.sitePlan.customDomain',label:'Custom domain (optional)'}),
+          h(Txt,{api,path:'settings.sitePlan.platformDomain',label:'Platform domain'}),
+          h('div',{className:'alert alert-light border mb-0'},
+            'Client address: ',h('strong',null,p.customDomain||fallback),h('br'),
+            h('span',{className:'small muted'},'If the client does not buy a domain, their chosen subdomain is used on digitalpulse.click.')
+          )
+        )
+      );
+    }
+
+    function BookingTab({api}){
+      const d=api.data.booking||{};
+      const arr=d.services||[];
+      const days=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+
+      function upd(i,k,v){
+        const next=[...arr];
+        next[i]={...next[i],[k]:v};
+        api.update('booking.services',next);
+      }
+      function add(){
+        api.update('booking.services',[...arr,{id:'service-'+Date.now(),title:'New service',durationMinutes:60,price:0,enabled:true}]);
+      }
+
+      const serviceRows=arr.map((it,i)=>h('div',{className:'booking-admin-row',key:it.id||i},
+        h('div',{className:'row g-2'},
+          h('div',{className:'col-md-5'},h('input',{className:'form-control',value:it.title||'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Service'})),
+          h('div',{className:'col-md-3'},h('input',{className:'form-control',type:'number',value:it.durationMinutes||60,onChange:e=>upd(i,'durationMinutes',Number(e.target.value)),placeholder:'Minutes'})),
+          h('div',{className:'col-md-3'},h('input',{className:'form-control',type:'number',step:'0.01',value:it.price||0,onChange:e=>upd(i,'price',Number(e.target.value)),placeholder:'Price'})),
+          h('div',{className:'col-md-1'},h('button',{className:'mini-remove',onClick:()=>api.update('booking.services',arr.filter((_,x)=>x!==i))},icon('bi bi-x-lg')))
+        )
+      ));
+
+      const dayRows=days.map(day=>h(Field,{key:day,label:day.charAt(0).toUpperCase()+day.slice(1)+' times (comma separated)'},
+        h('input',{className:'form-control',value:(d.weeklySlots?.[day]||[]).join(', '),onChange:e=>api.update('booking.weeklySlots.'+day,e.target.value.split(',').map(x=>x.trim()).filter(Boolean))})
+      ));
+
+      const bookingRows=(d.bookings||[]).slice(-20).reverse().map(b=>h('div',{className:'booking-admin-row',key:b.id||b.code},
+        h('strong',null,b.date,' ',b.time,' · ',b.serviceName||b.serviceTitle||b.serviceId),
+        h('div',{className:'muted'},b.name,' · ',b.email,' · ',b.code)
+      ));
+
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h5'},'Booking → real-time confirmation'),
+          h(Bool,{api,path:'booking.enabled',label:'Enable booking section'}),
+          h(Txt,{api,path:'booking.title',label:'Title'}),
+          h(Txt,{api,path:'booking.subtitle',label:'Subtitle'}),
+          h(Field,{label:'Confirmation text'},h('textarea',{className:'form-control',rows:2,value:d.confirmationText||'',onChange:e=>api.update('booking.confirmationText',e.target.value)}))
+        ),
+        h('div',{className:'admin-card'},
+          h('div',{className:'d-flex justify-content-between mb-2'},h('h5',{className:'mb-0'},'Services'),h('button',{className:'btn-ghost',onClick:add},'Add service')),
+          ...serviceRows
+        ),
+        h('div',{className:'admin-card'},h('h5',null,'Weekly availability'),...dayRows),
+        api.isSuper?h('div',{className:'admin-card technical-box'},
+          h('h5',null,'Super admin · booking integrations'),
+          h(Txt,{api,path:'booking.technical.notifyEmail',label:'Notification email'}),
+          h(Txt,{api,path:'booking.technical.webhookUrl',label:'HTTPS webhook URL'})
+        ):null,
+        Array.isArray(d.bookings)?h('div',{className:'admin-card'},
+          h('h5',null,'Recent bookings'),
+          d.bookings.length?h('div',{className:'small'},...bookingRows):h('p',{className:'small muted mb-0'},'No bookings yet.')
+        ):null
+      );
+    }
+
+    function ChatbotTab({api}){
+      const d=api.data.chatbot||{};
+      const main=h('div',{className:'admin-card'},
+        h('h4',{className:'h5'},'AI chatbot'),
+        h('p',{className:'small muted'},'The public chatbot answers from website content, products, pricing, FAQs and booking services. It falls back to local site search when connected AI is unavailable.'),
+        h(Bool,{api,path:'chatbot.enabled',label:'Enable website chatbot'}),
+        h(Txt,{api,path:'chatbot.buttonText',label:'Button label'}),
+        h(Txt,{api,path:'chatbot.title',label:'Chat title'}),
+        h(Field,{label:'Welcome message'},h('textarea',{className:'form-control',rows:2,value:d.welcome||d.welcomeMessage||'',onChange:e=>api.update('chatbot.welcome',e.target.value)})),
+        h(Txt,{api,path:'chatbot.placeholder',label:'Input placeholder'}),
+        h(Field,{label:'Fallback reply'},h('textarea',{className:'form-control',rows:3,value:d.fallback||'',onChange:e=>api.update('chatbot.fallback',e.target.value)}))
+      );
+      const technical=api.isSuper?h('div',{className:'admin-card technical-box'},
+        h('h5',null,'Super admin · chatbot AI'),
+        h(Bool,{api,path:'chatbot.technical.aiEnabled',label:'Use connected AI when available'}),
+        h(Txt,{api,path:'chatbot.technical.maxContextChars',label:'Maximum site context characters',type:'number'}),
+        h(Field,{label:'Chatbot system instruction'},h('textarea',{className:'form-control',rows:5,value:get(api.data,'chatbot.technical.systemPrompt')||'',onChange:e=>api.update('chatbot.technical.systemPrompt',e.target.value)}))
+      ):null;
+      return h(React.Fragment,null,main,technical);
+    }
+
+    function AbandonedCartTab({api}){
+      const cfg=get(api.data,'settings.abandonedCart')||{};
+      const [tools,setTools]=useState(null);
+      const [busy,setBusy]=useState(false);
+
+      useEffect(()=>{
+        fetch('?api=abandoned-cart-tools',{headers:{'X-CMS-CSRF':api.csrf}})
+          .then(r=>r.json())
+          .then(j=>{if(j.ok)setTools(j);})
+          .catch(()=>{});
+      },[]);
+
+      async function run(action){
+        setBusy(true);
+        try{
+          const r=await fetch('?api=abandoned-cart-tools',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},
+            body:JSON.stringify({action})
+          });
+          const j=await r.json();
+          if(!r.ok||!j.ok)throw new Error(j.error||'Action failed.');
+          setTools(prev=>({...prev,...j,carts:j.carts||prev?.carts||[]}));
+          api.setNotice(action==='process'?`Reminder run complete: ${j.result?.sent||0} email(s) sent.`:(j.message||'Done'));
+        }catch(err){
+          api.setNotice(err.message);
+        }finally{
+          setBusy(false);
+        }
+      }
+
+      function gen(){
+        const a=new Uint8Array(24);
+        crypto.getRandomValues(a);
+        api.update('settings.abandonedCart.cronKey',Array.from(a,b=>b.toString(16).padStart(2,'0')).join(''));
+      }
+
+      const carts=(tools?.carts||[]).slice(0,30).map((c,i)=>h('div',{className:'booking-admin-row',key:c.token||i},
+        h('strong',null,c.email||'Unknown'),
+        h('div',{className:'small muted'},c.updatedAt||c.createdAt||'',c.completedAt?' · completed':'',c.firstSentAt?' · reminder 1 sent':'',c.secondSentAt?' · reminder 2 sent':'')
+      ));
+
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h5'},'Abandoned cart recovery'),
+          h(Bool,{api,path:'settings.abandonedCart.enabled',label:'Enable saved-cart reminder emails'}),
+          h('div',{className:'row g-2'},
+            h('div',{className:'col-6'},h(Txt,{api,path:'settings.abandonedCart.firstDelayMinutes',label:'First reminder (minutes)',type:'number'})),
+            h('div',{className:'col-6'},h(Txt,{api,path:'settings.abandonedCart.secondDelayMinutes',label:'Second reminder (minutes)',type:'number'}))
+          ),
+          h(Txt,{api,path:'settings.abandonedCart.firstSubject',label:'First email subject'}),
+          h(Field,{label:'First email message'},h('textarea',{className:'form-control',rows:3,value:cfg.firstMessage||'',onChange:e=>api.update('settings.abandonedCart.firstMessage',e.target.value)})),
+          h(Txt,{api,path:'settings.abandonedCart.secondSubject',label:'Second email subject'}),
+          h(Field,{label:'Second email message'},h('textarea',{className:'form-control',rows:3,value:cfg.secondMessage||'',onChange:e=>api.update('settings.abandonedCart.secondMessage',e.target.value)}))
+        ),
+        h('div',{className:'admin-card technical-box'},
+          h('h5',null,'Super admin · scheduler'),
+          h('p',{className:'small muted'},'For automatic reminders, call the scheduler URL from server cron. LPCMS also lets you run processing manually.'),
+          h(Txt,{api,path:'settings.abandonedCart.cronKey',label:cfg.cronKeySet?'Scheduler key (saved - enter to replace)':'Scheduler key'}),
+          h('div',{className:'d-flex gap-2 flex-wrap'},
+            h('button',{className:'btn-ghost',onClick:gen},'Generate key'),
+            h('button',{className:'btn-cms',disabled:busy,onClick:()=>run('process')},busy?'Processing...':'Process reminders now'),
+            h('button',{className:'btn-ghost',disabled:busy,onClick:()=>run('clear-completed')},'Clear completed')
+          ),
+          h('div',{className:'small muted mt-2'},'Endpoint: ?api=abandoned-cart-cron&key=YOUR_SCHEDULER_KEY')
+        ),
+        h('div',{className:'admin-card'},
+          h('h5',null,'Captured carts'),
+          h('p',{className:'small muted'},`${tools?.count??(tools?.carts||[]).length} cart(s) recorded.`),
+          ...carts
+        )
+      );
+    }
+
     function MailerTab({api}){
       const [diag,setDiag]=useState(null); const [logs,setLogs]=useState([]); const [to,setTo]=useState(api.email||''); const [busy,setBusy]=useState('');
       async function load(){try{const r=await fetch('?api=mailer-tools');const j=await r.json();if(j.ok){setDiag(j.status);setLogs(j.logs||[])}}catch(e){api.setNotice(e.message)}}
@@ -3664,13 +4862,26 @@ $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
       );
     }
 
-    function AppTab({api}){ return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.app.enabled',label:'Enable mobile app install option'}), h(Txt,{api,path:'settings.app.name',label:'App name'}), h(Txt,{api,path:'settings.app.shortName',label:'Short name'}), h(Txt,{api,path:'settings.app.icon',label:'App icon URL'}), h(Txt,{api,path:'settings.app.themeColor',label:'Theme color'}), h(Txt,{api,path:'settings.app.backgroundColor',label:'Background color'}), h(Txt,{api,path:'settings.app.androidInstallUrl',label:'Android install URL'}), h(Txt,{api,path:'settings.app.appleInstallUrl',label:'Apple install URL'}), h(Field,{label:'Offline message'}, h('textarea',{className:'form-control',rows:2,value:get(api.data,'settings.app.offlineMessage')||'',onChange:e=>api.update('settings.app.offlineMessage',e.target.value)})), h('p',{className:'small muted'},'Public guides: /?install=android and /?install=apple. PWA files are generated by index.php as /manifest.webmanifest and /service-worker.js.'))); }
+    function AppTab({api}){ return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.app.enabled',label:'Enable mobile app install option'}), h(Txt,{api,path:'settings.app.name',label:'App name'}), h(Txt,{api,path:'settings.app.shortName',label:'Short name'}), h(Txt,{api,path:'settings.app.icon',label:'App icon 512×512 URL'}), h(Txt,{api,path:'settings.app.icon192',label:'App icon 192×192 URL'}), h(Txt,{api,path:'settings.app.appleTouchIcon',label:'Apple touch icon 180×180 URL'}), h(Txt,{api,path:'settings.app.themeColor',label:'Theme color'}), h(Txt,{api,path:'settings.app.backgroundColor',label:'Background color'}), h(Txt,{api,path:'settings.app.androidInstallUrl',label:'Android install URL'}), h(Txt,{api,path:'settings.app.appleInstallUrl',label:'Apple install URL'}), h(Field,{label:'Offline message'}, h('textarea',{className:'form-control',rows:2,value:get(api.data,'settings.app.offlineMessage')||'',onChange:e=>api.update('settings.app.offlineMessage',e.target.value)})), h('p',{className:'small muted'},'Public guides: /?install=android and /?install=apple. PWA files are generated by index.php as /manifest.webmanifest and /service-worker.js.'))); }
 
     function CacheTab({api}){ const [stats,setStats]=useState(null); const [msg,setMsg]=useState(''); async function run(action){ setMsg('Working...'); const r=await fetch('?api=maintenance',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action})}); const j=await r.json(); setStats(j); setMsg(j.message||j.error||'Done'); } useEffect(()=>{ if(api.isSuper) run('stats'); },[]); return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.cache.enabled',label:'Enable anonymous page cache'}), h(Txt,{api,path:'settings.cache.htmlTtl',label:'HTML cache TTL seconds',type:'number'}), h(Bool,{api,path:'settings.cache.autoClearOnSave',label:'Clear cache after Save JSON'}), h(Txt,{api,path:'settings.cache.maxAgeDays',label:'Old cache cleanup days',type:'number'}), h('div',{className:'d-flex flex-wrap gap-2 mt-2'}, h('button',{className:'btn-cms',onClick:()=>run('stats')},'Refresh stats'), h('button',{className:'btn-ghost',onClick:()=>run('clear-cache')},'Clear cache'), h('button',{className:'btn-ghost',onClick:()=>run('cleanup-old-cache')},'Clean old cache')), msg&&h('p',{className:'small mt-3'},msg)), h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Media optimization settings'), h(Txt,{api,path:'settings.media.maxImageWidth',label:'Browser resize max width',type:'number'}), h(Txt,{api,path:'settings.media.avifQuality',label:'Browser AVIF quality 1-100',type:'number'}), h(Bool,{api,path:'settings.media.browserAvif',label:'Convert images to AVIF before upload in browser'}), h('p',{className:'small muted'},'Server uploads are protected and converted to AVIF when available. If AVIF is unavailable, original JPG/PNG/WebP files are accepted. Existing files are scanned here so you can monitor media weight.')), stats&&h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Stats'), h('pre',{className:'small mb-0',style:{whiteSpace:'pre-wrap'}}, JSON.stringify(stats.cache||stats.media?stats:null,null,2)))); }
 
     function UsersTab({api}){ const users=get(api.data,'settings.users.items')||[]; function upd(i,k,v){ const next=[...users]; next[i]={...next[i],[k]:v}; api.update('settings.users.items',next); } function add(){ api.update('settings.users.items',[...users,{email:'editor@example.com',name:'Editor',role:'editor',active:true}]); } return h(React.Fragment,null, h('div',{className:'alert alert-info'},'Super admin login: open /?admin, enter password LPCMS@admin, then confirm the 5-character code sent to raivis@63.lv. Editors use the footer email login link and can edit basic content only.'), users.map((u,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,u.email||'User'), (String(u.email||'').toLowerCase()!=='raivis@63.lv')&&h('button',{className:'btn-ghost',onClick:()=>api.update('settings.users.items',users.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:u.name||'',onChange:e=>upd(i,'name',e.target.value),placeholder:'Name'}), h('input',{className:'form-control mb-2',value:u.email||'',onChange:e=>upd(i,'email',e.target.value),placeholder:'email@example.com',disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}), h('select',{className:'form-select mb-2',value:u.role||'editor',onChange:e=>upd(i,'role',e.target.value),disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}, h('option',{value:'editor'},'Editor'), h('option',{value:'super'},'Super')), h(Bool,{api,path:`settings.users.items.${i}.active`,label:'Active'}))), h('button',{className:'btn-cms',onClick:add},'Add editor')); }
 
-    function LibrariesTab({api}){ return h(React.Fragment,null, Object.keys(api.data.settings.libraries||{}).map(k=>h(Bool,{key:k,api,path:'settings.libraries.'+k,label:k})), h(Txt,{api,path:'settings.analytics.ga4Id',label:'Google Analytics GA4 ID'}), h(Bool,{api,path:'settings.analytics.loadAfterCookieConsent',label:'Load GA only after cookie consent'}), h(Bool,{api,path:'settings.cookies.enabled',label:'Enable cookie banner'})); }
+    function LibrariesTab({api}){
+      return h(React.Fragment,null,
+        h('div',{className:'admin-card'},
+          h('h4',{className:'h5'},'Frontend libraries'),
+          Object.keys(api.data.settings.libraries||{}).filter(k=>k!=='hcaptcha').map(k=>h(Bool,{key:k,api,path:'settings.libraries.'+k,label:k})),
+          h('p',{className:'small muted mb-0'},'hCaptcha is intentionally managed under Forms only.')
+        ),
+        h('div',{className:'admin-card'},
+          h(Txt,{api,path:'settings.analytics.ga4Id',label:'Google Analytics GA4 ID'}),
+          h(Bool,{api,path:'settings.analytics.loadAfterCookieConsent',label:'Load GA only after cookie consent'}),
+          h(Bool,{api,path:'settings.cookies.enabled',label:'Enable cookie banner'})
+        )
+      );
+    }
     function RedirectsTab({api}){ const arr=api.data.redirects||[]; function upd(i,k,v){ const next=[...arr]; next[i]={...next[i],[k]:v}; api.update('redirects',next); } return h(React.Fragment,null, arr.map((r,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'}, h(Bool,{api,path:`redirects.${i}.enabled`,label:'Enabled'}), h('input',{className:'form-control mb-2',value:r.from||'',onChange:e=>upd(i,'from',e.target.value),placeholder:'/old'}), h('input',{className:'form-control mb-2',value:r.to||'',onChange:e=>upd(i,'to',e.target.value),placeholder:'/new'}), h('input',{className:'form-control mb-2',value:r.status||301,onChange:e=>upd(i,'status',parseInt(e.target.value||301,10)),placeholder:'301'}), h('button',{className:'btn-ghost',onClick:()=>api.update('redirects',arr.filter((_,x)=>x!==i))},'Remove'))), h('button',{className:'btn-cms',onClick:()=>api.update('redirects',[...arr,{from:'/old-page',to:'/',status:301,enabled:true}])},'Add redirect')); }
     function ServerTab({api}){ const status=api.boot.server||{}; async function sync(){ const r=await fetch('?api=sync-htaccess',{method:'POST',headers:{'X-CMS-CSRF':api.csrf}}); const j=await r.json(); if(j.server) api.setBoot({...api.boot,server:j.server}); api.setNotice(j.message||'Server config checked.'); } return h(React.Fragment,null, h('div',{className:'alert alert-info'},'index.php auto-generates root .htaccess and assets/.htaccess. Custom rules outside the FlatCMS marker block are preserved.'), h(Bool,{api,path:'settings.htaccess.autoSync',label:'Auto-sync .htaccess files'}), h(Bool,{api,path:'settings.htaccess.prettyUrls',label:'Pretty SEO URLs enabled'}), h(Bool,{api,path:'settings.htaccess.forceHttps',label:'Force HTTPS redirect'}), h(Bool,{api,path:'settings.htaccess.removeWww',label:'Redirect www to non-www'}), h(Txt,{api,path:'settings.htaccess.assetCacheDays',label:'Asset cache days',type:'number'}), h(Bool,{api,path:'settings.htaccess.protectJson',label:'Block direct access to data.json'}), h('button',{className:'btn-cms mt-2',onClick:sync},'Sync .htaccess now'), h('div',{className:'small muted mt-3'}, 'Root .htaccess: ', String(!!status.rootExists), ' / Assets .htaccess: ', String(!!status.assetsExists), ' / Root writable: ', String(!!status.rootWritable), ' / Assets writable: ', String(!!status.assetsWritable))); }
     function JsonTab({api}){ const [txt,setTxt]=useState(()=>JSON.stringify(api.data,null,2)); useEffect(()=>setTxt(JSON.stringify(api.data,null,2)),[api.data.version]); function apply(){ try{ api.replace(JSON.parse(txt)); }catch(e){ api.setNotice('JSON error: '+e.message); } } return h(React.Fragment,null, h(Field,{label:'Full data.json editor'}, h('textarea',{className:'form-control',rows:18,value:txt,onChange:e=>setTxt(e.target.value),spellCheck:false})), h('button',{className:'btn-cms me-2',onClick:apply},'Apply JSON'), h('button',{className:'btn-ghost',onClick:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(api.data,null,2)],{type:'application/json'}));a.download='data.json';a.click();}},'Download JSON')); }
