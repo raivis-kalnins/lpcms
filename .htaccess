@@ -17,10 +17,28 @@ FileETag None
   RewriteRule ^manifest\.webmanifest$ index.php?pwa=manifest [L,QSA]
   RewriteRule ^service-worker\.js$ index.php?pwa=sw [L,QSA]
 
+  # Repair legacy relative asset URLs saved before v0.11.12. New uploads are
+  # root-relative, but these rules keep older data working on /lv/, /de/blog/..., etc.
+  RewriteRule ^([A-Za-z]{2})/assets/(.*)$ assets/$2 [L,NC]
+  RewriteRule ^([A-Za-z]{2})/(blog|posts|product|products|page|pages)/assets/(.*)$ assets/$3 [L,NC]
+  RewriteRule ^([A-Za-z]{2})/(blog|posts|product|products|page|pages)/[A-Za-z0-9-]+/assets/(.*)$ assets/$3 [L,NC]
+  RewriteRule ^(blog|posts|product|products|page|pages)/assets/(.*)$ assets/$2 [L,NC]
+  RewriteRule ^(blog|posts|product|products|page|pages)/[A-Za-z0-9-]+/assets/(.*)$ assets/$2 [L,NC]
+
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
+
+  # Language-prefixed public URLs. English remains canonical at /; /en/ is accepted as an alias.
+  RewriteRule ^([A-Za-z]{2})/?$ index.php?cms_lang=$1 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/blog/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=blog&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/posts/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=blog&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/product/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=products&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/products/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=products&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/page/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=pages&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/pages/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=pages&slug=$2 [L,QSA,B]
+  RewriteRule ^([A-Za-z]{2})/([A-Za-z0-9-]+)/?$ index.php?cms_lang=$1&cms_route=pages&slug=$2 [L,QSA,B]
 
   # Pretty SEO URLs for JSON content.
   RewriteRule ^blog/([A-Za-z0-9-]+)/?$ index.php?cms_route=blog&slug=$1 [L,QSA,B]

@@ -10,14 +10,98 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.1 - Runtime/PWA fix for AI, booking, chatbot and commerce release**
+**v0.11.12 - complete admin localisation pass**
 
-This patch restores the public section/product component block required by the v0.11 feature set and fixes the default PWA icon/meta setup. It includes all v0.11 AI, booking, chatbot, cart recovery and commerce functionality.
+### v0.11.12 changes
+
+- Expanded admin localisation for Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic.
+- Added exact translations for long admin helper text and descriptions that previously stayed English or became mixed-language, including **E-commerce integrations**, checkout/webhook guidance, theme import/security, product technical help, media/AI, SEO, demo requests, abandoned-cart recovery, mailer, headless API, PWA and server sections.
+- Added exact translations for common admin statuses, prompts, confirmations, workflow actions, empty states and configuration guidance.
+- Expanded the fallback admin dictionary for short field labels and controls.
+- Admin fallback translation now performs a single pass over the original English text so translated Unicode words are not accidentally translated a second time or corrupted.
+- Content inside `<pre>` / `<code>` and technical routes/identifiers are preserved exactly. Provider and brand names, protocol names, API routes, URLs, JSON keys, SMTP/IBAN and similar technical standards intentionally remain unchanged.
+- English remains the default source/admin language when the root English site is active.
+
+**v0.11.10 - footer and app-install UI cleanup**
+
+### v0.11.10 changes
+
+- Removed the floating Install button; Android and Apple install actions now live only in the footer.
+- Footer copyright uses the © symbol.
+- Social links render as aligned icon-only circular buttons with accessible labels/tooltips.
+- Footer layout was rebalanced for desktop, tablet and mobile alignment.
+- Fixed a missing closing parenthesis in the React `InstallModal` render tree that caused `Uncaught SyntaxError: missing ) after argument list`.
+- Restores normal application rendering and Android / Apple install controls.
+- Release validation includes parsing the fully rendered inline browser script with Node.js.
+
+**v0.11.8 - visible Android / Apple app install controls**
+
+### v0.11.8 changes
+- Android and Apple install badges are visible in the public footer whenever the mobile app option is enabled, including while a Super Admin is logged in and previewing the website.
+- The floating Install button also remains available during admin preview.
+- Footer badges open platform-specific install actions: Android uses the native PWA install prompt when available; Apple opens Add to Home Screen instructions.
+- Install actions now preserve the active language URL and use translated UI labels.
+
+**v0.11.7 - language-aware editing, reliable English return route, and localised admin UI**
+
+
+### v0.11.7 changes
+
+- Inline editing is now language-aware. When a non-English language is active, editable public text is saved under that item/section’s `i18n.<language>` override while English remains the canonical source value.
+- Expanded language-aware editing to hero eyebrow/logo text, gallery alt text, pricing display text, contact address/hours, app/cookie public copy, rich text, blog SEO, products, booking services, chatbot questions and other public content fields.
+- Fixed the header language picker so selecting **English** from `/lv/`, `/de/`, `/fr/`, etc. reliably returns to the unprefixed English URL `/` (and preserves deep routes such as `/de/blog/post` → `/blog/post`).
+- Fixed internal root URL generation so English links do not produce a double slash.
+- The admin interface now follows the active site language. Main tabs, actions, field labels, accessibility labels, prompts and common technical controls use the bundled admin translation dictionaries for Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic. Provider/brand names, protocol names, API identifiers, URLs and JSON keys intentionally remain unchanged.
+- Admin shows the current **Editing language** beside the logged-in editor so it is clear which language version will be changed.
+- Rich-text link/image prompts and Super Admin confirmation dialogs now use the active admin language.
+- English remains the default/canonical site at `/`; translated content continues to use shareable `/xx/` language URLs.
+
+
+### v0.11.6 changes
+
+- English remains the canonical/default site content at `/`. The shipped public demo content is now translated for **Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic** when their language URL is active.
+- Translation coverage now includes the demo hero, section headings/copy, services, gallery labels, testimonials, product catalogue copy/attributes, pricing text, booking/demo-intake copy, blog content, FAQs, contact/CTA text, chat questions, checkout labels and other shipped public content in addition to the existing UI controls.
+- Language URLs and manual selection continue to use the bundled `assets/i18n.json` pack, while English remains the editable source language in `data.json`.
+- Fixed **Choose a free image** returning no usable results when the legacy Openverse search parameter is rejected.
+- Added **Free images · automatic** as the default source: Openverse first, Wikimedia Commons as an automatic no-key fallback.
+- Added direct **Wikimedia Commons · no key** source selection.
+- Fixed remote image imports always failing with **“The original image could not be saved.”** Remote provider downloads are temporary server files and are now copied into media storage correctly; `move_uploaded_file()` is reserved for actual browser uploads.
+- Free-image dialogs show provider/search errors inside the modal instead of silently leaving an empty grid, and show source/licence links before import.
+- Existing Pexels, Pixabay and Unsplash API-key sources remain available.
+- Removed the old `.pre-i18n` migration snapshots (`data.json.pre-i18n`, `.htaccess.pre-i18n`, and `index.php.pre-i18n`). They were backup copies only and are not runtime dependencies.
+
+### v0.11.4 changes
+- English remains the default language at `/`.
+- Shareable language routes: `/lv/`, `/ru/`, `/fr/`, `/es/`, `/de/`, `/pl/`, `/lt/`, `/et/`, `/da/`, `/no/`, `/sv/`, `/fi/`, and `/is/`.
+- Language prefixes are preserved on blog, product, and page routes.
+- Browser-language detection only selects supported languages and a manual choice is persisted.
+- Added `hreflang` language alternates and `x-default`.
+- Added French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish, and Icelandic alongside English, Latvian, and Russian.
+- Header language selector is now a circular active-flag button matching the Search control, with a compact flag/name dropdown.
+- Added the bundled `assets/i18n.json` translation pack for public controls and shipped content strings.
+
+**v0.11.3 - expanded Gallery/Testimonials demos, aligned product actions, and footer app-install badges**
+
+### v0.11.3 changes
+
+- Gallery ships with 9 demo images: 6 visible initially, then 3 on **Load more photos**.
+- Testimonials ships with 9 demo reviews: 6 visible initially, then 3 on **Load more testimonials**.
+- Product-card actions are bottom-aligned, compact and full-width for a cleaner catalogue grid.
+- Footer can show clickable Android and Apple install badges linked to the PWA install flow.
+- The footer install badges can be enabled/disabled in Super Admin under the App settings.
+
+This release turns LPCMS into a clearer two-plan website/e-commerce product while keeping technical configuration under super-admin control. It also repairs the public component bundle and adds the client demo onboarding workflow.
 
 Highlights:
 
-- **Runtime fix:** restores Services, FAQ, gallery, testimonials, product catalogue/filter components and the social share helper so the React app renders normally.
-- **PWA fix:** includes valid 512×512, 192×192 and Apple 180×180 PNG icons, plus the current mobile web-app meta tag.
+- **Catalogue render repair:** restores the complete public Products component and its price, variation, badge, filter, card, cart/quote and share helpers so the app no longer fails with `Products is not defined`.
+- **Public render repair:** restores Services, Gallery, Testimonials, FAQ and load-more components so the React app no longer fails with `Services is not defined`.
+- **Blog demo:** ships with 9 demo posts, shows 6 initially, and loads 3 more per click.
+- **Visitor chat:** choose **AI chatbot** or **WhatsApp**, place the launcher bottom-left or bottom-right, and configure suggested chatbot questions.
+- **Client demo intake:** a four-step public form collects business details, copy, products, logo, branding, chat choice and booking needs, then creates a private draft for Super Admin review.
+- **Approval and billing:** Super Admin can approve/build the submitted draft and then send the client a plan billing email with an invoice reference and configurable payment instructions.
+- **PWA repair:** valid 192px, 512px and Apple touch PNG icons are included and the modern mobile web-app meta tag is present.
+
 - **Premium** is the business-website plan at **£3.50/month or €4/month**.
 - **Premium Pro** is the e-commerce plan at **£6.50/month or €7/month**.
 - Pricing is a simple **two-column comparison** and includes install support for **Android & Apple via PWA**.
@@ -165,7 +249,7 @@ The response format is:
   "resource": "products",
   "slug": null,
   "data": {},
-  "version": "0.11.1"
+  "version": "0.11.6"
 }
 ```
 

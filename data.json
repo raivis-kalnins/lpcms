@@ -1,5 +1,5 @@
 {
-  "version": "0.11.1",
+  "version": "0.11.12",
   "settings": {
     "siteName": "Flat React JSON CMS",
     "baseUrl": "",
@@ -7,15 +7,73 @@
     "languages": [
       {
         "code": "en",
-        "label": "EN"
+        "label": "EN",
+        "name": "English"
       },
       {
         "code": "lv",
-        "label": "LV"
+        "label": "LV",
+        "name": "Latviešu"
       },
       {
         "code": "ru",
-        "label": "RU"
+        "label": "RU",
+        "name": "Русский"
+      },
+      {
+        "code": "fr",
+        "label": "FR",
+        "name": "Français"
+      },
+      {
+        "code": "es",
+        "label": "ES",
+        "name": "Español"
+      },
+      {
+        "code": "de",
+        "label": "DE",
+        "name": "Deutsch"
+      },
+      {
+        "code": "pl",
+        "label": "PL",
+        "name": "Polski"
+      },
+      {
+        "code": "lt",
+        "label": "LT",
+        "name": "Lietuvių"
+      },
+      {
+        "code": "et",
+        "label": "ET",
+        "name": "Eesti"
+      },
+      {
+        "code": "da",
+        "label": "DA",
+        "name": "Dansk"
+      },
+      {
+        "code": "no",
+        "label": "NO",
+        "name": "Norsk"
+      },
+      {
+        "code": "sv",
+        "label": "SV",
+        "name": "Svenska"
+      },
+      {
+        "code": "fi",
+        "label": "FI",
+        "name": "Suomi"
+      },
+      {
+        "code": "is",
+        "label": "IS",
+        "name": "Íslenska"
       }
     ],
     "branding": {
@@ -154,12 +212,14 @@
       "description": "Install this website as a mobile app.",
       "themeColor": "#0d6efd",
       "backgroundColor": "#ffffff",
-      "icon": "/assets/img/app-icon.png",
+      "icon": "/assets/img/app-icon-512.png",
       "androidInstallUrl": "/?install=android",
       "appleInstallUrl": "/?install=apple",
       "offlineMessage": "You are offline. Please reconnect to continue editing.",
       "icon192": "/assets/img/app-icon-192.png",
-      "appleTouchIcon": "/assets/img/apple-touch-icon.png"
+      "icon512": "/assets/img/app-icon-512.png",
+      "appleIcon": "/assets/img/apple-touch-icon.png",
+      "footerBadgesEnabled": true
     },
     "cache": {
       "enabled": true,
@@ -189,21 +249,32 @@
       "submissions": []
     },
     "mediaSources": {
-      "provider": "openverse",
+      "provider": "free",
+      "free": {
+        "enabled": true
+      },
       "openverse": {
         "enabled": true
       },
+      "commons": {
+        "enabled": true
+      },
       "pexels": {
-        "enabled": false,
+        "enabled": true,
         "apiKey": ""
       },
       "pixabay": {
-        "enabled": false,
+        "enabled": true,
         "apiKey": ""
       },
       "unsplash": {
-        "enabled": false,
+        "enabled": true,
         "apiKey": ""
+      },
+      "proxy": {
+        "enabled": true,
+        "baseUrl": "https://proxy.getinstantimages.com/api/",
+        "schemaVersion": "7.2.0"
       }
     },
     "ai": {
@@ -228,6 +299,7 @@
       "testimonials",
       "products",
       "pricing",
+      "demoIntake",
       "blog",
       "faq",
       "contact",
@@ -255,7 +327,8 @@
       "cards": "1",
       "contentList": "1",
       "logos": "1",
-      "booking": "1"
+      "booking": "1",
+      "demoIntake": "1"
     },
     "sitePlan": {
       "selected": "premium",
@@ -277,6 +350,19 @@
       "secondMessage": "A quick reminder that your saved cart is still available. Return to the shop whenever you are ready.",
       "cronKey": "",
       "carts": []
+    },
+    "demoIntakeAdmin": {
+      "notifyEmail": "",
+      "billingSubject": "Your Digital Pulse website plan is ready",
+      "billingMessage": "Your website demo has been approved and prepared. Please use the billing details below to activate the selected monthly plan.",
+      "paymentInstructions": "Add your payment link, bank transfer details, or other billing instructions here.",
+      "invoicePrefix": "DP",
+      "dueDays": 7,
+      "requests": []
+    },
+    "localization": {
+      "autoDetect": true,
+      "persistChoice": true
     }
   },
   "header": {
@@ -451,7 +537,7 @@
           "Custom domain or yourname.digitalpulse.click"
         ],
         "buttonText": "Choose Premium",
-        "buttonHref": "#contact"
+        "buttonHref": "#demo-request"
       },
       {
         "title": "Premium Pro",
@@ -469,7 +555,7 @@
           "Booking and AI chatbot modules"
         ],
         "buttonText": "Choose Premium Pro",
-        "buttonHref": "#contact"
+        "buttonHref": "#demo-request"
       }
     ]
   },
@@ -530,23 +616,48 @@
     "enabled": true,
     "title": "Gallery",
     "subtitle": "Directory-based photos from assets/gallery or uploaded files.",
-    "batch": 6,
+    "batch": 3,
     "showButton": true,
     "buttonText": "Load more photos",
     "items": [
       {
         "src": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80",
-        "alt": "Office workspace"
+        "alt": "Modern office workspace"
       },
       {
         "src": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80",
-        "alt": "Team meeting"
+        "alt": "Team planning meeting"
       },
       {
         "src": "https://images.unsplash.com/photo-1521737852567-6949f3f9f2b5?auto=format&fit=crop&w=900&q=80",
-        "alt": "Creative team"
+        "alt": "Creative team collaboration"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80",
+        "alt": "Bright studio office"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
+        "alt": "Contemporary business interior"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=80",
+        "alt": "Open workspace and team"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80",
+        "alt": "Team working together"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
+        "alt": "Business consultation"
+      },
+      {
+        "src": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80",
+        "alt": "Project presentation meeting"
       }
-    ]
+    ],
+    "homeLimit": 6
   },
   "testimonials": {
     "enabled": true,
@@ -557,12 +668,61 @@
     "buttonText": "Load more testimonials",
     "items": [
       {
-        "name": "Client Name",
-        "role": "Founder",
-        "text": "This CMS gives us a simple editing flow without a database.",
+        "name": "Olivia Carter",
+        "role": "Founder, North & Co.",
+        "text": "The website was simple to review and update, and the whole launch process felt organised from the first draft.",
+        "photo": ""
+      },
+      {
+        "name": "Daniel Wright",
+        "role": "Operations Manager",
+        "text": "We can manage everyday content ourselves while the technical settings stay safely out of the way.",
+        "photo": ""
+      },
+      {
+        "name": "Sophie Bennett",
+        "role": "Studio Director",
+        "text": "The mobile layout is clean, fast and much easier for our customers to use than our previous site.",
+        "photo": ""
+      },
+      {
+        "name": "James Patel",
+        "role": "Retail Owner",
+        "text": "Products, enquiries and quote requests are all in one place now, which has made daily administration much simpler.",
+        "photo": ""
+      },
+      {
+        "name": "Amelia Green",
+        "role": "Marketing Lead",
+        "text": "Inline editing means our team can keep promotions and landing page content current without waiting for a developer.",
+        "photo": ""
+      },
+      {
+        "name": "Noah Evans",
+        "role": "Managing Director",
+        "text": "The demo gave us a clear picture of the finished website before approval, which made the decision process straightforward.",
+        "photo": ""
+      },
+      {
+        "name": "Emily Roberts",
+        "role": "Consultant",
+        "text": "Booking confirmations and the website chat options give clients a much smoother way to get in touch.",
+        "photo": ""
+      },
+      {
+        "name": "Lucas Martin",
+        "role": "E-commerce Manager",
+        "text": "The catalogue controls are practical and the checkout experience works well across desktop and mobile.",
+        "photo": ""
+      },
+      {
+        "name": "Grace Thompson",
+        "role": "Business Owner",
+        "text": "It feels like a professional website builder without making the client-facing admin unnecessarily complicated.",
         "photo": ""
       }
-    ]
+    ],
+    "homeLimit": 6
   },
   "products": {
     "enabled": true,
@@ -1845,7 +2005,7 @@
   "blog": {
     "enabled": true,
     "title": "Blog",
-    "subtitle": "JSON posts with modal views, SEO fields, and share buttons.",
+    "subtitle": "Nine demo posts with six shown first and three more per click.",
     "batch": 3,
     "showButton": true,
     "buttonText": "Load more posts",
@@ -1853,17 +2013,122 @@
       {
         "title": "How this flat CMS works",
         "slug": "how-flat-cms-works",
-        "date": "2026-06-26",
-        "image": "",
-        "excerpt": "PHP handles JSON storage and admin APIs. React renders the one-page DOM.",
-        "body": "<p>This CMS keeps content in JSON and renders it with React. The same index.php serves the frontend, APIs, admin login, uploads, forms, redirects, and SEO metadata.</p>",
+        "date": "2026-08-19",
+        "image": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "PHP handles JSON storage and admin APIs while React renders the public website.",
+        "body": "<p>This CMS keeps content in JSON and renders it with React. The same index.php serves the frontend, APIs, admin login, uploads, forms, redirects, SEO metadata and app features.</p>",
         "seo": {
           "title": "How this flat CMS works",
-          "description": "Learn how a one-file React and PHP flat CMS works.",
-          "image": ""
+          "description": "PHP handles JSON storage and admin APIs while React renders the public website.",
+          "image": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Planning a business website that converts",
+        "slug": "planning-business-website-that-converts",
+        "date": "2026-08-12",
+        "image": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Start with one clear goal, a simple path to contact, and content that answers real customer questions.",
+        "body": "<p>A useful business website makes the next step obvious. Lead with the customer problem, explain the service in plain language, show trust signals, and finish each important section with a clear action such as booking, calling or requesting a quote.</p>",
+        "seo": {
+          "title": "Planning a business website that converts",
+          "description": "Start with one clear goal, a simple path to contact, and content that answers real customer questions.",
+          "image": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Business website or online shop?",
+        "slug": "business-website-or-online-shop",
+        "date": "2026-08-05",
+        "image": "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Choose Premium for a service-led site and Premium Pro when visitors need products, cart and checkout.",
+        "body": "<p>A business website is ideal for presenting services, enquiries, booking and company information. An e-commerce website adds catalogue, product variations, cart, shipping, discounts and checkout. Start with the flow your customers actually need.</p>",
+        "seo": {
+          "title": "Business website or online shop?",
+          "description": "Choose Premium for a service-led site and Premium Pro when visitors need products, cart and checkout.",
+          "image": "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Writing clearer pages with AI assistance",
+        "slug": "writing-clearer-pages-with-ai",
+        "date": "2026-07-29",
+        "image": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Use AI to draft, shorten, rewrite and translate content while keeping final approval with the website owner.",
+        "body": "<p>AI works best as an editing assistant. Give it accurate business facts, ask for a specific tone and audience, then review the result before publishing. This keeps pages consistent without inventing services, prices or promises.</p>",
+        "seo": {
+          "title": "Writing clearer pages with AI assistance",
+          "description": "Use AI to draft, shorten, rewrite and translate content while keeping final approval with the website owner.",
+          "image": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Why abandoned-cart reminders matter",
+        "slug": "why-abandoned-cart-reminders-matter",
+        "date": "2026-07-22",
+        "image": "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "A polite reminder can bring shoppers back when they were interrupted before checkout.",
+        "body": "<p>Cart recovery should be helpful rather than aggressive. Save the customer cart only after an email is supplied, send a first reminder after a reasonable delay, and use a second reminder later if the order is still incomplete.</p>",
+        "seo": {
+          "title": "Why abandoned-cart reminders matter",
+          "description": "A polite reminder can bring shoppers back when they were interrupted before checkout.",
+          "image": "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Getting an online shop ready for launch",
+        "slug": "getting-online-shop-ready-for-launch",
+        "date": "2026-07-15",
+        "image": "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Check products, prices, delivery, discounts, payment instructions and order emails before opening the shop.",
+        "body": "<p>Before launch, test a complete purchase on mobile and desktop. Confirm variation pricing, stock behaviour, shipping costs, discount rules, checkout totals and the messages received by both the customer and administrator.</p>",
+        "seo": {
+          "title": "Getting an online shop ready for launch",
+          "description": "Check products, prices, delivery, discounts, payment instructions and order emails before opening the shop.",
+          "image": "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Install your website like an app",
+        "slug": "install-your-website-like-an-app",
+        "date": "2026-07-08",
+        "image": "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "A progressive web app lets visitors add the website to Android or Apple home screens.",
+        "body": "<p>An installable website gives customers a convenient home-screen icon without requiring a traditional app-store release. Keep the manifest icons valid, serve the site securely over HTTPS and provide simple Android and Apple install guidance.</p>",
+        "seo": {
+          "title": "Install your website like an app",
+          "description": "A progressive web app lets visitors add the website to Android or Apple home screens.",
+          "image": "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "Real-time booking reduces admin",
+        "slug": "real-time-booking-reduces-admin",
+        "date": "2026-07-01",
+        "image": "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Let visitors choose an available service, date and time and receive confirmation immediately.",
+        "body": "<p>A clear booking flow removes back-and-forth messages. Publish only genuine availability, capture the details needed to deliver the appointment, and send confirmation to the customer and the business as soon as the slot is reserved.</p>",
+        "seo": {
+          "title": "Real-time booking reduces admin",
+          "description": "Let visitors choose an available service, date and time and receive confirmation immediately.",
+          "image": "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      {
+        "title": "WhatsApp chat or AI chatbot?",
+        "slug": "whatsapp-chat-or-ai-chatbot",
+        "date": "2026-06-24",
+        "image": "https://images.unsplash.com/photo-1525182008055-f88b95ff7980?auto=format&fit=crop&w=900&q=80",
+        "excerpt": "Use WhatsApp for direct human conversation or an AI chatbot for instant answers from approved website content.",
+        "body": "<p>WhatsApp is a strong choice when a person should take over the conversation quickly. An AI chatbot is useful for repeated questions about services, products, pricing and booking. The best option depends on how the business wants to support visitors.</p>",
+        "seo": {
+          "title": "WhatsApp chat or AI chatbot?",
+          "description": "Use WhatsApp for direct human conversation or an AI chatbot for instant answers from approved website content.",
+          "image": "https://images.unsplash.com/photo-1525182008055-f88b95ff7980?auto=format&fit=crop&w=900&q=80"
         }
       }
-    ]
+    ],
+    "homeLimit": 6
   },
   "pages": {
     "enabled": true,
@@ -1904,7 +2169,7 @@
     }
   },
   "footer": {
-    "copy": "Copyright {year} FlatCMS. All rights reserved.",
+    "copy": "© {year} FlatCMS. All rights reserved.",
     "menu": [
       {
         "label": "Privacy",
@@ -2069,7 +2334,7 @@
     "bookings": []
   },
   "chatbot": {
-    "enabled": false,
+    "enabled": true,
     "buttonText": "Ask AI",
     "title": "How can we help?",
     "welcome": "Hi! Ask me about our services, products, prices, booking, or contact details.",
@@ -2079,6 +2344,47 @@
       "aiEnabled": true,
       "maxContextChars": 9000,
       "systemPrompt": "You are the website assistant. Answer only from the supplied website knowledge, keep answers concise, do not invent facts, reply in the visitor language, and suggest booking or contact when useful."
+    },
+    "mode": "chatbot",
+    "position": "left",
+    "suggestedQuestions": [
+      "What services do you offer?",
+      "How much does it cost?",
+      "Can I book an appointment?",
+      "How do I contact you?"
+    ],
+    "whatsapp": {
+      "number": "",
+      "buttonText": "WhatsApp",
+      "message": "Hi! I would like to ask about your services."
     }
+  },
+  "demoIntake": {
+    "enabled": true,
+    "title": "Get a ready website demo",
+    "subtitle": "Complete four short steps with your business details, content and logo. A private draft is generated for Super Admin review before anything is published.",
+    "buttonText": "Create my demo request",
+    "thankYou": "Thank you. Your website draft was created and sent for administrator review.",
+    "privacyText": "I confirm that I am allowed to provide this business information and logo for preparing my website demo.",
+    "plans": [
+      {
+        "id": "premium",
+        "title": "Premium",
+        "description": "Business website",
+        "price": "£3.50 / €4 per month"
+      },
+      {
+        "id": "premium-pro",
+        "title": "Premium Pro",
+        "description": "E-commerce website",
+        "price": "£6.50 / €7 per month"
+      }
+    ],
+    "steps": [
+      "Your business",
+      "Website content",
+      "Branding & tools",
+      "Review"
+    ]
   }
 }
