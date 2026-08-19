@@ -10,9 +10,14 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.12 - complete admin localisation pass**
+**v0.11.13 - admin showcase and dev4.click domain options**
 
-### v0.11.12 changes
+### v0.11.13 changes
+
+- Added a multilingual **How the admin works** section immediately before Pricing, with three admin UI screenshots, domain options and an Editor vs Super Admin capability table.
+- Added the free `{custom_name}.dev4.click` subdomain option and clear support for connecting domains from Name.com, NIC.LV or any other registrar/provider.
+- Updated the default platform domain from `digitalpulse.click` to `dev4.click`.
+- Added complete translations for the new public/admin showcase copy across every supported language.
 
 - Expanded admin localisation for Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic.
 - Added exact translations for long admin helper text and descriptions that previously stayed English or became mixed-language, including **E-commerce integrations**, checkout/webhook guidance, theme import/security, product technical help, media/AI, SEO, demo requests, abandoned-cart recovery, mailer, headless API, PWA and server sections.
@@ -105,7 +110,7 @@ Highlights:
 - **Premium** is the business-website plan at **£3.50/month or €4/month**.
 - **Premium Pro** is the e-commerce plan at **£6.50/month or €7/month**.
 - Pricing is a simple **two-column comparison** and includes install support for **Android & Apple via PWA**.
-- Super admin can select the client plan, load the matching business/e-commerce demo, and configure the fallback address `chosenname.digitalpulse.click` when no custom domain is used.
+- Super admin can select the client plan, load the matching business/e-commerce demo, and configure the fallback address `chosenname.dev4.click` when no custom domain is used.
 - Editors keep day-to-day content, media, products, booking and chatbot presentation controls. SMTP, provider keys, raw commerce configuration, direct checkout URLs, plan/demo controls, server tools and other infrastructure settings are **super-admin-only**.
 - **AI writing tools** can write, improve, shorten, simplify, change tone, translate and prepare SEO-friendly copy. AI actions are available from the AI Writer panel, inline editable text, and the rich-text editor.
 - **Visual content blocks** now include image cards, content lists and logo strips, with visual section enable/layout controls.

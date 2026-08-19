@@ -1,5 +1,5 @@
 {
-  "version": "0.11.12",
+  "version": "0.11.13",
   "settings": {
     "siteName": "Flat React JSON CMS",
     "baseUrl": "",
@@ -298,6 +298,7 @@
       "gallery",
       "testimonials",
       "products",
+      "adminShowcase",
       "pricing",
       "demoIntake",
       "blog",
@@ -328,11 +329,12 @@
       "contentList": "1",
       "logos": "1",
       "booking": "1",
-      "demoIntake": "1"
+      "demoIntake": "1",
+      "adminShowcase": "1"
     },
     "sitePlan": {
       "selected": "premium",
-      "platformDomain": "digitalpulse.click",
+      "platformDomain": "dev4.click",
       "subdomain": "yourbusiness",
       "customDomain": "",
       "premiumGbp": "3.50",
@@ -516,6 +518,138 @@
       }
     ]
   },
+  "adminShowcase": {
+    "enabled": true,
+    "title": "Manage your website without touching code",
+    "subtitle": "Edit content on the page or in Admin. Daily changes are simple and technical settings stay protected.",
+    "domainTitle": "Free subdomain or your own domain",
+    "domainText": "Start free with {custom_name}.dev4.click, or connect a domain from Name.com, NIC.LV or any other domain provider.",
+    "domainOptions": [
+      {
+        "title": "Free subdomain",
+        "text": "Choose your name and publish without buying a domain.",
+        "example": "{custom_name}.dev4.click",
+        "icon": "bi bi-globe2"
+      },
+      {
+        "title": "Own domain",
+        "text": "Connect any domain you already own.",
+        "example": "yourcompany.com · yourcompany.lv · any TLD",
+        "icon": "bi bi-link-45deg"
+      }
+    ],
+    "items": [
+      {
+        "title": "Site & content",
+        "text": "Manage site identity, languages, sections and app settings.",
+        "image": "/assets/img/admin/en/overview.png",
+        "images": {
+          "en": "/assets/img/admin/en/overview.png",
+          "lv": "/assets/img/admin/lv/overview.png",
+          "ru": "/assets/img/admin/ru/overview.png",
+          "fr": "/assets/img/admin/fr/overview.png",
+          "es": "/assets/img/admin/es/overview.png",
+          "de": "/assets/img/admin/de/overview.png",
+          "pl": "/assets/img/admin/pl/overview.png",
+          "lt": "/assets/img/admin/lt/overview.png",
+          "et": "/assets/img/admin/et/overview.png",
+          "da": "/assets/img/admin/da/overview.png",
+          "no": "/assets/img/admin/no/overview.png",
+          "sv": "/assets/img/admin/sv/overview.png",
+          "fi": "/assets/img/admin/fi/overview.png",
+          "is": "/assets/img/admin/is/overview.png"
+        }
+      },
+      {
+        "title": "Content & media",
+        "text": "Edit text, sections and images with inline editing or Admin fields.",
+        "image": "/assets/img/admin/en/content.png",
+        "images": {
+          "en": "/assets/img/admin/en/content.png",
+          "lv": "/assets/img/admin/lv/content.png",
+          "ru": "/assets/img/admin/ru/content.png",
+          "fr": "/assets/img/admin/fr/content.png",
+          "es": "/assets/img/admin/es/content.png",
+          "de": "/assets/img/admin/de/content.png",
+          "pl": "/assets/img/admin/pl/content.png",
+          "lt": "/assets/img/admin/lt/content.png",
+          "et": "/assets/img/admin/et/content.png",
+          "da": "/assets/img/admin/da/content.png",
+          "no": "/assets/img/admin/no/content.png",
+          "sv": "/assets/img/admin/sv/content.png",
+          "fi": "/assets/img/admin/fi/content.png",
+          "is": "/assets/img/admin/is/content.png"
+        }
+      },
+      {
+        "title": "Shop & integrations",
+        "text": "Manage products, booking, chat, checkout and integrations.",
+        "image": "/assets/img/admin/en/commerce.png",
+        "images": {
+          "en": "/assets/img/admin/en/commerce.png",
+          "lv": "/assets/img/admin/lv/commerce.png",
+          "ru": "/assets/img/admin/ru/commerce.png",
+          "fr": "/assets/img/admin/fr/commerce.png",
+          "es": "/assets/img/admin/es/commerce.png",
+          "de": "/assets/img/admin/de/commerce.png",
+          "pl": "/assets/img/admin/pl/commerce.png",
+          "lt": "/assets/img/admin/lt/commerce.png",
+          "et": "/assets/img/admin/et/commerce.png",
+          "da": "/assets/img/admin/da/commerce.png",
+          "no": "/assets/img/admin/no/commerce.png",
+          "sv": "/assets/img/admin/sv/commerce.png",
+          "fi": "/assets/img/admin/fi/commerce.png",
+          "is": "/assets/img/admin/is/commerce.png"
+        }
+      }
+    ],
+    "tableTitle": "What can you manage?",
+    "tableSubtitle": "Editors get simple controls. Super Admin keeps technical settings protected.",
+    "rows": [
+      {
+        "title": "Text, images and sections",
+        "editor": true,
+        "super": true,
+        "ease": "Click or use simple fields"
+      },
+      {
+        "title": "Blog, SEO and languages",
+        "editor": true,
+        "super": true,
+        "ease": "Edit each language with its own URL"
+      },
+      {
+        "title": "Products and e-commerce",
+        "editor": true,
+        "super": true,
+        "ease": "Manage cards, prices, stock and variations"
+      },
+      {
+        "title": "Booking and AI chat / WhatsApp",
+        "editor": true,
+        "super": true,
+        "ease": "Switch on and edit content"
+      },
+      {
+        "title": "Domains and deployment",
+        "editor": false,
+        "super": true,
+        "ease": "Free subdomain or connect your domain"
+      },
+      {
+        "title": "SMTP, API keys and integrations",
+        "editor": false,
+        "super": true,
+        "ease": "Protected technical settings"
+      },
+      {
+        "title": "Plans, demos and client billing",
+        "editor": false,
+        "super": true,
+        "ease": "Super Admin approval workflow"
+      }
+    ]
+  },
   "pricing": {
     "enabled": true,
     "title": "Simple plans for your website",
@@ -534,7 +668,7 @@
           "Contact forms",
           "Theme and media tools",
           "Install on Android & Apple (PWA)",
-          "Custom domain or yourname.digitalpulse.click"
+          "Free {custom_name}.dev4.click subdomain or your own domain"
         ],
         "buttonText": "Choose Premium",
         "buttonHref": "#demo-request"
