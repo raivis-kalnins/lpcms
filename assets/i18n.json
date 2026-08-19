@@ -1,5 +1,5 @@
 {
-  "version": "0.11.13",
+  "version": "0.11.14",
   "languages": [
     {
       "code": "en",
@@ -623,7 +623,14 @@
       "Example domain": "Domēna piemērs",
       "New task": "Jauns uzdevums",
       "Simple fields": "Vienkārši lauki",
-      "Title": "Virsraksts"
+      "Title": "Virsraksts",
+      "Highlights": "Galvenais",
+      "Products": "Produkti",
+      "Admin & editing": "Administrēšana un rediģēšana",
+      "Pricing": "Cenas",
+      "Free demo": "Bezmaksas demo",
+      "FAQ": "Biežākie jautājumi",
+      "Newest": "Jaunākie"
     },
     "ru": {
       "Home": "Главная",
@@ -1174,7 +1181,14 @@
       "Example domain": "Пример домена",
       "New task": "Новая задача",
       "Simple fields": "Простые поля",
-      "Title": "Заголовок"
+      "Title": "Заголовок",
+      "Highlights": "Главное",
+      "Products": "Товары",
+      "Admin & editing": "Администрирование и редактирование",
+      "Pricing": "Тарифы",
+      "Free demo": "Бесплатная демо-версия",
+      "FAQ": "Частые вопросы",
+      "Newest": "Новейшие"
     },
     "fr": {
       "Home": "Accueil",
@@ -1725,7 +1739,14 @@
       "Example domain": "Exemple de domaine",
       "New task": "Nouvelle tâche",
       "Simple fields": "Champs simples",
-      "Title": "Titre"
+      "Title": "Titre",
+      "Highlights": "Points forts",
+      "Products": "Produits",
+      "Admin & editing": "Administration et édition",
+      "Pricing": "Tarifs",
+      "Free demo": "Démo gratuite",
+      "FAQ": "Questions fréquentes",
+      "Newest": "Plus récents"
     },
     "es": {
       "Home": "Inicio",
@@ -2276,7 +2297,14 @@
       "Example domain": "Ejemplo de dominio",
       "New task": "Nueva tarea",
       "Simple fields": "Campos sencillos",
-      "Title": "Título"
+      "Title": "Título",
+      "Highlights": "Destacados",
+      "Products": "Productos",
+      "Admin & editing": "Administración y edición",
+      "Pricing": "Precios",
+      "Free demo": "Demo gratuita",
+      "FAQ": "Preguntas frecuentes",
+      "Newest": "Más recientes"
     },
     "de": {
       "Home": "Startseite",
@@ -2827,7 +2855,14 @@
       "Example domain": "Beispiel-Domain",
       "New task": "Neue Aufgabe",
       "Simple fields": "Einfache Felder",
-      "Title": "Titel"
+      "Title": "Titel",
+      "Highlights": "Highlights",
+      "Products": "Produkte",
+      "Admin & editing": "Administration & Bearbeitung",
+      "Pricing": "Preise",
+      "Free demo": "Kostenlose Demo",
+      "FAQ": "Häufige Fragen",
+      "Newest": "Neueste"
     },
     "pl": {
       "Home": "Strona główna",
@@ -3378,7 +3413,14 @@
       "Example domain": "Przykładowa domena",
       "New task": "Nowe zadanie",
       "Simple fields": "Proste pola",
-      "Title": "Tytuł"
+      "Title": "Tytuł",
+      "Highlights": "Najważniejsze",
+      "Products": "Produkty",
+      "Admin & editing": "Administracja i edycja",
+      "Pricing": "Cennik",
+      "Free demo": "Bezpłatne demo",
+      "FAQ": "Najczęstsze pytania",
+      "Newest": "Najnowsze"
     },
     "lt": {
       "Home": "Pradžia",
@@ -3929,7 +3971,14 @@
       "Example domain": "Domeno pavyzdys",
       "New task": "Nauja užduotis",
       "Simple fields": "Paprasti laukai",
-      "Title": "Pavadinimas"
+      "Title": "Pavadinimas",
+      "Highlights": "Svarbiausia",
+      "Products": "Produktai",
+      "Admin & editing": "Administravimas ir redagavimas",
+      "Pricing": "Kainos",
+      "Free demo": "Nemokama demonstracija",
+      "FAQ": "DUK",
+      "Newest": "Naujausi"
     },
     "et": {
       "Home": "Avaleht",
@@ -4480,7 +4529,14 @@
       "Example domain": "Domeeni näide",
       "New task": "Uus ülesanne",
       "Simple fields": "Lihtsad väljad",
-      "Title": "Pealkiri"
+      "Title": "Pealkiri",
+      "Highlights": "Esiletõstetud",
+      "Products": "Tooted",
+      "Admin & editing": "Haldus ja muutmine",
+      "Pricing": "Hinnad",
+      "Free demo": "Tasuta demo",
+      "FAQ": "Korduma kippuvad küsimused",
+      "Newest": "Uusimad"
     },
     "da": {
       "Home": "Forside",
@@ -5031,7 +5087,14 @@
       "Example domain": "Eksempeldomæne",
       "New task": "Ny opgave",
       "Simple fields": "Enkle felter",
-      "Title": "Titel"
+      "Title": "Titel",
+      "Highlights": "Højdepunkter",
+      "Products": "Produkter",
+      "Admin & editing": "Administration og redigering",
+      "Pricing": "Priser",
+      "Free demo": "Gratis demo",
+      "FAQ": "Ofte stillede spørgsmål",
+      "Newest": "Nyeste"
     },
     "no": {
       "Home": "Forside",
@@ -5582,7 +5645,14 @@
       "Example domain": "Eksempeldomene",
       "New task": "Ny oppgave",
       "Simple fields": "Enkle felt",
-      "Title": "Tittel"
+      "Title": "Tittel",
+      "Highlights": "Høydepunkter",
+      "Products": "Produkter",
+      "Admin & editing": "Administrasjon og redigering",
+      "Pricing": "Priser",
+      "Free demo": "Gratis demo",
+      "FAQ": "Ofte stilte spørsmål",
+      "Newest": "Nyeste"
     },
     "sv": {
       "Home": "Startsida",
@@ -6133,7 +6203,14 @@
       "Example domain": "Exempeldomän",
       "New task": "Ny uppgift",
       "Simple fields": "Enkla fält",
-      "Title": "Titel"
+      "Title": "Titel",
+      "Highlights": "Höjdpunkter",
+      "Products": "Produkter",
+      "Admin & editing": "Administration och redigering",
+      "Pricing": "Priser",
+      "Free demo": "Gratis demo",
+      "FAQ": "Vanliga frågor",
+      "Newest": "Nyaste"
     },
     "fi": {
       "Home": "Etusivu",
@@ -6684,7 +6761,14 @@
       "Example domain": "Esimerkkiverkkotunnus",
       "New task": "Uusi tehtävä",
       "Simple fields": "Yksinkertaiset kentät",
-      "Title": "Otsikko"
+      "Title": "Otsikko",
+      "Highlights": "Kohokohdat",
+      "Products": "Tuotteet",
+      "Admin & editing": "Hallinta ja muokkaus",
+      "Pricing": "Hinnat",
+      "Free demo": "Ilmainen demo",
+      "FAQ": "Usein kysytyt kysymykset",
+      "Newest": "Uusimmat"
     },
     "is": {
       "Home": "Heim",
@@ -7235,7 +7319,14 @@
       "Example domain": "Dæmi um lén",
       "New task": "Nýtt verk",
       "Simple fields": "Einfaldir reitir",
-      "Title": "Titill"
+      "Title": "Titill",
+      "Highlights": "Helstu atriði",
+      "Products": "Vörur",
+      "Admin & editing": "Stjórnun og ritun",
+      "Pricing": "Verð",
+      "Free demo": "Ókeypis sýnishorn",
+      "FAQ": "Algengar spurningar",
+      "Newest": "Nýjast"
     }
   },
   "templates": {},

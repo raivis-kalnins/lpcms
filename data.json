@@ -1,5 +1,5 @@
 {
-  "version": "0.11.13",
+  "version": "0.11.15",
   "settings": {
     "siteName": "Flat React JSON CMS",
     "baseUrl": "",
@@ -291,6 +291,8 @@
     "sectionOrder": [
       "hero",
       "about",
+      "adminShowcase",
+      "pricing",
       "stats",
       "features",
       "services",
@@ -298,8 +300,6 @@
       "gallery",
       "testimonials",
       "products",
-      "adminShowcase",
-      "pricing",
       "demoIntake",
       "blog",
       "faq",
@@ -442,7 +442,8 @@
     "title": "About us",
     "subtitle": "A clean Bootstrap-style landing page with inline admin UX.",
     "image": "",
-    "body": "<p>Login securely, then click text or image blocks directly on the page. Images can be clicked or dragged into place and are automatically converted to compressed AVIF files.</p>"
+    "body": "<p>Login securely, then click text or image blocks directly on the page. Images can be clicked or dragged into place and are automatically converted to compressed AVIF files.</p>",
+    "preheader": "About"
   },
   "stats": {
     "enabled": true,
@@ -465,7 +466,8 @@
         "number": "SEO",
         "label": "Clean URLs and meta controls"
       }
-    ]
+    ],
+    "preheader": "Highlights"
   },
   "features": {
     "enabled": true,
@@ -491,7 +493,8 @@
         "icon": "bi bi-speedometer2",
         "image": ""
       }
-    ]
+    ],
+    "preheader": "Features"
   },
   "process": {
     "enabled": true,
@@ -516,7 +519,8 @@
         "icon": "bi bi-rocket-takeoff",
         "image": ""
       }
-    ]
+    ],
+    "preheader": "How it works"
   },
   "adminShowcase": {
     "enabled": true,
@@ -648,7 +652,8 @@
         "super": true,
         "ease": "Super Admin approval workflow"
       }
-    ]
+    ],
+    "preheader": "Admin & editing"
   },
   "pricing": {
     "enabled": true,
@@ -691,7 +696,8 @@
         "buttonText": "Choose Premium Pro",
         "buttonHref": "#demo-request"
       }
-    ]
+    ],
+    "preheader": "Pricing"
   },
   "faq": {
     "enabled": true,
@@ -710,7 +716,8 @@
         "question": "Can I disable libraries?",
         "answer": "Yes. Admin library settings let you connect or disconnect optional frontend libraries."
       }
-    ]
+    ],
+    "preheader": "FAQ"
   },
   "services": {
     "enabled": true,
@@ -744,7 +751,8 @@
         "buttonText": "Read more",
         "buttonHref": "#contact"
       }
-    ]
+    ],
+    "preheader": "Services"
   },
   "gallery": {
     "enabled": true,
@@ -791,7 +799,8 @@
         "alt": "Project presentation meeting"
       }
     ],
-    "homeLimit": 6
+    "homeLimit": 6,
+    "preheader": "Gallery"
   },
   "testimonials": {
     "enabled": true,
@@ -856,7 +865,8 @@
         "photo": ""
       }
     ],
-    "homeLimit": 6
+    "homeLimit": 6,
+    "preheader": "Testimonials"
   },
   "products": {
     "enabled": true,
@@ -867,8 +877,8 @@
     "catalogEnabled": true,
     "searchEnabled": true,
     "filterEnabled": true,
-    "homeLimit": 12,
-    "batch": 12,
+    "homeLimit": 8,
+    "batch": 8,
     "desktopColumns": 4,
     "tabletColumns": 2,
     "mobileColumns": 1,
@@ -2134,7 +2144,8 @@
         "value": 10,
         "enabled": false
       }
-    ]
+    ],
+    "preheader": "Products"
   },
   "blog": {
     "enabled": true,
@@ -2262,7 +2273,8 @@
         }
       }
     ],
-    "homeLimit": 6
+    "homeLimit": 6,
+    "preheader": "Blog"
   },
   "pages": {
     "enabled": true,
@@ -2291,7 +2303,8 @@
       "email": "hello@example.com",
       "hours": "Mon-Fri 09:00-18:00"
     },
-    "formButtonText": "Send request"
+    "formButtonText": "Send request",
+    "preheader": "Contact"
   },
   "cta": {
     "enabled": true,
@@ -2368,7 +2381,8 @@
         "buttonText": "Learn more",
         "buttonHref": "#contact"
       }
-    ]
+    ],
+    "preheader": "Highlights"
   },
   "contentList": {
     "enabled": false,
@@ -2382,7 +2396,8 @@
         "buttonText": "Read more",
         "buttonHref": "#contact"
       }
-    ]
+    ],
+    "preheader": "Details"
   },
   "logos": {
     "enabled": false,
@@ -2394,7 +2409,8 @@
         "image": "",
         "href": "#"
       }
-    ]
+    ],
+    "preheader": "Trusted by"
   },
   "booking": {
     "enabled": false,
@@ -2465,7 +2481,8 @@
       "notifyEmail": "",
       "webhookUrl": ""
     },
-    "bookings": []
+    "bookings": [],
+    "preheader": "Booking"
   },
   "chatbot": {
     "enabled": true,
@@ -2519,6 +2536,7 @@
       "Website content",
       "Branding & tools",
       "Review"
-    ]
+    ],
+    "preheader": "Free demo"
   }
 }

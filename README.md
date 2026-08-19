@@ -10,9 +10,18 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.13 - admin showcase and dev4.click domain options**
+**v0.11.15 - optical language flag alignment**
 
-### v0.11.13 changes
+### v0.11.15 changes
+
+- Nudged the circular header language flag/code upward by 1.5px for better optical vertical centering while preserving the existing 40px control size.
+
+- Public images now use native lazy loading and async decoding where appropriate; hero/logo images remain eager/high-priority for LCP.
+- Added viewport-triggered alternating left/right fade-in animation for section content with `prefers-reduced-motion` support.
+- Header language glyph/code is vertically centered inside its circular control.
+- Products show the last-added 8 products first, then load 8 more per click.
+- Admin Showcase and Pricing now appear immediately after About us in the shipped section order.
+- Section preheaders are human-readable, inline-editable, and translated in every supported language.
 
 - Added a multilingual **How the admin works** section immediately before Pricing, with three admin UI screenshots, domain options and an Editor vs Super Admin capability table.
 - Added the free `{custom_name}.dev4.click` subdomain option and clear support for connecting domains from Name.com, NIC.LV or any other registrar/provider.
