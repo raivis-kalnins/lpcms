@@ -34,7 +34,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.15');
+define('CMS_VERSION', '0.11.21');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -397,8 +397,12 @@ function cms_default_data(): array {
       ],
       'media' => [
         'maxImageWidth' => 1920,
+        'boxWidth' => 1920,
+        'boxHeight' => 1920,
+        'boxPreset' => 'large',
         'avifQuality' => 72,
         'browserAvif' => true,
+        'strictAvif' => true,
         'keepOriginals' => false
       ],
       'users' => [
@@ -481,9 +485,9 @@ function cms_default_data(): array {
       'subtitle' => 'Flexible visual cards for services, categories, offers, or featured content.',
       'columns' => 3,
       'items' => [
-        ['title' => 'Card one', 'text' => 'Add a short description and optional image.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#demo-request'],
-        ['title' => 'Card two', 'text' => 'Use cards to guide visitors to the next step.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#demo-request'],
-        ['title' => 'Card three', 'text' => 'The layout stays responsive automatically.', 'image' => '', 'buttonText' => 'Learn more', 'buttonHref' => '#contact'],
+        ['title' => 'Card one', 'text' => 'Add a short description and optional image.', 'image' => '', 'icon' => 'lucide:layout-template', 'buttonText' => 'Learn more', 'buttonHref' => '#demo-request'],
+        ['title' => 'Card two', 'text' => 'Use cards to guide visitors to the next step.', 'image' => '', 'icon' => 'tabler:route', 'buttonText' => 'Learn more', 'buttonHref' => '#demo-request'],
+        ['title' => 'Card three', 'text' => 'The layout stays responsive automatically.', 'image' => '', 'icon' => 'material-symbols:responsive-layout', 'buttonText' => 'Learn more', 'buttonHref' => '#contact'],
       ]
     ],
     'contentList' => [
@@ -492,7 +496,7 @@ function cms_default_data(): array {
       'title' => 'Content list',
       'subtitle' => 'A clean structured list for services, team members, products, or benefits.',
       'items' => [
-        ['title' => 'Structured content item', 'text' => 'Keep information aligned and easy to scan on desktop and mobile.', 'image' => '', 'buttonText' => 'Read more', 'buttonHref' => '#contact']
+        ['title' => 'Structured content item', 'text' => 'Keep information aligned and easy to scan on desktop and mobile.', 'image' => '', 'icon' => 'lucide:list-checks', 'buttonText' => 'Read more', 'buttonHref' => '#contact']
       ]
     ],
     'logos' => [
@@ -520,6 +524,19 @@ function cms_default_data(): array {
       'preheader' => 'Admin & editing',
       'title' => 'Manage your website without touching code',
       'subtitle' => 'Edit content on the page or in Admin. Daily changes are simple and technical settings stay protected.',
+      'superAdminTitle' => 'Super Admin control centre',
+      'superAdminText' => 'Super Admin keeps advanced website controls in one protected panel: themes, products, booking, chat, media, SEO, plans, demos, mail, APIs, cache, redirects and server tools.',
+      'superAdminImage' => '/assets/img/admin/super-admin-controls.avif',
+      'superAdminItems' => [
+        ['title' => 'Design & themes', 'text' => 'Switch themes, adjust design tokens and control imported theme assets.', 'icon' => 'bi bi-palette2'],
+        ['title' => 'Commerce', 'text' => 'Manage products, checkout, shipping, discounts and recovery tools.', 'icon' => 'bi bi-bag-check'],
+        ['title' => 'Booking & chat', 'text' => 'Configure booking services, AI chatbot or WhatsApp visitor support.', 'icon' => 'bi bi-calendar2-check'],
+        ['title' => 'Media & icons', 'text' => 'Upload AVIF media, import free images and choose open-source icons.', 'icon' => 'bi bi-images'],
+        ['title' => 'SEO & languages', 'text' => 'Control metadata, multilingual content and shareable language URLs.', 'icon' => 'bi bi-translate'],
+        ['title' => 'Plans & client workflow', 'text' => 'Load demos, approve client requests and send billing emails.', 'icon' => 'bi bi-receipt-cutoff'],
+        ['title' => 'Mail & integrations', 'text' => 'Protect SMTP, API keys, webhooks and provider-specific settings.', 'icon' => 'bi bi-plug'],
+        ['title' => 'Technical tools', 'text' => 'Manage cache, redirects, headless APIs, app settings and server checks.', 'icon' => 'bi bi-sliders2-vertical'],
+      ],
       'domainTitle' => 'Free subdomain or your own domain',
       'domainText' => 'Start free with {custom_name}.dev4.click, or connect a domain from Name.com, NIC.LV or any other domain provider.',
       'domainOptions' => [
@@ -2243,27 +2260,42 @@ function cms_validate_image_dimensions(array $dimensions): void {
   }
 }
 
-function cms_convert_image_imagick(string $source, string $destination): bool {
+function cms_media_resize_options(?array $data = null, array $input = []): array {
+  $media = is_array($data) ? ($data['settings']['media'] ?? []) : [];
+  $preset = strtolower(trim((string)($input['boxPreset'] ?? $media['boxPreset'] ?? 'large')));
+  $presets = [
+    'large' => [1920, 1920], 'hero' => [1600, 900], 'content' => [1200, 900],
+    'card' => [900, 675], 'square' => [800, 800], 'logo' => [800, 400], 'custom' => [0, 0]
+  ];
+  [$presetW,$presetH] = $presets[$preset] ?? $presets['large'];
+  $legacy = (int)($media['maxImageWidth'] ?? IMAGE_MAX_WIDTH);
+  $w = (int)($input['boxWidth'] ?? ($presetW ?: ($media['boxWidth'] ?? $legacy)));
+  $h = (int)($input['boxHeight'] ?? ($presetH ?: ($media['boxHeight'] ?? $legacy)));
+  $w = max(64, min(4096, $w ?: $legacy ?: IMAGE_MAX_WIDTH));
+  $h = max(64, min(4096, $h ?: $w));
+  $quality = (int)($input['quality'] ?? $media['avifQuality'] ?? IMAGE_AVIF_QUALITY);
+  $quality = max(35, min(95, $quality));
+  return ['boxWidth'=>$w,'boxHeight'=>$h,'boxPreset'=>$preset,'quality'=>$quality];
+}
+
+function cms_fit_image_dimensions(array $dimensions, int $maxWidth, int $maxHeight): array {
+  $width=max(1,(int)($dimensions['width']??1)); $height=max(1,(int)($dimensions['height']??1));
+  $ratio=min(1, $maxWidth/$width, $maxHeight/$height);
+  return ['width'=>max(1,(int)round($width*$ratio)),'height'=>max(1,(int)round($height*$ratio))];
+}
+
+function cms_convert_image_imagick(string $source, string $destination, int $targetWidth, int $targetHeight, int $quality): bool {
   if (!class_exists('Imagick')) return false;
   try {
     if (method_exists('Imagick', 'queryFormats') && count(Imagick::queryFormats('AVIF')) === 0) return false;
-    $image = new Imagick();
-    $image->readImage($source);
+    $image = new Imagick(); $image->readImage($source);
     if ($image->getNumberImages() > 1) $image->setIteratorIndex(0);
     if (method_exists($image, 'autoOrientImage')) $image->autoOrientImage();
-    if ($image->getImageWidth() > IMAGE_MAX_WIDTH) $image->resizeImage(IMAGE_MAX_WIDTH, 0, Imagick::FILTER_LANCZOS, 1, true);
-    $image->setImagePage(0, 0, 0, 0);
-    $image->stripImage();
-    $image->setImageFormat('avif');
-    $image->setImageCompressionQuality(IMAGE_AVIF_QUALITY);
-    $ok = $image->writeImage($destination);
-    $image->clear();
-    $image->destroy();
-    return $ok && is_file($destination) && filesize($destination) > 0;
-  } catch (Throwable $e) {
-    @unlink($destination);
-    return false;
-  }
+    if ($image->getImageWidth() !== $targetWidth || $image->getImageHeight() !== $targetHeight) $image->resizeImage($targetWidth, $targetHeight, Imagick::FILTER_LANCZOS, 1, false);
+    $image->setImagePage(0,0,0,0); $image->stripImage(); $image->setImageFormat('avif'); $image->setImageCompressionQuality($quality);
+    $ok=$image->writeImage($destination); $image->clear(); $image->destroy();
+    return $ok && is_file($destination) && filesize($destination)>0;
+  } catch(Throwable $e){ @unlink($destination); return false; }
 }
 
 function cms_gd_open_image(string $source, string $mime) {
@@ -2279,232 +2311,57 @@ function cms_gd_open_image(string $source, string $mime) {
 
 function cms_gd_auto_orient($image, string $source, string $mime) {
   if ($mime !== 'image/jpeg' || !function_exists('exif_read_data')) return $image;
-  $exif = @exif_read_data($source);
-  $orientation = (int)($exif['Orientation'] ?? 1);
-  $rotate = static function ($current, int $degrees) {
-    $rotated = @imagerotate($current, $degrees, 0);
-    if (!$rotated) return $current;
-    imagedestroy($current);
-    return $rotated;
-  };
-  if ($orientation === 2 && function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
-  if ($orientation === 3) $image = $rotate($image, 180);
-  if ($orientation === 4 && function_exists('imageflip')) @imageflip($image, IMG_FLIP_VERTICAL);
-  if ($orientation === 5) {
-    if (function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
-    $image = $rotate($image, 90);
-  }
-  if ($orientation === 6) $image = $rotate($image, -90);
-  if ($orientation === 7) {
-    if (function_exists('imageflip')) @imageflip($image, IMG_FLIP_HORIZONTAL);
-    $image = $rotate($image, -90);
-  }
-  if ($orientation === 8) $image = $rotate($image, 90);
-  return $image;
+  $exif=@exif_read_data($source); $orientation=(int)($exif['Orientation']??1);
+  $rotate=static function($current,int $degrees){$rotated=@imagerotate($current,$degrees,0);if(!$rotated)return $current;imagedestroy($current);return $rotated;};
+  if($orientation===2&&function_exists('imageflip'))@imageflip($image,IMG_FLIP_HORIZONTAL); if($orientation===3)$image=$rotate($image,180); if($orientation===4&&function_exists('imageflip'))@imageflip($image,IMG_FLIP_VERTICAL);
+  if($orientation===5){if(function_exists('imageflip'))@imageflip($image,IMG_FLIP_HORIZONTAL);$image=$rotate($image,90);} if($orientation===6)$image=$rotate($image,-90);
+  if($orientation===7){if(function_exists('imageflip'))@imageflip($image,IMG_FLIP_HORIZONTAL);$image=$rotate($image,-90);} if($orientation===8)$image=$rotate($image,90); return $image;
 }
 
-function cms_convert_image_gd(string $source, string $destination, string $mime): bool {
-  if (!function_exists('imageavif')) return false;
-  $image = null;
-  $output = null;
+function cms_convert_image_gd(string $source, string $destination, string $mime, int $targetWidth, int $targetHeight, int $quality): bool {
+  if (!function_exists('imageavif')) return false; $image=null; $output=null;
   try {
-    $image = cms_gd_open_image($source, $mime);
-    if (!$image) return false;
-    $image = cms_gd_auto_orient($image, $source, $mime);
-    if (!$image) return false;
-    $width = imagesx($image);
-    $height = imagesy($image);
-    if ($width < 1 || $height < 1) return false;
-    $targetWidth = min(IMAGE_MAX_WIDTH, $width);
-    $targetHeight = max(1, (int)round($height * ($targetWidth / $width)));
-    $output = @imagecreatetruecolor($targetWidth, $targetHeight);
-    if (!$output) return false;
-    @imagealphablending($output, false);
-    @imagesavealpha($output, true);
-    $transparent = @imagecolorallocatealpha($output, 0, 0, 0, 127);
-    if ($transparent !== false) @imagefilledrectangle($output, 0, 0, $targetWidth, $targetHeight, $transparent);
-    if (!@imagecopyresampled($output, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height)) return false;
-    $ok = @imageavif($output, $destination, IMAGE_AVIF_QUALITY);
-    return $ok && is_file($destination) && filesize($destination) > 0;
-  } catch (Throwable $e) {
-    @unlink($destination);
-    return false;
-  } finally {
-    if ($output) @imagedestroy($output);
-    if ($image) @imagedestroy($image);
-  }
+    $image=cms_gd_open_image($source,$mime); if(!$image)return false; $image=cms_gd_auto_orient($image,$source,$mime); if(!$image)return false;
+    $width=imagesx($image);$height=imagesy($image);if($width<1||$height<1)return false;
+    $output=@imagecreatetruecolor($targetWidth,$targetHeight);if(!$output)return false;@imagealphablending($output,false);@imagesavealpha($output,true);
+    $transparent=@imagecolorallocatealpha($output,0,0,0,127);if($transparent!==false)@imagefilledrectangle($output,0,0,$targetWidth,$targetHeight,$transparent);
+    if(!@imagecopyresampled($output,$image,0,0,0,0,$targetWidth,$targetHeight,$width,$height))return false;
+    $ok=@imageavif($output,$destination,$quality); return $ok&&is_file($destination)&&filesize($destination)>0;
+  } catch(Throwable $e){@unlink($destination);return false;} finally{if($output)@imagedestroy($output);if($image)@imagedestroy($image);}
 }
 
 function cms_run_process(array $command, ?string &$error = null): bool {
   if (!function_exists('proc_open')) return false;
-  try {
-    $pipes = [];
-    $process = @proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-    if (!is_resource($process)) return false;
-    if (isset($pipes[0]) && is_resource($pipes[0])) fclose($pipes[0]);
-    if (isset($pipes[1]) && is_resource($pipes[1])) {
-      stream_get_contents($pipes[1]);
-      fclose($pipes[1]);
-    }
-    if (isset($pipes[2]) && is_resource($pipes[2])) {
-      $error = trim((string)stream_get_contents($pipes[2]));
-      fclose($pipes[2]);
-    }
-    return proc_close($process) === 0;
-  } catch (Throwable $e) {
-    $error = $e->getMessage();
-    return false;
-  }
+  try { $pipes=[];$process=@proc_open($command,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);if(!is_resource($process))return false;
+    if(isset($pipes[0])&&is_resource($pipes[0]))fclose($pipes[0]); if(isset($pipes[1])&&is_resource($pipes[1])){stream_get_contents($pipes[1]);fclose($pipes[1]);}
+    if(isset($pipes[2])&&is_resource($pipes[2])){$error=trim((string)stream_get_contents($pipes[2]));fclose($pipes[2]);} return proc_close($process)===0;
+  } catch(Throwable $e){$error=$e->getMessage();return false;}
+}
+function cms_find_binary(string $name, array $commonPaths = []): ?string { foreach($commonPaths as $path)if(is_file($path)&&is_executable($path))return $path;return $name; }
+function cms_convert_image_cli(string $source, string $destination, int $targetWidth, int $targetHeight, int $quality): bool {
+  $magick=cms_find_binary('magick',['/usr/bin/magick','/usr/local/bin/magick','/opt/imagemagick/bin/magick']);$error='';
+  if(cms_run_process([$magick,$source.'[0]','-auto-orient','-resize',$targetWidth.'x'.$targetHeight.'>','-strip','-quality',(string)$quality,$destination],$error)&&is_file($destination)&&filesize($destination)>0&&cms_is_avif_file($destination))return true;
+  @unlink($destination); $ffmpeg=cms_find_binary('ffmpeg',['/usr/bin/ffmpeg','/usr/local/bin/ffmpeg','/opt/homebrew/bin/ffmpeg']);
+  $ok=cms_run_process([$ffmpeg,'-hide_banner','-loglevel','error','-y','-i',$source,'-map_metadata','-1','-frames:v','1','-vf','scale='.$targetWidth.':'.$targetHeight,'-c:v','libaom-av1','-still-picture','1','-crf','30','-b:v','0','-cpu-used','6',$destination],$error);
+  return $ok&&is_file($destination)&&filesize($destination)>0&&cms_is_avif_file($destination);
 }
 
-function cms_find_binary(string $name, array $commonPaths = []): ?string {
-  foreach ($commonPaths as $path) if (is_file($path) && is_executable($path)) return $path;
-  return $name;
-}
-
-function cms_convert_image_cli(string $source, string $destination): bool {
-  $magick = cms_find_binary('magick', ['/usr/bin/magick', '/usr/local/bin/magick', '/opt/imagemagick/bin/magick']);
-  $error = '';
-  if (cms_run_process([$magick, $source . '[0]', '-auto-orient', '-resize', IMAGE_MAX_WIDTH . 'x>', '-strip', '-quality', (string)IMAGE_AVIF_QUALITY, $destination], $error)
-      && is_file($destination) && filesize($destination) > 0 && cms_is_avif_file($destination)) return true;
-  @unlink($destination);
-
-  $ffmpeg = cms_find_binary('ffmpeg', ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']);
-  $scale = "scale='trunc(min(" . IMAGE_MAX_WIDTH . ",iw)/2)*2':-2";
-  $ok = cms_run_process([
-    $ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-i', $source,
-    '-map_metadata', '-1', '-frames:v', '1', '-vf', $scale,
-    '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '30', '-b:v', '0', '-cpu-used', '6', $destination
-  ], $error);
-  return $ok && is_file($destination) && filesize($destination) > 0 && cms_is_avif_file($destination);
-}
-
-function cms_store_image_as_avif(string $source, string $originalName, string $targetDir): array {
-  $mime = cms_detect_mime($source);
-  $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'image/x-heic', 'image/x-heif'];
-  if (!in_array($mime, $allowed, true)) throw new RuntimeException('Please upload a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
-  $dimensions = cms_image_dimensions($source);
-  cms_validate_image_dimensions($dimensions);
-  if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) throw new RuntimeException('Upload directory could not be created.');
-
-  $base = cms_slug(pathinfo($originalName, PATHINFO_FILENAME));
-  $name = date('Ymd-His') . '-' . $base . '-' . bin2hex(random_bytes(3)) . '.avif';
-  $destination = rtrim($targetDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $name;
-  $temporary = $destination . '.tmp-' . bin2hex(random_bytes(3)) . '.avif';
-  $method = '';
-
-  $alreadySuitable = $mime === 'image/avif'
-    && (int)($dimensions['width'] ?? 0) > 0
-    && (int)$dimensions['width'] <= IMAGE_MAX_WIDTH;
-  if ($alreadySuitable && @copy($source, $temporary)) {
-    $method = 'existing-avif';
-  } elseif (cms_convert_image_imagick($source, $temporary)) {
-    $method = 'imagick';
-  } elseif (cms_convert_image_gd($source, $temporary, $mime)) {
-    $method = 'gd';
-  } elseif (cms_convert_image_cli($source, $temporary)) {
-    $method = 'cli';
-  } else {
-    @unlink($temporary);
-    throw new RuntimeException('AVIF conversion is unavailable on this server. Enable GD with AVIF, Imagick with AVIF, or ffmpeg.');
-  }
-
-  if (!cms_is_avif_file($temporary)) {
-    @unlink($temporary);
-    throw new RuntimeException('The uploaded image could not be converted to AVIF.');
-  }
-  if (!@rename($temporary, $destination)) {
-    @unlink($temporary);
-    throw new RuntimeException('The converted image could not be saved.');
-  }
-  @chmod($destination, 0644);
-  $outputDimensions = cms_image_dimensions($destination);
-  if (($outputDimensions['width'] ?? 0) === 0 && ($dimensions['width'] ?? 0) > 0) {
-    $ratio = min(1, IMAGE_MAX_WIDTH / max(1, (int)$dimensions['width']));
-    $outputDimensions = [
-      'width' => (int)round((int)$dimensions['width'] * $ratio),
-      'height' => (int)round((int)$dimensions['height'] * $ratio),
-    ];
-  }
-  return [
-    'name' => $name,
-    'path' => $destination,
-    'width' => (int)($outputDimensions['width'] ?? 0),
-    'height' => (int)($outputDimensions['height'] ?? 0),
-    'bytes' => (int)filesize($destination),
-    'method' => $method,
-    'format' => 'avif',
-  ];
-}
-
-function cms_store_image_original(string $source, string $originalName, string $targetDir, bool $moveUploaded = false): array {
-  $mime = cms_detect_mime($source);
-  $extensions = [
-    'image/jpeg' => 'jpg',
-    'image/png' => 'png',
-    'image/gif' => 'gif',
-    'image/webp' => 'webp',
-    'image/avif' => 'avif',
-    'image/heic' => 'heic',
-    'image/heif' => 'heif',
-    'image/heic-sequence' => 'heic',
-    'image/heif-sequence' => 'heif',
-    'image/x-heic' => 'heic',
-    'image/x-heif' => 'heif',
-  ];
-  if (!isset($extensions[$mime])) throw new RuntimeException('Please upload a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
-  $dimensions = cms_image_dimensions($source);
-  cms_validate_image_dimensions($dimensions);
-  if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) throw new RuntimeException('Upload directory could not be created.');
-
-  $base = cms_slug(pathinfo($originalName, PATHINFO_FILENAME));
-  if ($base === '') $base = 'image';
-  $extension = $extensions[$mime];
-  $name = date('Ymd-His') . '-' . $base . '-' . bin2hex(random_bytes(3)) . '.' . $extension;
-  $destination = rtrim($targetDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $name;
-
-  if ($moveUploaded) {
-    if (!@move_uploaded_file($source, $destination)) throw new RuntimeException('The original image could not be saved.');
-  } else {
-    if (!@copy($source, $destination)) throw new RuntimeException('The original image could not be saved.');
-  }
-  @chmod($destination, 0644);
-  $outputDimensions = cms_image_dimensions($destination);
-
-  return [
-    'name' => $name,
-    'path' => $destination,
-    'width' => (int)($outputDimensions['width'] ?? $dimensions['width'] ?? 0),
-    'height' => (int)($outputDimensions['height'] ?? $dimensions['height'] ?? 0),
-    'bytes' => (int)filesize($destination),
-    'method' => 'original',
-    'format' => $extension,
-    'mime' => $mime,
-  ];
-}
-
-
-function cms_user_from_email(array $data, string $email): ?array {
-  $email = strtolower(trim($email));
-  if ($email === '') return null;
-  if ($email === strtolower(BREAKGLASS_ADMIN_EMAIL)) {
-    return ['email' => BREAKGLASS_ADMIN_EMAIL, 'name' => 'Super administrator', 'role' => 'super', 'active' => true];
-  }
-  foreach (($data['settings']['users']['items'] ?? []) as $user) {
-    $uEmail = strtolower(trim((string)($user['email'] ?? '')));
-    if ($uEmail === $email && !empty($user['active'])) {
-      $role = strtolower((string)($user['role'] ?? 'editor'));
-      if (!in_array($role, ['super', 'editor'], true)) $role = 'editor';
-      if ($role === 'super' && $email !== strtolower(BREAKGLASS_ADMIN_EMAIL)) $role = 'editor';
-      $user['role'] = $role;
-      $user['email'] = $uEmail;
-      return $user;
-    }
-  }
-  if (in_array($email, array_map('strtolower', ADMIN_EMAILS), true)) {
-    return ['email' => $email, 'name' => 'Legacy editor', 'role' => 'editor', 'active' => true];
-  }
-  return null;
+function cms_store_image_as_avif(string $source, string $originalName, string $targetDir, array $options = []): array {
+  $mime=cms_detect_mime($source); $allowed=['image/jpeg','image/png','image/gif','image/webp','image/avif','image/heic','image/heif','image/heic-sequence','image/heif-sequence','image/x-heic','image/x-heif'];
+  if(!in_array($mime,$allowed,true))throw new RuntimeException('Please upload a JPG, PNG, GIF, WebP, HEIC, or AVIF image.');
+  $dimensions=cms_image_dimensions($source);cms_validate_image_dimensions($dimensions);if(!is_dir($targetDir)&&!@mkdir($targetDir,0755,true)&&!is_dir($targetDir))throw new RuntimeException('Upload directory could not be created.');
+  $opts=cms_media_resize_options(null,$options);$target=cms_fit_image_dimensions($dimensions,$opts['boxWidth'],$opts['boxHeight']);
+  $base=cms_slug(pathinfo($originalName,PATHINFO_FILENAME));$name=date('Ymd-His').'-'.$base.'-'.bin2hex(random_bytes(3)).'.avif';$destination=rtrim($targetDir,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;$temporary=$destination.'.tmp-'.bin2hex(random_bytes(3)).'.avif';$method='';
+  $alreadySuitable=$mime==='image/avif'&&(int)($dimensions['width']??0)===$target['width']&&(int)($dimensions['height']??0)===$target['height'];
+  if($alreadySuitable&&@copy($source,$temporary))$method='existing-avif';
+  elseif(cms_convert_image_imagick($source,$temporary,$target['width'],$target['height'],$opts['quality']))$method='imagick';
+  elseif(cms_convert_image_gd($source,$temporary,$mime,$target['width'],$target['height'],$opts['quality']))$method='gd';
+  elseif(cms_convert_image_cli($source,$temporary,$target['width'],$target['height'],$opts['quality']))$method='cli';
+  else{@unlink($temporary);throw new RuntimeException('AVIF conversion is required but unavailable on this server. Enable GD/Imagick AVIF support or ImageMagick/ffmpeg.');}
+  if(!cms_is_avif_file($temporary)){@unlink($temporary);throw new RuntimeException('The uploaded image could not be converted to AVIF.');}
+  if(!@rename($temporary,$destination)){@unlink($temporary);throw new RuntimeException('The converted AVIF image could not be saved.');}@chmod($destination,0644);
+  $outputDimensions=cms_image_dimensions($destination);if(($outputDimensions['width']??0)===0)$outputDimensions=$target;
+  return ['name'=>$name,'path'=>$destination,'width'=>(int)$outputDimensions['width'],'height'=>(int)$outputDimensions['height'],'bytes'=>(int)filesize($destination),'method'=>$method,'format'=>'avif','boxPreset'=>$opts['boxPreset']];
 }
 
 function cms_admin_role(): string {
@@ -3840,8 +3697,9 @@ if (isset($_GET['api'])) {
       }
       if(!$remote) throw new RuntimeException('Could not download the selected image. '.implode(' | ',array_values(array_unique($downloadErrors))));
       $name=trim((string)($payload['title']??''))?:basename((string)parse_url($remote['url'],PHP_URL_PATH))?:'imported-image';
-      try { $stored=cms_store_image_as_avif($remote['tmp'],$name,$targets[$targetKey]); $message='Free media imported and converted to AVIF.'; }
-      catch(RuntimeException $e){ $stored=cms_store_image_original($remote['tmp'],$name,$targets[$targetKey],false); $message='Free media imported in original format because AVIF conversion is unavailable.'; }
+      $mediaData=cms_load_data(); $resize=cms_media_resize_options($mediaData,$payload);
+      $stored=cms_store_image_as_avif($remote['tmp'],$name,$targets[$targetKey],$resize);
+      $message='Free media imported, scaled to the selected box, and converted to AVIF.';
       @unlink($remote['tmp']); $remote=null;
       $asset=cms_asset_public_url($targets[$targetKey],$stored['name']);
       cms_json(['ok'=>true,'url'=>$asset,'format'=>$stored['format'],'width'=>$stored['width'],'height'=>$stored['height'],'bytes'=>$stored['bytes'],'message'=>$message,'credit'=>['creator'=>(string)($payload['creator']??''),'source'=>(string)($payload['source']??''),'license'=>(string)($payload['license']??''),'licenseUrl'=>(string)($payload['licenseUrl']??''),'landing'=>(string)($payload['landing']??'')]]);
@@ -3888,8 +3746,8 @@ if (isset($_GET['api'])) {
     if (!empty($_FILES['logo']) && (int)($_FILES['logo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE) {
       $f=$_FILES['logo']; if((int)($f['error']??UPLOAD_ERR_OK)!==UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) cms_json(['ok'=>false,'error'=>'Logo upload did not complete.'],422);
       if((int)($f['size']??0)<=0 || (int)$f['size']>IMAGE_MAX_UPLOAD_BYTES) cms_json(['ok'=>false,'error'=>'Logo must be between 1 byte and 20MB.'],413);
-      try { $stored=cms_store_image_as_avif($f['tmp_name'],(string)($f['name']??'logo'),IMG_DIR); }
-      catch(Throwable $e){ try{$stored=cms_store_image_original($f['tmp_name'],(string)($f['name']??'logo'),IMG_DIR,true);}catch(Throwable $e2){cms_json(['ok'=>false,'error'=>$e2->getMessage()],422);} }
+      try { $stored=cms_store_image_as_avif($f['tmp_name'],(string)($f['name']??'logo'),IMG_DIR,cms_media_resize_options($fresh,['boxPreset'=>'logo'])); }
+      catch(Throwable $e){ cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
       $entry['logo']=cms_asset_public_url(IMG_DIR,$stored['name']);
     }
     $entry['draft']=cms_demo_build_draft($entry,$fresh);
@@ -4020,18 +3878,13 @@ if (isset($_GET['api'])) {
       cms_json(['ok' => true, 'url' => $url, 'name' => $name, 'format' => 'pdf', 'bytes' => (int)filesize($dest)]);
     }
 
-    $avifError = '';
+    $mediaData=cms_load_data();
+    $resize=cms_media_resize_options($mediaData,$_POST);
     try {
-      $stored = cms_store_image_as_avif($f['tmp_name'], (string)($f['name'] ?? 'image'), $target);
-      $message = 'Image converted to AVIF and limited to 1920px width.';
+      $stored = cms_store_image_as_avif($f['tmp_name'], (string)($f['name'] ?? 'image'), $target, $resize);
+      $message = 'Image scaled to ' . $resize['boxWidth'] . '×' . $resize['boxHeight'] . ' box and converted to AVIF.';
     } catch (RuntimeException $e) {
-      $avifError = $e->getMessage();
-      try {
-        $stored = cms_store_image_original($f['tmp_name'], (string)($f['name'] ?? 'image'), $target, true);
-        $message = 'Image uploaded as original ' . strtoupper((string)$stored['format']) . '. AVIF conversion is unavailable on this server, so LPCMS saved the file without conversion.';
-      } catch (RuntimeException $fallbackError) {
-        cms_json(['ok' => false, 'error' => $avifError . ' Also could not save the original file: ' . $fallbackError->getMessage()], 422);
-      }
+      cms_json(['ok' => false, 'error' => $e->getMessage()], 422);
     }
     $url = cms_asset_public_url($target,$stored['name']);
     cms_json([
@@ -4043,7 +3896,6 @@ if (isset($_GET['api'])) {
       'height' => $stored['height'],
       'bytes' => $stored['bytes'],
       'convertedBy' => $stored['method'],
-      'warning' => $avifError,
       'message' => $message,
     ]);
   }
@@ -4210,7 +4062,7 @@ $i18nPack = cms_i18n_pack();
     .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-save-backdrop{z-index:140}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
     .admin-panel{position:fixed;top:0;left:0;height:100vh;width:min(720px,100vw);background:#f8fafc;z-index:110;box-shadow:26px 0 90px rgba(15,23,42,.18);transform:translateX(-110%);transition:.25s ease;overflow:auto}.admin-panel.open{transform:translateX(0)}.admin-panel header{position:sticky;top:0;background:rgba(248,250,252,.92);backdrop-filter:blur(14px);z-index:2;padding:1rem 1rem .85rem;border-bottom:1px solid rgba(15,23,42,.08)}.admin-title{font-weight:760;font-size:1.05rem}.admin-subtitle{font-size:.78rem;color:#64748b}.admin-panel .body{padding:1rem}.admin-actions{background:#fff;border:1px solid rgba(15,23,42,.07);border-radius:18px;padding:.75rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem;margin-top:.85rem}.admin-tab{border:1px solid rgba(15,23,42,.08);background:#fff;color:#41526b;padding:.58rem .65rem;border-radius:13px;font-weight:650;font-size:.84rem;text-align:left;display:flex;gap:.45rem;align-items:center;box-shadow:0 6px 18px rgba(15,23,42,.035)}.admin-tab.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff;box-shadow:0 14px 30px rgba(13,110,253,.2)}.admin-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;margin-bottom:1rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}.admin-card>h4:first-child,.admin-card>h5:first-child,.admin-card>h6:first-child{margin-top:0}.design-token-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.75rem 0 1rem}.design-token-field{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0}.design-token-field .form-control-color{display:block;width:100%!important;max-width:none;height:44px;padding:.3rem;border-radius:11px}.design-token-text-grid{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:.7rem;align-items:start}.design-token-text-grid .form-label{margin-bottom:.8rem}.theme-grid .theme-card p:last-of-type{margin-bottom:.65rem}.theme-card .theme-warnings{margin-bottom:.7rem}.theme-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.theme-card-actions .btn-cms,.theme-card-actions .btn-ghost{min-height:44px}@media(max-width:480px){.design-token-grid,.design-token-text-grid{grid-template-columns:1fr 1fr}.theme-grid{grid-template-columns:1fr}}.form-control,.form-select{border-radius:12px;border-color:rgba(15,23,42,.12)}.form-control:focus,.form-select:focus{border-color:rgba(13,110,253,.5);box-shadow:0 0 0 .2rem rgba(13,110,253,.08)}.form-control-color{width:100%}.form-label .small{color:#40516b}.editor-card{border:1px solid rgba(15,23,42,.1);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 10px 34px rgba(15,23,42,.05)}.editor-toolbar{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;padding:.55rem;border-bottom:1px solid rgba(15,23,42,.08);background:linear-gradient(180deg,#fbfdff,#f6f8fb)}.editor-toolbar button,.editor-toolbar select{min-height:34px;border:1px solid rgba(15,23,42,.09);background:#fff;border-radius:9px;padding:.38rem .55rem;font-weight:650;color:#334155}.editor-toolbar button:hover{border-color:rgba(13,110,253,.3);color:var(--cms-brand);background:#f6faff}.editor-toolbar .editor-sep{width:1px;height:24px;background:rgba(15,23,42,.1);margin:0 .1rem}.rich-editor{min-height:190px;padding:1rem 1.1rem;outline:0;line-height:1.65}.rich-editor.large{min-height:330px}.rich-editor:focus{background:#fbfdff}.html-editor{border:0;border-top:1px solid rgba(15,23,42,.08);border-radius:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;min-height:170px}.commerce-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.integration-card{border:1px solid rgba(15,23,42,.08);border-radius:15px;padding:.75rem;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:.65rem}.integration-card strong{display:block}.integration-card .form-check{margin:0}.mailer-log{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:.8rem;max-height:320px;overflow:auto}.brand-preview{display:flex;gap:.8rem;align-items:center;padding:.85rem;border:1px solid rgba(15,23,42,.08);border-radius:16px;background:#fff}.favicon-admin-field{width:88px!important;min-height:88px!important;aspect-ratio:1!important;border-radius:20px!important;margin:0!important}.favicon-placeholder{font-weight:800;font-size:1.2rem}.admin-panel .body{padding:1.05rem}.admin-card{transition:.15s ease}.admin-card:hover{border-color:rgba(13,110,253,.14)}@media(max-width:620px){.commerce-integration-grid{grid-template-columns:1fr}.admin-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}.cookie-box{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(15,23,42,.18);border:1px solid rgba(15,23,42,.08);padding:1rem;max-width:720px;width:calc(100% - 32px)}
     .search-result{display:block;padding:.85rem;border-bottom:1px solid rgba(15,23,42,.08)}.share-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.share-row a{border:1px solid rgba(15,23,42,.1);border-radius:999px;padding:.5rem .8rem;font-weight:650}.load-more-wrap{text-align:center;margin-top:2rem}.product-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2))}.product-card{position:relative;display:flex;flex-direction:column;min-height:100%}.product-card>p.muted{flex:1 1 auto}.product-card>.product-actions{width:100%;margin-top:auto;display:grid;grid-template-columns:1fr;gap:.45rem;padding-top:.35rem}.product-card>.product-actions>.btn-ghost{width:100%;min-height:40px;padding:.56rem .8rem;font-size:.9rem;text-align:center}.product-card>.product-actions>.product-actions{width:100%;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:.45rem}.product-card>.product-actions>.product-actions>*{width:100%;min-height:40px;padding:.56rem .72rem;font-size:.88rem;white-space:normal;text-align:center}.product-card>.product-actions>.product-actions:empty{display:none}.product-price{font-size:1.1rem;color:var(--cms-brand);font-weight:760}.old-price{text-decoration:line-through;color:var(--cms-muted);font-size:.92rem}.discount-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.25rem .55rem;background:rgba(32,201,151,.12);color:#047857;font-size:.78rem;font-weight:720}.product-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.product-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.75rem 0 1rem}.product-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:pointer}.basket-btn{position:fixed;right:18px;bottom:82px;z-index:60}.basket-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--cms-brand);font-size:.78rem;font-weight:800}.basket-line{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center;border-bottom:1px solid rgba(15,23,42,.08);padding:.75rem 0}.quote-floating{bottom:82px}.cart-floating{bottom:140px}.catalog-toolbar{display:grid;grid-template-columns:2fr repeat(4,minmax(150px,1fr));gap:.75rem;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:22px;padding:1rem;box-shadow:0 14px 38px rgba(15,23,42,.05)}.catalog-search{min-width:220px}.product-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .75rem}.product-badges span{display:inline-flex;border:1px solid rgba(15,23,42,.08);border-radius:999px;padding:.15rem .45rem;font-size:.72rem;color:#64748b;background:#f8fafc}.product-badges span.colour-badge{align-items:center;gap:.25rem;padding:.2rem;background:#fff}.colour-swatch{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,42,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}.colour-swatch.is-white,.colour-swatch.is-light{border-color:rgba(15,23,42,.22);box-shadow:inset 0 0 0 2px rgba(248,250,252,.95),0 1px 3px rgba(15,23,42,.08)}.colour-filter{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;min-height:42px;padding:.35rem .45rem;border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff}.colour-filter-label{font-size:.72rem;font-weight:750;color:#64748b;margin-right:.15rem}.colour-chip{width:34px;height:34px;border:1px solid rgba(15,23,42,.12);border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:.16s ease}.colour-chip:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,23,42,.08)}.colour-chip.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.12)}.colour-chip-all{width:auto;padding:0 .7rem;font-size:.8rem;font-weight:720;color:#42526b}.variation-swatches{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.35rem}.variation-choice{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(15,23,42,.1);border-radius:999px;background:#fff;padding:.45rem .7rem;cursor:pointer;transition:.16s ease}.variation-choice:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08)}.variation-choice.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.1)}.variation-choice small{color:#64748b;font-weight:650}.variation-box,.qty-box{margin:.75rem 0}.qty-box{max-width:150px}.cart-total{font-size:1.1rem;font-weight:780;color:#172033;text-align:right;margin-top:1rem}.payment-note{background:#f8fafc;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:.85rem;margin-top:1rem}.payment-note p{margin:.35rem 0 0;color:var(--cms-muted)}@media(max-width:1199px){.catalog-toolbar{grid-template-columns:1fr 1fr}.catalog-search{grid-column:1/-1}}@media(max-width:767px){.catalog-toolbar{grid-template-columns:1fr}.cart-floating{bottom:136px}.quote-floating{bottom:82px}}
-    .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove,.cms-image-free{position:absolute;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-remove{right:.55rem;color:#be123c}.cms-image-free{left:.55rem;color:var(--cms-brand)}.cms-image-editor.is-admin:hover .cms-image-remove,.cms-image-editor.is-admin:hover .cms-image-free{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
+    .cms-image-editor{position:relative;display:block;overflow:hidden;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));isolation:isolate}.cms-image-editor>img{display:block;width:100%;height:100%;object-fit:cover}.cms-image-editor .cms-image-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem}.cms-image-editor.is-admin{outline:1.5px dashed rgba(13,110,253,.38);outline-offset:3px}.cms-image-overlay{position:absolute;inset:0;z-index:3;border:0;border-radius:inherit;background:rgba(15,23,42,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:1rem;font:inherit;font-weight:750;cursor:pointer;opacity:0;transition:.18s ease;backdrop-filter:blur(2px)}.cms-image-overlay i{font-size:1.5rem}.cms-image-editor.is-admin:hover .cms-image-overlay,.cms-image-editor.is-dragging .cms-image-overlay,.cms-image-editor.is-empty .cms-image-overlay,.cms-image-editor.is-busy .cms-image-overlay{opacity:1}.cms-image-editor.is-dragging{outline:3px solid var(--cms-accent);outline-offset:3px}.cms-image-editor.is-busy .cms-image-overlay{cursor:progress}.cms-image-remove,.cms-image-free,.cms-image-icon-choice,.cms-image-view{position:absolute;top:.55rem;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.2);display:grid;place-items:center;cursor:pointer;opacity:0;transition:.18s ease}.cms-image-remove{right:.55rem;color:#be123c}.cms-image-view{right:2.9rem;color:#0f5fb8}.cms-image-free{left:.55rem;color:var(--cms-brand)}.cms-image-icon-choice{left:2.9rem;color:#7c3aed}.cms-image-editor.is-admin:hover .cms-image-remove,.cms-image-editor.is-admin:hover .cms-image-free,.cms-image-editor.is-admin:hover .cms-image-icon-choice,.cms-image-editor.is-admin:hover .cms-image-view{opacity:1}.cms-image-editor.cms-image-icon{width:52px;height:52px;min-height:52px;border-radius:16px;flex:0 0 52px}.cms-image-editor.cms-image-icon .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-icon .cms-image-overlay span{display:none}.cms-image-editor.cms-image-icon .cms-image-overlay i{font-size:1rem}.cms-image-editor.cms-image-avatar{width:56px;height:56px;min-height:56px;border-radius:50%;flex:0 0 56px;background:var(--cms-soft)}.cms-image-editor.cms-image-avatar .cms-image-overlay{padding:.25rem}.cms-image-editor.cms-image-avatar .cms-image-overlay span{display:none}.cms-image-editor.hero-img,.cms-image-editor.feature-panel{width:100%}.cms-image-editor.product-card-img,.cms-image-editor.gallery-img{padding:0}.cms-image-editor.gallery-img{display:block}.cms-image-editor.admin-image-field{width:100%;min-height:190px;aspect-ratio:16/9;border-radius:18px;margin-bottom:.75rem}.cms-upload-dropzone{position:relative;border:1.5px dashed rgba(13,110,253,.36);border-radius:20px;background:linear-gradient(180deg,#f8fbff,#fff);padding:2rem 1rem;text-align:center;cursor:pointer;transition:.18s ease}.cms-upload-dropzone:hover,.cms-upload-dropzone.dragging{border-color:var(--cms-brand);background:#f3f8ff;box-shadow:0 12px 34px rgba(13,110,253,.09)}.cms-upload-dropzone i{display:block;font-size:2rem;color:var(--cms-brand);margin-bottom:.45rem}.cms-upload-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.cms-upload-result img{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:.75rem}
 
     .catalog-toolbar{display:flex!important;align-items:stretch;gap:.7rem;flex-wrap:wrap;margin:-.5rem 0 1.25rem;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px;padding:.85rem;box-shadow:0 18px 48px rgba(15,23,42,.06)}
     .catalog-toolbar{display:flex!important;flex-direction:column;align-items:stretch;gap:.7rem}.catalog-search-wrap{width:100%;flex:0 0 100%;min-width:0}.catalog-filter-row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}.catalog-filter-row .filter-trigger{min-width:122px;height:42px;padding:.45rem .7rem}.catalog-filter-row .catalog-select{height:42px;min-width:142px;flex:0 0 158px}.catalog-filter-row .filter-reset{height:42px;padding:.45rem .75rem}.catalog-filter-row .filter-dropdown{flex:0 0 auto}@media(max-width:767px){.catalog-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-filter-row .filter-dropdown,.catalog-filter-row .catalog-select,.catalog-filter-row .filter-trigger,.catalog-filter-row .filter-reset{width:100%;min-width:0;max-width:none;flex:auto}.catalog-filter-row .filter-reset{grid-column:1/-1}}
@@ -4228,7 +4080,7 @@ $i18nPack = cms_i18n_pack();
     @media(max-width:720px){.submenu-editor-row,.menu-row{grid-template-columns:1fr}.submenu-editor-row .mini-remove{width:100%}.section-sort-row{grid-template-columns:30px 1fr}.section-sort-row select,.section-sort-row .form-check{grid-column:2}.free-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.media-source-toolbar{grid-template-columns:1fr}.icon-picker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
     @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}}
-    /* v0.11.15: optical language glyph alignment + performant viewport reveal animations */
+    /* v0.11.19: fixed lightbox CSS placement, global image viewer and post-render hash scrolling */
     .lang-flag-btn{display:inline-grid!important;place-items:center!important;padding:0!important;line-height:1!important}.lang-flag-btn .flag-emoji{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%;height:100%;line-height:1!important;transform:translateY(-1.5px)!important;vertical-align:middle;font-family:system-ui,-apple-system,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
     .reveal-section .section-title,.reveal-section .row>[class*='col-'],.reveal-section .timeline-step,.reveal-section .content-list-row,.reveal-section .logo-item,.reveal-section .booking-service,.reveal-section .admin-domain-card,.reveal-section .admin-shot-card,.reveal-section .admin-cap-table-wrap,.reveal-section .faq-item,.reveal-section .demo-intake-shell,.reveal-section .cta{animation:none!important;transition:opacity .68s ease,transform .68s cubic-bezier(.2,.75,.25,1)}
     .reveal-section.reveal-left:not(.is-visible) .section-title,.reveal-section.reveal-left:not(.is-visible) .row>[class*='col-'],.reveal-section.reveal-left:not(.is-visible) .timeline-step,.reveal-section.reveal-left:not(.is-visible) .content-list-row,.reveal-section.reveal-left:not(.is-visible) .logo-item,.reveal-section.reveal-left:not(.is-visible) .booking-service,.reveal-section.reveal-left:not(.is-visible) .admin-domain-card,.reveal-section.reveal-left:not(.is-visible) .admin-shot-card,.reveal-section.reveal-left:not(.is-visible) .admin-cap-table-wrap,.reveal-section.reveal-left:not(.is-visible) .faq-item,.reveal-section.reveal-left:not(.is-visible) .demo-intake-shell,.reveal-section.reveal-left:not(.is-visible) .cta{opacity:0;transform:translate3d(-30px,0,0)}
@@ -4236,7 +4088,8 @@ $i18nPack = cms_i18n_pack();
     .reveal-section.is-visible .row>[class*='col-']:nth-child(2),.reveal-section.is-visible .admin-shot-card:nth-child(2),.reveal-section.is-visible .booking-service:nth-child(2){transition-delay:.06s}.reveal-section.is-visible .row>[class*='col-']:nth-child(3),.reveal-section.is-visible .admin-shot-card:nth-child(3),.reveal-section.is-visible .booking-service:nth-child(3){transition-delay:.12s}.reveal-section.is-visible .row>[class*='col-']:nth-child(4),.reveal-section.is-visible .booking-service:nth-child(4){transition-delay:.18s}
     @media(prefers-reduced-motion:reduce){.reveal-section .section-title,.reveal-section .row>[class*='col-'],.reveal-section .timeline-step,.reveal-section .content-list-row,.reveal-section .logo-item,.reveal-section .booking-service,.reveal-section .admin-domain-card,.reveal-section .admin-shot-card,.reveal-section .admin-cap-table-wrap,.reveal-section .faq-item,.reveal-section .demo-intake-shell,.reveal-section .cta{opacity:1!important;transform:none!important;transition:none!important}}
 
-    .admin-showcase-shell{display:grid;gap:1.5rem}.admin-domain-card{border:1px solid rgba(13,110,253,.14);background:linear-gradient(135deg,rgba(13,110,253,.055),rgba(102,16,242,.045));border-radius:calc(var(--cms-radius) + 4px);padding:1.35rem}.admin-domain-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}.admin-domain-option{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;display:flex;gap:.85rem;align-items:flex-start}.admin-domain-option .cms-icon{width:42px;height:42px;min-width:42px;margin:0}.domain-example{display:inline-flex;margin-top:.45rem;padding:.35rem .6rem;border-radius:999px;background:#0f172a;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem}.admin-shot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.admin-shot-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.06);height:100%}.admin-shot-card a{display:block;background:#eef3f8}.admin-shot-card img{width:100%;aspect-ratio:1000/620;object-fit:cover;display:block;transition:transform .2s ease}.admin-shot-card:hover img{transform:scale(1.012)}.admin-shot-copy{padding:1rem}.admin-cap-table-wrap{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.05)}.admin-cap-table{width:100%;margin:0;border-collapse:collapse}.admin-cap-table th,.admin-cap-table td{padding:.9rem 1rem;border-bottom:1px solid rgba(15,23,42,.07);vertical-align:middle}.admin-cap-table th{background:#f8fafc;font-size:.78rem;text-transform:uppercase;letter-spacing:.045em;color:#64748b}.admin-cap-table tr:last-child td{border-bottom:0}.permission-yes,.permission-no{display:inline-flex;align-items:center;gap:.38rem;font-weight:750;font-size:.86rem}.permission-yes{color:#087443}.permission-no{color:#8a3340}.admin-ease{color:var(--cms-muted);font-size:.9rem}@media(max-width:991px){.admin-shot-grid{grid-template-columns:1fr 1fr}.admin-domain-options{grid-template-columns:1fr}}@media(max-width:767px){.admin-shot-grid{grid-template-columns:1fr}.admin-cap-table th:nth-child(2),.admin-cap-table td:nth-child(2),.admin-cap-table th:nth-child(3),.admin-cap-table td:nth-child(3){white-space:nowrap}.admin-cap-table th,.admin-cap-table td{padding:.75rem .72rem;font-size:.82rem}}
+    .admin-showcase-shell{display:grid;gap:1.5rem}.admin-domain-card{border:1px solid rgba(13,110,253,.14);background:linear-gradient(135deg,rgba(13,110,253,.055),rgba(102,16,242,.045));border-radius:calc(var(--cms-radius) + 4px);padding:1.35rem}.admin-domain-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}.admin-domain-option{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:1rem;display:flex;gap:.85rem;align-items:flex-start}.admin-domain-option .cms-icon{width:42px;height:42px;min-width:42px;margin:0}.domain-example{display:inline-flex;margin-top:.45rem;padding:.35rem .6rem;border-radius:999px;background:#0f172a;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem}.admin-super-showcase{display:grid;grid-template-columns:minmax(0,.92fr) minmax(360px,1.08fr);gap:1.75rem;align-items:center;margin:1.5rem 0 2rem}.admin-super-image{display:block;border:1px solid rgba(15,23,42,.08);border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 22px 60px rgba(15,23,42,.12);aspect-ratio:4/3;cursor:zoom-in}.admin-super-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}.admin-super-copy{padding:.35rem 0}.admin-super-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.admin-super-feature{display:flex;gap:.65rem;align-items:flex-start;padding:.75rem;border:1px solid rgba(15,23,42,.08);border-radius:16px;background:#fff}.admin-super-feature .cms-icon{width:38px;height:38px;min-height:38px;flex:0 0 38px}.content-list-icon{width:72px;height:72px;min-height:72px;flex:0 0 72px}.admin-super-feature strong,.admin-super-feature span{display:block}.admin-super-feature span.small{margin-top:.15rem}@media(max-width:991px){.admin-super-showcase{grid-template-columns:1fr}.admin-super-image{aspect-ratio:16/10}.admin-super-feature-grid{grid-template-columns:1fr}}
+    .admin-shot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.admin-shot-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.06);height:100%}.admin-shot-card a{display:block;background:#eef3f8;cursor:zoom-in}.admin-shot-card img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top center;display:block;transition:transform .2s ease}.admin-shot-card:hover img{transform:scale(1.012)}.admin-shot-copy{padding:1rem}.admin-cap-table-wrap{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.05)}.admin-cap-table{width:100%;margin:0;border-collapse:collapse}.admin-cap-table th,.admin-cap-table td{padding:.9rem 1rem;border-bottom:1px solid rgba(15,23,42,.07);vertical-align:middle}.admin-cap-table th{background:#f8fafc;font-size:.78rem;text-transform:uppercase;letter-spacing:.045em;color:#64748b}.admin-cap-table tr:last-child td{border-bottom:0}.permission-yes,.permission-no{display:inline-flex;align-items:center;gap:.38rem;font-weight:750;font-size:.86rem}.permission-yes{color:#087443}.permission-no{color:#8a3340}.admin-ease{color:var(--cms-muted);font-size:.9rem}@media(max-width:991px){.admin-shot-grid{grid-template-columns:1fr 1fr}.admin-domain-options{grid-template-columns:1fr}}@media(max-width:767px){.admin-shot-grid{grid-template-columns:1fr}.admin-cap-table th:nth-child(2),.admin-cap-table td:nth-child(2),.admin-cap-table th:nth-child(3),.admin-cap-table td:nth-child(3){white-space:nowrap}.admin-cap-table th,.admin-cap-table td{padding:.75rem .72rem;font-size:.82rem}}
     .pricing-grid{max-width:940px;margin-inline:auto}.plan-badge{display:inline-flex;align-items:center;border-radius:999px;padding:.3rem .62rem;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.pricing-dual-price{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap}.pricing-dual-price .secondary{font-size:1.05rem;color:var(--cms-muted);font-weight:700}.pricing-card .plan-feature{display:flex;gap:.5rem;align-items:flex-start}.pricing-card .plan-feature i{color:var(--cms-brand);margin-top:.15rem}
     .image-card-media{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--cms-radius) - 4px);background:var(--cms-soft)}.content-list-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:2rem;align-items:center;padding:1.1rem 0}.content-list-row:nth-child(even){grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr)}.content-list-row:nth-child(even) .content-list-media{order:2}.content-list-media{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);background:var(--cms-soft)}.logo-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;align-items:center}.logo-item{min-height:96px;border:1px solid rgba(15,23,42,.07);border-radius:18px;background:#fff;display:grid;place-items:center;padding:1rem;text-align:center;font-weight:750;color:#64748b}.logo-item img{max-width:130px;max-height:54px;object-fit:contain;filter:grayscale(.2)}
     .booking-shell{max-width:980px;margin:auto}.booking-service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem}.booking-service{border:1px solid rgba(15,23,42,.1);border-radius:18px;background:#fff;padding:1rem;text-align:left}.booking-service.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.booking-slots{display:flex;flex-wrap:wrap;gap:.5rem}.booking-slot{border:1px solid rgba(15,23,42,.1);background:#fff;border-radius:999px;padding:.55rem .8rem;font-weight:700}.booking-slot.active{background:var(--cms-brand);border-color:var(--cms-brand);color:#fff}.booking-confirm{border:1px solid rgba(32,201,151,.25);background:rgba(32,201,151,.08);border-radius:18px;padding:1rem}
@@ -4246,6 +4099,31 @@ $i18nPack = cms_i18n_pack();
     .plan-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.plan-admin-card{border:1px solid rgba(15,23,42,.09);border-radius:18px;background:#fff;padding:1rem}.plan-admin-card.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.technical-box{border:1px dashed rgba(15,23,42,.18);border-radius:16px;background:#fbfdff;padding:1rem}.booking-admin-row,.simple-list-row{border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:.75rem;margin-bottom:.6rem;background:#fff}.ai-inline-btn{border-left:1px solid rgba(15,23,42,.1)!important;margin-left:.1rem!important;width:38px!important}.ai-inline-modal textarea{min-height:150px}
     @media(max-width:991px){.footer-layout,.footer-layout.no-apps{grid-template-columns:1fr 1fr}.footer-apps{grid-column:1 / -1}.footer-socials{justify-content:flex-start}}@media(max-width:767px){.footer-layout,.footer-layout.no-apps{grid-template-columns:1fr}.footer-apps{grid-column:auto}.footer-app-badges{display:grid;grid-template-columns:1fr 1fr}.footer-app-badge{min-width:0;width:100%}.footer-socials{justify-content:flex-start}.content-list-row,.content-list-row:nth-child(even){grid-template-columns:1fr}.content-list-row:nth-child(even) .content-list-media{order:0}.section-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-admin-grid{grid-template-columns:1fr}.chatbot-panel{bottom:82px;width:calc(100vw - 24px)}.chatbot-panel.left{left:12px}.chatbot-panel.right{right:12px}.chatbot-launcher.left{left:12px}.chatbot-launcher.right{right:72px}}
     .demo-intake-shell{max-width:980px;margin-inline:auto;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:28px;padding:clamp(1rem,3vw,2rem);box-shadow:0 24px 70px rgba(15,23,42,.08)}.demo-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:1.5rem}.demo-step{display:flex;align-items:center;gap:.5rem;color:#64748b;min-width:0}.demo-step>span{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#eef2f7;font-weight:800}.demo-step small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.demo-step.active{color:var(--cms-brand)}.demo-step.active>span,.demo-step.done>span{background:var(--cms-brand);color:#fff}.demo-form-body{min-height:310px}.demo-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.demo-plan-choice{text-align:left;border:1px solid rgba(15,23,42,.1);border-radius:18px;background:#fff;padding:1rem;display:flex;flex-direction:column;gap:.2rem}.demo-plan-choice.active{border-color:var(--cms-brand);box-shadow:0 0 0 4px rgba(13,110,253,.08)}.demo-plan-choice span,.demo-plan-choice small{color:#64748b}.demo-form-actions{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(15,23,42,.08)}.demo-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.demo-review-grid>div{border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:.75rem;background:#f8fafc}.demo-review-grid small{display:block;color:#64748b;margin-bottom:.2rem}.demo-review-grid strong{display:block;overflow-wrap:anywhere}.demo-success{text-align:center;padding:3rem}.demo-success>i{font-size:3rem;color:#10b981}.demo-success .plan-pill{margin-top:.75rem}@media(max-width:767px){.demo-steps{grid-template-columns:repeat(4,30px);justify-content:space-between}.demo-step small{display:none}.demo-plan-grid,.demo-review-grid{grid-template-columns:1fr}.demo-form-body{min-height:0}}
+
+    /* v0.11.20: clearer icon editing + premium Super Admin capability cards */
+    .cms-external-icon{display:inline-grid;place-items:center;width:1.25em;height:1.25em;line-height:1;vertical-align:-.12em}.cms-live-icon-img{display:block;width:100%;height:100%;object-fit:contain}.cms-external-icon-fallback{display:none;font-size:.95em}
+    /* v0.11.21: normalize glyph centering inside all CMS icon tiles */.cms-icon{line-height:1}.cms-icon>i,.cms-icon>.cms-external-icon{display:flex!important;align-items:center;justify-content:center;margin:0!important;padding:0!important;line-height:1!important}.cms-icon>.bi::before{display:block!important;margin:0!important;padding:0!important;line-height:1!important;vertical-align:0!important}.cms-icon>.cms-external-icon{width:1.28em;height:1.28em}.cms-icon>.cms-external-icon .cms-live-icon-img{margin:auto}
+    .cms-image-editor.has-icon-choice.is-empty{background:#fff;border:1px solid rgba(15,23,42,.09);box-shadow:0 8px 24px rgba(15,23,42,.055)}.cms-image-editor.has-icon-choice.is-empty .cms-image-fallback{position:absolute;inset:0;background:linear-gradient(145deg,#f8fbff,#eef5ff);color:var(--cms-brand);font-size:1.45rem}.cms-image-editor.has-icon-choice.is-empty .cms-image-overlay{opacity:0!important;pointer-events:none}.cms-icon-select-primary{position:absolute;inset:0;z-index:4;border:0;border-radius:inherit;background:transparent;cursor:pointer}.cms-icon-select-primary:hover{box-shadow:inset 0 0 0 2px rgba(13,110,253,.38)}.cms-icon-select-badge{position:absolute;right:4px;bottom:4px;width:18px;height:18px;border-radius:999px;background:var(--cms-brand);color:#fff;display:grid;place-items:center;font-size:.62rem;box-shadow:0 3px 10px rgba(13,110,253,.28)}.cms-image-editor.cms-image-icon.has-icon-choice.is-empty .cms-image-free{display:none}.cms-image-editor.cms-image-icon.has-icon-choice.is-empty:hover .cms-image-fallback{background:linear-gradient(145deg,#f3f8ff,#e8f1ff)}
+    .icon-current-preview{display:flex;align-items:center;gap:.8rem;padding:.8rem;border:1px solid rgba(13,110,253,.14);background:#f8fbff;border-radius:16px}.icon-current-glyph{width:48px;height:48px;border-radius:14px;background:#fff;color:var(--cms-brand);display:grid;place-items:center;font-size:1.5rem;box-shadow:0 8px 22px rgba(15,23,42,.07)}.icon-current-preview code{display:block;margin-top:.12rem;font-size:.72rem}.icon-picker-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}.icon-pick{position:relative;min-height:88px;padding:.65rem;border-radius:15px}.icon-pick-glyph{font-size:1.8rem;line-height:1;color:var(--cms-brand)}.icon-pick.is-selected{border-color:var(--cms-brand);background:#eef5ff;box-shadow:0 0 0 2px rgba(13,110,253,.08)}.icon-selected-check{position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:999px;background:var(--cms-brand);color:#fff;display:grid;place-items:center;font-size:.65rem}
+    .admin-super-feature{position:relative;align-items:center;gap:.8rem;padding:.9rem 1rem;border:1px solid rgba(15,23,42,.07);border-radius:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 10px 28px rgba(15,23,42,.045);overflow:hidden}.admin-super-feature:after{content:"";position:absolute;inset:auto 0 0 0;height:2px;background:linear-gradient(90deg,var(--cms-brand),var(--cms-brand2));opacity:.28}.admin-super-feature-icon{position:relative;width:46px;height:46px;min-width:46px;flex:0 0 46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;font-size:1.18rem;line-height:1;box-shadow:0 10px 24px rgba(13,110,253,.18)}.admin-super-feature-icon>i,.admin-super-feature-icon>.cms-external-icon{position:absolute!important;left:50%!important;top:50%!important;display:flex!important;align-items:center;justify-content:center;width:1.2em;height:1.2em;min-width:1.2em;min-height:1.2em;margin:0!important;padding:0!important;line-height:1!important;vertical-align:middle!important;transform:translate(-50%,-50%)!important}.admin-super-feature-icon>.bi::before{display:block!important;margin:0!important;padding:0!important;line-height:1!important;vertical-align:0!important;transform:none!important}.admin-super-feature-icon .cms-live-icon-img{display:block;width:1.12em;height:1.12em;margin:auto;object-fit:contain}.admin-super-feature strong{font-size:.94rem;line-height:1.2}.admin-super-feature span.small{line-height:1.45;margin-top:.22rem}.admin-super-feature-grid{gap:.8rem}
+    @media(max-width:720px){.icon-picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-super-feature-icon{width:42px;height:42px;min-width:42px}}
+
+    /* v0.11.19 global image viewer */
+    section[id]{scroll-margin-top:88px}
+    section img[data-lightbox],.admin-super-image img,.admin-shot-card img,.product-main-lightbox{cursor:zoom-in}
+    .cms-image-editor.is-admin img,.no-lightbox img{cursor:default}
+    .cms-global-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(3,7,18,.92);display:flex;align-items:center;justify-content:center;padding:clamp(.75rem,3vw,2.5rem);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+    .cms-global-lightbox-frame{position:relative;width:min(1180px,96vw);height:min(88vh,900px);display:flex;align-items:center;justify-content:center;padding:clamp(.7rem,2vw,1.4rem)}
+    .cms-global-lightbox-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.48);background:#fff}
+    .cms-global-lightbox-close,.cms-global-lightbox-nav{position:absolute;border:0;background:rgba(255,255,255,.97);color:#0f172a;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 32px rgba(0,0,0,.24);z-index:3;line-height:1;padding:0!important;cursor:pointer}
+    .cms-global-lightbox-close{top:.25rem;right:.25rem;width:46px;height:46px;border-radius:50%;font-size:1.2rem}
+    .cms-global-lightbox-close i,.cms-global-lightbox-nav i{display:block;line-height:1;margin:0}
+    .cms-global-lightbox-nav{top:50%;width:46px;height:54px;border-radius:14px;transform:translateY(-50%);font-size:1.15rem}.cms-global-lightbox-prev{left:.25rem}.cms-global-lightbox-next{right:.25rem}
+    .cms-global-lightbox-caption{position:absolute;left:50%;bottom:.25rem;transform:translateX(-50%);max-width:min(760px,82vw);padding:.5rem .8rem;border-radius:999px;background:rgba(15,23,42,.92);color:#fff;font-size:.86rem;text-align:center;pointer-events:none}
+    .cms-global-lightbox-status{display:flex;align-items:center;justify-content:center;min-width:260px;min-height:140px;padding:1.25rem 1.5rem;border-radius:18px;background:#fff;color:#334155;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+    .cms-modal-backdrop .cms-modal [aria-label="Close"],.cms-modal-backdrop .cms-modal > .icon-btn.float-end,.cms-modal-backdrop .cms-modal > .d-flex:first-child > .icon-btn:last-child{width:42px;height:42px;min-width:42px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;line-height:1;margin:0}.admin-panel>header .d-flex:first-child>.icon-btn:last-child{width:42px;height:42px;min-width:42px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;line-height:1}
+    @media(max-width:767px){section[id]{scroll-margin-top:76px}.cms-global-lightbox{padding:.4rem}.cms-global-lightbox-frame{width:98vw;height:88vh;padding:.45rem}.cms-global-lightbox-close{top:.55rem;right:.55rem}.cms-global-lightbox-prev{left:.55rem}.cms-global-lightbox-next{right:.55rem}.cms-global-lightbox-caption{bottom:.55rem;max-width:calc(100% - 7rem);border-radius:12px}}
+
     <?= $theme['customCss'] ?? '' ?>
   </style>
   <?php foreach (($activeThemeAssets['css'] ?? []) as $themeCss): ?>
@@ -4277,6 +4155,7 @@ $i18nPack = cms_i18n_pack();
   <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
   <?php if (!empty($libs['bootstrap'])): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script><?php endif; ?>
+
   <?php if (!empty($libs['glightbox'])): ?><script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script><?php endif; ?>
   <?php if (!empty($data['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js"></script><?php endif; ?>
@@ -4285,7 +4164,9 @@ $i18nPack = cms_i18n_pack();
   (() => {
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
-    window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); window.__lpcmsInstallPrompt=e; });
+    window.__lpcmsInstallPrompt=window.__lpcmsInstallPrompt||null;
+    window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); window.__lpcmsInstallPrompt=e; window.dispatchEvent(new CustomEvent('lpcms:install-ready')); });
+    window.addEventListener('appinstalled',()=>{ window.__lpcmsInstallPrompt=null; window.dispatchEvent(new CustomEvent('lpcms:install-ready')); });
     const rootEl = document.getElementById('root');
     const seed = JSON.parse(document.getElementById('__CMS_SEED__').textContent);
     const I18N = JSON.parse(document.getElementById('__CMS_I18N__')?.textContent||'{"languages":[],"strings":{}}');
@@ -4353,7 +4234,7 @@ $i18nPack = cms_i18n_pack();
     function get(obj, path){ return String(path).split('.').reduce((o,k)=> o && o[k] !== undefined ? o[k] : undefined, obj); }
     function set(obj, path, val){ const keys=String(path).split('.'); const copy=Array.isArray(obj)?[...obj]:{...obj}; let cur=copy; keys.forEach((k,i)=>{ if(i===keys.length-1){cur[k]=val;return;} cur[k]=Array.isArray(cur[k])?[...cur[k]]:{...cur[k]}; cur=cur[k]; }); return copy; }
     const LOCALIZED_CONTENT_ROOTS=new Set(['header','hero','about','stats','features','services','process','gallery','testimonials','cards','contentList','logos','products','booking','adminShowcase','pricing','demoIntake','blog','faq','contact','cta','footer','chatbot','pages']);
-    const LOCALIZED_CONTENT_LEAVES=new Set(['title','subtitle','text','body','label','role','badge','buttonText','excerpt','question','answer','description','caption','heading','subheading','placeholder','confirmationText','welcome','welcomeMessage','fallback','message','instructions','address','hours','cartTitle','buyButtonText','quoteButtonText','cartButtonText','checkoutButtonText','discountLabel','suggestedQuestions','copy','period','formButtonText','thankYou','acceptText','declineText','eyebrow','alt','name','logoText','price','secondaryPrice','features','shortName','offlineMessage','domainTitle','domainText','tableTitle','tableSubtitle','ease','preheader']);
+    const LOCALIZED_CONTENT_LEAVES=new Set(['title','subtitle','text','body','label','role','badge','buttonText','excerpt','question','answer','description','caption','heading','subheading','placeholder','confirmationText','welcome','welcomeMessage','fallback','message','instructions','address','hours','cartTitle','buyButtonText','quoteButtonText','cartButtonText','checkoutButtonText','discountLabel','suggestedQuestions','copy','period','formButtonText','thankYou','acceptText','declineText','eyebrow','alt','name','logoText','price','secondaryPrice','features','shortName','offlineMessage','domainTitle','domainText','tableTitle','tableSubtitle','ease','preheader','superAdminTitle','superAdminText']);
     function isLocalizableContentPath(path){
       const parts=String(path||'').split('.').filter(Boolean); if(!parts.length||parts.includes('i18n'))return false;
       const leaf=parts[parts.length-1];
@@ -4382,12 +4263,24 @@ $i18nPack = cms_i18n_pack();
       if(typeof value!=='string')return value;
       let v=value.trim(); if(!v)return v;
       if(v.startsWith('./assets/'))v=v.slice(2);
+      if(v.startsWith('/assets/'))return (((CMS_BASE_PATH||'')+v).replace(/\/+/g,'/'));
       if(v.startsWith('assets/'))return (((CMS_BASE_PATH||'')+'/'+v).replace(/\/+/g,'/'));
       return v;
     }
     function slug(s){ return String(s||'item').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
     function pretty(group,item,lang=(window.__lpcmsLang||DEFAULT_LANG)){ const s=slug(item?.slug||item?.title||'item'); const root=CMS_BASE_PATH||''; const lp=lang===DEFAULT_LANG?'':'/'+lang; if(group==='blog') return root+lp+'/blog/'+s; if(group==='products') return root+lp+'/product/'+s; if(group==='pages') return root+lp+'/page/'+s; return root+lp+'/?slug='+encodeURIComponent(s); }
-    function icon(name, fallback){ const ref=String(name||fallback||'bi bi-circle'); if(ref.includes(':')){ const [prefix,...rest]=ref.split(':'); const n=rest.join(':'); const url='https://api.iconify.design/'+encodeURIComponent(prefix)+'/'+encodeURIComponent(n)+'.svg'; return h('span',{className:'cms-live-icon','aria-hidden':'true',style:{WebkitMaskImage:`url(${url})`,maskImage:`url(${url})`}}); } return h('i',{className:ref}); }
+    function icon(name, fallback){
+      const ref=String(name||fallback||'bi bi-circle');
+      if(ref.includes(':')){
+        const [prefix,...rest]=ref.split(':'); const n=rest.join(':');
+        const url='https://api.iconify.design/'+encodeURIComponent(prefix)+'/'+encodeURIComponent(n)+'.svg';
+        return h('span',{className:'cms-external-icon','aria-hidden':'true'},
+          h('img',{className:'cms-live-icon-img',src:url,alt:'',loading:'lazy',decoding:'async',onError:e=>{e.currentTarget.style.display='none';const fb=e.currentTarget.nextElementSibling;if(fb)fb.style.display='inline-block'}}),
+          h('i',{className:'bi bi-stars cms-external-icon-fallback'})
+        );
+      }
+      return h('i',{className:ref});
+    }
 
     async function prepareImageForUpload(file){
       const filename=String(file?.name||'');
@@ -4409,7 +4302,7 @@ $i18nPack = cms_i18n_pack();
           source=await new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=()=>reject(new Error('Image could not be read.')); img.src=url; });
           width=source.naturalWidth; height=source.naturalHeight;
         }
-        const mediaSettings=(window.__LPCMS_MEDIA_SETTINGS||{}); const maxW=Number(mediaSettings.maxImageWidth||1920); const ratio=Math.min(1,maxW/Math.max(1,width));
+        const mediaSettings=(window.__LPCMS_MEDIA_SETTINGS||{}); const maxW=Number(mediaSettings.boxWidth||mediaSettings.maxImageWidth||1920); const maxH=Number(mediaSettings.boxHeight||maxW); const ratio=Math.min(1,maxW/Math.max(1,width),maxH/Math.max(1,height));
         const canvas=document.createElement('canvas');
         canvas.width=Math.max(1,Math.round(width*ratio));
         canvas.height=Math.max(1,Math.round(height*ratio));
@@ -4434,6 +4327,7 @@ $i18nPack = cms_i18n_pack();
       const fd=new FormData();
       fd.append('file',prepared,prepared.name||file.name||'image');
       fd.append('target',target);
+      const ms=(window.__LPCMS_MEDIA_SETTINGS||{}); fd.append('boxPreset',String(ms.boxPreset||'large')); fd.append('boxWidth',String(ms.boxWidth||ms.maxImageWidth||1920)); fd.append('boxHeight',String(ms.boxHeight||ms.boxWidth||ms.maxImageWidth||1920)); fd.append('quality',String(ms.avifQuality||72));
       const response=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});
       let result={};
       try{ result=await response.json(); }catch(err){ throw new Error('The upload server returned an invalid response.'); }
@@ -4457,9 +4351,10 @@ $i18nPack = cms_i18n_pack();
         const px=Math.max(0,Math.min(100,Number(x)||50))/100;
         const py=Math.max(0,Math.min(100,Number(y)||50))/100;
         const sx=(sw-cropW)*px, sy=(sh-cropH)*py;
-        const maxW=Number((window.__LPCMS_MEDIA_SETTINGS||{}).maxImageWidth||1920);
-        const outW=Math.max(1,Math.round(Math.min(maxW,cropW)));
-        const outH=Math.max(1,Math.round(outW/targetAspect));
+        const ms=(window.__LPCMS_MEDIA_SETTINGS||{}); const maxW=Number(ms.boxWidth||ms.maxImageWidth||1920); const maxH=Number(ms.boxHeight||maxW);
+        const ratioOut=Math.min(1,maxW/Math.max(1,cropW),maxH/Math.max(1,cropH));
+        const outW=Math.max(1,Math.round(cropW*ratioOut));
+        const outH=Math.max(1,Math.round(cropH*ratioOut));
         const canvas=document.createElement('canvas'); canvas.width=outW; canvas.height=outH;
         const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx) throw new Error('Image cropping is unavailable in this browser.');
         ctx.drawImage(img,sx,sy,cropW,cropH,0,0,outW,outH);
@@ -4478,7 +4373,7 @@ $i18nPack = cms_i18n_pack();
       const ratio=aspect==='original'&&natural ? natural.w/natural.h : (ratios[aspect]||4/3);
       async function confirmCrop(){ setWorking(true); try{ const cropped=await cmsCropImageFile(file,{aspect,x,y,zoom}); await onCrop(cropped); } finally{ setWorking(false); } }
       const dialog=h('div',{className:'cms-modal-backdrop',onClick:working?undefined:onCancel}, h('div',{className:'cms-modal cms-crop-modal',onClick:e=>e.stopPropagation()},
-        h('div',{className:'d-flex justify-content-between align-items-center gap-3 mb-3'}, h('div',null,h('h3',{className:'h5 mb-1'},'Cover & crop image'),h('div',{className:'small muted'},'Choose the crop shown in cover-style image areas, or upload the original image unchanged.')), h('button',{type:'button',className:'icon-btn',disabled:working,onClick:onCancel},icon('bi bi-x-lg'))),
+        h('div',{className:'d-flex justify-content-between align-items-center gap-3 mb-3'}, h('div',null,h('h3',{className:'h5 mb-1'},'Cover & crop image'),h('div',{className:'small muted'},'Choose a crop if needed. Every uploaded image is then scaled to the selected media box and stored as optimized AVIF.')), h('button',{type:'button',className:'icon-btn',disabled:working,onClick:onCancel},icon('bi bi-x-lg'))),
         h('div',{className:'cms-crop-preview',style:{aspectRatio:String(ratio)}}, h('img',{src:url,alt:'Crop preview',onLoad:e=>setNatural({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight}),style:{objectPosition:`${x}% ${y}%`,transform:`scale(${zoom})`}})),
         h('div',{className:'mb-3'}, h('div',{className:'small fw-bold mb-2'},'Crop shape'), h('div',{className:'cms-crop-aspects'}, ['original','1:1','4:3','3:2','16:9'].map(a=>h('button',{type:'button',key:a,className:aspect===a?'active':'',onClick:()=>setAspect(a)},a==='original'?'Original ratio':a)))),
         h('div',{className:'cms-crop-controls'},
@@ -4487,7 +4382,7 @@ $i18nPack = cms_i18n_pack();
           h('label',null,'Zoom',h('input',{type:'range',min:1,max:3,step:.05,value:zoom,onChange:e=>setZoom(Number(e.target.value))})),
           h('div',{className:'small muted align-self-end'},'Cover crop keeps the chosen frame filled without stretching the image.')
         ),
-        h('div',{className:'d-flex flex-wrap justify-content-end gap-2 mt-4'}, h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onCancel},'Cancel'), h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onOriginal},'Upload original'), h('button',{type:'button',className:'btn-cms',disabled:working,onClick:confirmCrop},working?'Cropping...':'Crop & upload'))
+        h('div',{className:'d-flex flex-wrap justify-content-end gap-2 mt-4'}, h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onCancel},'Cancel'), h('button',{type:'button',className:'btn-ghost',disabled:working,onClick:onOriginal},'Keep full image'), h('button',{type:'button',className:'btn-cms',disabled:working,onClick:confirmCrop},working?'Cropping...':'Crop & upload'))
       ));
       return ReactDOM.createPortal(dialog,document.body);
     }
@@ -4496,7 +4391,7 @@ $i18nPack = cms_i18n_pack();
       const [provider,setProvider]=useState('free'); const [q,setQ]=useState('business'); const [results,setResults]=useState([]); const [busy,setBusy]=useState(false); const [importing,setImporting]=useState(''); const [error,setError]=useState('');
       const topics=['business','technology','nature','food','travel','people','office','architecture'];
       async function search(term=q){const text=String(term||'').trim();if(!text)return;setBusy(true);setError('');try{const r=await fetch('?api=media-search&provider='+encodeURIComponent(provider)+'&q='+encodeURIComponent(text)+'&page=1',{cache:'no-store'});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Media search failed.');const rows=j.results||[];setResults(rows);setQ(text);if(!rows.length)setError('No free images found for this search. Try another keyword or source.')}catch(e){const msg=e?.message||'Media search failed.';setResults([]);setError(msg);api.setNotice(msg)}finally{setBusy(false)}}
-      async function choose(item){setImporting(item.id||item.url);setError('');try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,thumb:item.thumb,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');api.update(path,j.url);api.setNotice('Free image imported into '+path+'.');onClose()}catch(e){const msg=e?.message||'Import failed.';setError(msg);api.setNotice(msg)}finally{setImporting('')}}
+      async function choose(item){setImporting(item.id||item.url);setError('');try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,thumb:item.thumb,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing,...(window.__LPCMS_MEDIA_SETTINGS||{})})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');api.update(path,j.url);api.setNotice('Free image imported into '+path+'.');onClose()}catch(e){const msg=e?.message||'Import failed.';setError(msg);api.setNotice(msg)}finally{setImporting('')}}
       useEffect(()=>{search('business')},[provider]);
       const dialog=h('div',{className:'cms-modal-backdrop',onClick:onClose},h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()},
         h('div',{className:'d-flex justify-content-between align-items-start gap-3 mb-3'},h('div',null,h('h3',{className:'h4 mb-1'},'Choose a free image'),h('p',{className:'small muted mb-0'},'Search public free/open image libraries, preview the result, then import a local optimized copy.')),h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))),
@@ -4508,7 +4403,7 @@ $i18nPack = cms_i18n_pack();
       return ReactDOM.createPortal(dialog,document.body);
     }
 
-    function EditableImage({api,path,alt='',className='',fallback=null,fallbackSrc='',target='img',hideWhenEmpty=false,onView=null,eager=false}){
+    function EditableImage({api,path,alt='',className='',fallback=null,fallbackSrc='',target='img',hideWhenEmpty=false,onView=null,eager=false,iconPath=''}){
       const inputRef=useRef(null);
       const [busy,setBusy]=useState(false);
       const [dragging,setDragging]=useState(false);
@@ -4516,6 +4411,7 @@ $i18nPack = cms_i18n_pack();
       const [pendingFile,setPendingFile]=useState(null);
       const [freeOpen,setFreeOpen]=useState(false);
       const stored=String(get(api.data,path)||'');
+      const selectedIcon=iconPath?String(get(api.data,iconPath)||''):'';
       const value=mediaUrl(stored||fallbackSrc||'');
       if(!api.admin && !value && hideWhenEmpty) return null;
       async function performUpload(file){
@@ -4535,7 +4431,7 @@ $i18nPack = cms_i18n_pack();
         }
       }
       function accept(file){ if(!file || busy) return; setDragging(false); setStatus('Choose cover / crop options'); setPendingFile(file); }
-      const wrapperProps={className:cls('cms-image-editor',className,api.admin&&'is-admin',!value&&'is-empty',dragging&&'is-dragging',busy&&'is-busy'),title:status||undefined};
+      const wrapperProps={className:cls('cms-image-editor',className,api.admin&&'is-admin',!value&&'is-empty',iconPath&&'has-icon-choice',selectedIcon&&'has-selected-icon',dragging&&'is-dragging',busy&&'is-busy'),title:status||undefined};
       if(api.admin){
         wrapperProps.onDragEnter=e=>{e.preventDefault();setDragging(true)};
         wrapperProps.onDragOver=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)};
@@ -4547,10 +4443,13 @@ $i18nPack = cms_i18n_pack();
       }
       return h(React.Fragment,null,
         h('div',wrapperProps,
-          value?h('img',{src:value,alt,loading:eager?'eager':'lazy',decoding:'async',fetchPriority:eager?'high':'low'}):h('div',{className:'cms-image-fallback'},fallback||icon('bi bi-image')),
+          value?h('img',{src:value,alt,loading:eager?'eager':'lazy',decoding:'async',fetchPriority:eager?'high':'low','data-lightbox':'site','data-lightbox-src':value}):h('div',{className:'cms-image-fallback'},iconPath?icon(selectedIcon||'bi bi-plus-lg'):(fallback||icon('bi bi-image'))),
           api.admin&&h(React.Fragment,null,
+            iconPath&&!value&&h('button',{type:'button',className:'cms-icon-select-primary','aria-label':selectedIcon?'Change icon':'Choose icon',title:selectedIcon?'Change icon':'Choose icon',onClick:e=>{e.preventDefault();e.stopPropagation();try{sessionStorage.setItem('lpcms_icon_target',iconPath)}catch(x){}api.setAdminRequestedTab('icons');api.setAdminOpen(true)}},h('span',{className:'cms-icon-select-badge'},icon(selectedIcon?'bi bi-pencil':'bi bi-plus-lg')),h('span',{className:'visually-hidden'},selectedIcon?'Change icon':'Choose icon')),
             h('input',{ref:inputRef,type:'file',accept:'image/*,.avif,.heic,.heif',hidden:true,onChange:e=>accept(e.target.files?.[0])}),
             h('button',{type:'button',className:'cms-image-overlay',disabled:busy,onClick:e=>{e.preventDefault();e.stopPropagation();inputRef.current?.click()}},icon(busy?'bi bi-arrow-repeat':'bi bi-crop'),h('span',null,busy?'Uploading...':dragging?'Drop image here':status||'Upload / cover / crop')),
+            iconPath&&value&&h('button',{type:'button',className:'cms-image-icon-choice','aria-label':'Use an icon instead',title:'Use an icon instead',onClick:e=>{e.preventDefault();e.stopPropagation();try{sessionStorage.setItem('lpcms_icon_target',iconPath)}catch(x){}api.setAdminRequestedTab('icons');api.setAdminOpen(true)}},icon('bi bi-grid')),
+            value&&h('button',{type:'button',className:'cms-image-view','aria-label':api.t('Preview image'),title:api.t('Preview image'),onClick:e=>{e.preventDefault();e.stopPropagation();const img=e.currentTarget.closest('.cms-image-editor')?.querySelector('img');if(img)window.dispatchEvent(new CustomEvent('lpcms:open-lightbox',{detail:{img}}))}},icon('bi bi-arrows-fullscreen')),
             h('button',{type:'button',className:'cms-image-free','aria-label':'Choose free image',title:'Choose free image',onClick:e=>{e.preventDefault();e.stopPropagation();setFreeOpen(true)}},icon('bi bi-search')),
             stored&&h('button',{type:'button',className:'cms-image-remove','aria-label':'Remove image',title:'Remove image',onClick:e=>{e.preventDefault();e.stopPropagation();api.update(path,'');setStatus('Image removed')}},icon('bi bi-trash'))
           )
@@ -4614,6 +4513,19 @@ $i18nPack = cms_i18n_pack();
       return h(React.Fragment,null,node,ReactDOM.createPortal(toolbar,document.body),aiOpen&&h(AiInlineDialog,{cms:{data,update,csrf,setNotice},path:editPath,current:localizedDataValue(data,path,lang)||'',html,onClose:()=>setAiOpen(false)}));
     }
 
+    function GlobalImageLightbox(){
+      const [state,setState]=useState(null);
+      function toUrl(value){const raw=mediaUrl(String(value||'').trim());if(!raw)return '';try{return new URL(raw,location.origin+(CMS_BASE_PATH||'/')).href}catch(e){try{return new URL(raw,document.baseURI).href}catch(x){return raw}}}
+      function looksLikeImageUrl(value){return /\.(?:avif|webp|png|jpe?g|gif|svg)(?:[?#].*)?$/i.test(String(value||''))||/^https?:\/\/(?:images\.|images\.unsplash\.com|.*\.(?:cloudfront|wikimedia)\.)/i.test(String(value||''));}
+      function imageItem(img){if(!img)return null;const attr=img.getAttribute('data-lightbox-src')||img.getAttribute('data-full-src')||'';const rendered=img.currentSrc||img.getAttribute('src')||img.src||'';const anchor=img.closest('a');const href=anchor?.getAttribute('href')||'';const source=attr||(looksLikeImageUrl(href)?href:'')||rendered;const src=toUrl(source),fallback=toUrl(rendered);if(!src)return null;return {src,fallback:fallback&&fallback!==src?fallback:'',alt:img.alt||anchor?.getAttribute('aria-label')||'',node:img};}
+      function eligible(img,allowAdmin=false){if(!img||img.closest('.admin-panel,.site-header,.site-footer,.no-lightbox,.cms-crop-preview,.free-media-grid,.cms-upload-result'))return false;if(!allowAdmin&&img.closest('.cms-image-editor.is-admin'))return false;return img.hasAttribute('data-lightbox')||!!img.closest('.admin-super-image,.admin-shot-card');}
+      function openFrom(img,allowAdmin=false){if(!eligible(img,allowAdmin))return;const group=img.getAttribute('data-lightbox')||'site';const scope=img.closest('section')||img.closest('.cms-modal')||document.body;let candidates=[...scope.querySelectorAll('img[data-lightbox]')].filter(x=>eligible(x,allowAdmin));if(group&&group!=='site')candidates=candidates.filter(x=>(x.getAttribute('data-lightbox')||'site')===group);const rawItems=candidates.map(imageItem).filter(Boolean),seen=new Set(),items=[];for(const it of rawItems){if(seen.has(it.src))continue;seen.add(it.src);items.push(it)}const clicked=imageItem(img);if(!clicked)return;let index=items.findIndex(it=>it.src===clicked.src);if(index<0){items.unshift(clicked);index=0}setState({items,index,error:''});}
+      useEffect(()=>{function click(e){const img=e.target?.closest?.('img');if(!eligible(img,false)||img.closest('.product-gallery'))return;const anchor=img.closest('a'),href=anchor?.getAttribute('href')||'';if(anchor&&!looksLikeImageUrl(href)&&!anchor.classList.contains('admin-super-image')&&!anchor.closest('.admin-shot-card'))return;e.preventDefault();e.stopPropagation();openFrom(img,false)}function custom(e){const img=e?.detail?.img;if(img)openFrom(img,true)}document.addEventListener('click',click,true);window.addEventListener('lpcms:open-lightbox',custom);return()=>{document.removeEventListener('click',click,true);window.removeEventListener('lpcms:open-lightbox',custom)}},[]);
+      useEffect(()=>{if(!state)return;const key=e=>{if(e.key==='Escape')setState(null);if(e.key==='ArrowLeft')setState(v=>v?{...v,index:(v.index-1+v.items.length)%v.items.length,error:''}:v);if(e.key==='ArrowRight')setState(v=>v?{...v,index:(v.index+1)%v.items.length,error:''}:v)};document.addEventListener('keydown',key);const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.removeEventListener('keydown',key);document.body.style.overflow=old}},[!!state]);
+      if(!state)return null;const item=state.items[state.index]||{},many=state.items.length>1;function imageError(){if(item.fallback&&item.fallback!==item.src){setState(v=>{if(!v)return v;const items=v.items.slice();items[v.index]={...items[v.index],src:item.fallback,fallback:''};return {...v,items,error:''}})}else setState(v=>v?{...v,error:'Image preview could not be loaded.'}:v)}
+      return ReactDOM.createPortal(h('div',{className:'cms-global-lightbox',role:'dialog','aria-modal':'true','aria-label':'Image preview',onClick:()=>setState(null)},h('div',{className:'cms-global-lightbox-frame',onClick:e=>e.stopPropagation()},h('button',{type:'button',className:'cms-global-lightbox-close','aria-label':'Close',title:'Close',onClick:()=>setState(null)},icon('bi bi-x-lg')),many&&h('button',{type:'button',className:'cms-global-lightbox-nav cms-global-lightbox-prev','aria-label':'Previous image',onClick:()=>setState(v=>({...v,index:(v.index-1+v.items.length)%v.items.length,error:''}))},icon('bi bi-chevron-left')),state.error?h('div',{className:'cms-global-lightbox-status',role:'status'},state.error):h('img',{key:item.src,className:'cms-global-lightbox-image',src:item.src,alt:item.alt||'',onError:imageError,decoding:'async'}),many&&h('button',{type:'button',className:'cms-global-lightbox-nav cms-global-lightbox-next','aria-label':'Next image',onClick:()=>setState(v=>({...v,index:(v.index+1)%v.items.length,error:''}))},icon('bi bi-chevron-right')),item.alt&&h('div',{className:'cms-global-lightbox-caption'},item.alt))),document.body);
+    }
+
     function App(){
       const [boot,setBoot] = useState(initialBoot);
       const [data,setData] = useState(seed);
@@ -4649,6 +4561,10 @@ $i18nPack = cms_i18n_pack();
         if(desired&&LANGUAGE_CODES.includes(desired)&&desired!==DEFAULT_LANG){ const next=languageUrl(desired); if(next!==location.pathname+location.search+location.hash)location.replace(next); }
       },[]);
       useEffect(()=>{ fetch('?api=site').then(r=>r.json()).then(j=>{ if(j.ok){ setBoot(j); setData(j.data); if(j.lang&&LANGUAGE_CODES.includes(String(j.lang).toLowerCase()))setLangState(String(j.lang).toLowerCase()); } }); }, []);
+      useEffect(()=>{
+        function scrollHash(behavior='auto'){const raw=String(location.hash||'').replace(/^#/,'');if(!raw)return false;let id=raw;try{id=decodeURIComponent(raw)}catch(e){}const target=document.getElementById(id);if(!target)return false;const header=document.querySelector('.site-header');const offset=(header?.getBoundingClientRect().height||0)+10;const top=Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset);window.scrollTo({top,behavior});return true;}
+        const run=()=>{if(location.hash)scrollHash('auto')};requestAnimationFrame(()=>{run();setTimeout(run,80);setTimeout(run,350)});const onHash=()=>requestAnimationFrame(()=>scrollHash('smooth'));window.addEventListener('hashchange',onHash);return()=>window.removeEventListener('hashchange',onHash);
+      },[lang,data.version]);
       useEffect(()=>{ document.documentElement.style.setProperty('--cms-brand', theme.brand || '#0d6efd'); document.documentElement.style.setProperty('--cms-brand2', theme.brand2 || '#6610f2'); document.documentElement.style.setProperty('--cms-accent', theme.accent || '#20c997'); document.documentElement.style.setProperty('--cms-text', theme.text || '#1f2937'); document.documentElement.style.setProperty('--cms-muted', theme.muted || '#6b7280'); document.documentElement.style.setProperty('--cms-bg', theme.bg || '#fff'); document.documentElement.style.setProperty('--cms-soft', theme.softBg || '#f6f8fb'); document.documentElement.style.setProperty('--cms-radius', theme.radius || '22px'); }, [theme]);
       useEffect(()=>{ if(window.AOS) window.AOS.init({once:true,duration:700}); }, []);
       useEffect(()=>{ const nodes=[...document.querySelectorAll('.reveal-section')]; if(!nodes.length)return; if(!('IntersectionObserver' in window)){nodes.forEach(el=>el.classList.add('is-visible'));return;} const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');io.unobserve(entry.target);}}),{threshold:.08,rootMargin:'0px 0px -7% 0px'}); nodes.forEach(el=>io.observe(el)); return()=>io.disconnect(); }, [lang,data.settings?.sectionOrder,data.settings?.sectionPatterns]);
@@ -4700,6 +4616,7 @@ $i18nPack = cms_i18n_pack();
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn quote-floating',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),
         data.products?.shopEnabled && data.products?.cartEnabled && shopCartItems.length>0 && h('button',{className:'btn-cms basket-btn cart-floating',onClick:()=>setModal({type:'cart'})}, icon('bi bi-cart3'), ' Cart ', h('span',{className:'basket-count'},shopCartItems.length)),
         h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
+        h(GlobalImageLightbox),
         h(CookieBanner,{api}),
         data.chatbot?.enabled && !admin && h(ChatbotWidget,{api}),
         modal && h(Modal,{modal,setModal,api}),
@@ -4739,22 +4656,22 @@ $i18nPack = cms_i18n_pack();
 
     function Stats({api}){ const E=api.Editable; const items=api.data.stats?.items||[]; return h('section',{id:'stats',className:'section pt-0'}, h(Container,{api}, h(SectionTitle,{api,base:'stats'}), h('div',{className:'row g-4'}, items.map((it,i)=>h('div',{className:'col-6 col-lg-3',key:i}, h('div',{className:'cms-card stat-card'}, h(E,{path:`stats.items.${i}.number`,tag:'div',className:'stat-number'}), h(E,{path:`stats.items.${i}.label`,tag:'p',className:'muted mb-0'}))))))); }
 
-    function FeatureBlocks({api}){ const E=api.Editable; const d=api.data.features||{}; return h('section',{id:'features',className:'section cms-soft'}, h(Container,{api}, h('div',{className:'row g-5 align-items-center'}, h('div',{className:'col-lg-5'}, h('div',{className:'eyebrow mb-2'},'Features'), h(E,{path:'features.title',tag:'h2',className:'display-5'}), h(E,{path:'features.subtitle',tag:'p',className:'lead muted mb-4'}), h('div',{className:'row g-3'}, (d.items||[]).map((it,i)=>h('div',{className:'col-12',key:i}, h('article',{className:'cms-card d-flex gap-3'}, h(EditableImage,{api,path:`features.items.${i}.image`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check2-circle')}), h('div',null, h(E,{path:`features.items.${i}.title`,tag:'h3',className:'h5'}), h(E,{path:`features.items.${i}.text`,tag:'p',className:'muted mb-0'}))))))), h('div',{className:'col-lg-7'}, h(EditableImage,{api,path:'features.image',alt:d.title||'',className:'feature-panel'}))))); }
+    function FeatureBlocks({api}){ const E=api.Editable; const d=api.data.features||{}; return h('section',{id:'features',className:'section cms-soft'}, h(Container,{api}, h('div',{className:'row g-5 align-items-center'}, h('div',{className:'col-lg-5'}, h('div',{className:'eyebrow mb-2'},'Features'), h(E,{path:'features.title',tag:'h2',className:'display-5'}), h(E,{path:'features.subtitle',tag:'p',className:'lead muted mb-4'}), h('div',{className:'row g-3'}, (d.items||[]).map((it,i)=>h('div',{className:'col-12',key:i}, h('article',{className:'cms-card d-flex gap-3'}, h(EditableImage,{api,path:`features.items.${i}.image`,iconPath:`features.items.${i}.icon`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check2-circle')}), h('div',null, h(E,{path:`features.items.${i}.title`,tag:'h3',className:'h5'}), h(E,{path:`features.items.${i}.text`,tag:'p',className:'muted mb-0'}))))))), h('div',{className:'col-lg-7'}, h(EditableImage,{api,path:'features.image',alt:d.title||'',className:'feature-panel'}))))); }
 
     function LoadMoreGrid({api,base,render,columns}){ const section=api.data[base]||{}; const startCount=Math.max(1,Number(section.homeLimit||section.batch||3)); const addCount=Math.max(1,Number(section.batch||startCount)); const items=section.items||[]; const [count,setCount]=useState(startCount); useEffect(()=>setCount(startCount),[base,startCount]); return h(React.Fragment,null, h('div',{className:'row g-4'}, items.slice(0,count).map((item,i)=>render(item,i,columns))), section.showButton && count<items.length && h('div',{className:'load-more-wrap'}, h('button',{className:'btn-cms',onClick:()=>setCount(c=>Math.min(items.length,c+addCount))}, api.localizedValue(base+'.buttonText')||'Load more'))); }
 
-    function Services({api}){ const E=api.Editable; return h('section',{id:'services',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'services'}), h(LoadMoreGrid,{api,base:'services',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i,'data-aos':'fade-up'}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`services.items.${i}.image`,alt:it.title||'',className:'cms-icon cms-image-icon',fallback:icon(it.icon,'bi bi-stars')}), h(E,{path:`services.items.${i}.title`,tag:'h3',className:'h4 fw-bold'}), h(E,{path:`services.items.${i}.text`,tag:'p',className:'muted'}), it.buttonText && h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`services.items.${i}.buttonText`})) ))}))); }
+    function Services({api}){ const E=api.Editable; return h('section',{id:'services',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'services'}), h(LoadMoreGrid,{api,base:'services',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i,'data-aos':'fade-up'}, h('article',{className:'cms-card'}, h(EditableImage,{api,path:`services.items.${i}.image`,iconPath:`services.items.${i}.icon`,alt:it.title||'',className:'cms-icon cms-image-icon',fallback:icon(it.icon,'bi bi-stars')}), h(E,{path:`services.items.${i}.title`,tag:'h3',className:'h4 fw-bold'}), h(E,{path:`services.items.${i}.text`,tag:'p',className:'muted'}), it.buttonText && h('a',{className:'btn-ghost mt-2',href:it.buttonHref||'#contact'}, h(E,{path:`services.items.${i}.buttonText`})) ))}))); }
 
-    function Gallery({api}){ const [light,setLight]=useState(null); const E=api.Editable; return h('section',{id:'gallery',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'gallery'}), h(LoadMoreGrid,{api,base:'gallery',render:(it,i)=>h('div',{className:'col-sm-6 col-lg-4',key:i}, h(EditableImage,{api,path:`gallery.items.${i}.src`,alt:it.alt||'',className:'gallery-img',target:'gallery',onView:()=>setLight({...it,src:get(api.data,`gallery.items.${i}.src`)||it.src})}), api.admin&&h(E,{path:`gallery.items.${i}.alt`,tag:'small',className:'d-block mt-2 muted'}))})), light&&h('div',{className:'cms-modal-backdrop',onClick:()=>setLight(null)}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:()=>setLight(null)},icon('bi bi-x-lg')), h('img',{src:mediaUrl(light.src),alt:light.alt||'',className:'img-fluid rounded-4',loading:'lazy',decoding:'async'}), h('p',{className:'mt-2 muted'},light.alt||'')))); }
+    function Gallery({api}){ const E=api.Editable; return h('section',{id:'gallery',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'gallery'}), h(LoadMoreGrid,{api,base:'gallery',render:(it,i)=>h('div',{className:'col-sm-6 col-lg-4',key:i}, h(EditableImage,{api,path:`gallery.items.${i}.src`,alt:it.alt||'',className:'gallery-img',target:'gallery'}), api.admin&&h(E,{path:`gallery.items.${i}.alt`,tag:'small',className:'d-block mt-2 muted'}))}))); }
 
     function Testimonials({api}){ const E=api.Editable; return h('section',{id:'testimonials',className:'section cms-soft'}, h(Container,{api}, h(SectionTitle,{api,base:'testimonials'}), h(LoadMoreGrid,{api,base:'testimonials',render:(it,i)=>h('div',{className:'col-md-6 col-lg-4',key:i}, h('article',{className:'cms-card'}, h('div',{className:'d-flex align-items-center gap-3 mb-3'}, h(EditableImage,{api,path:`testimonials.items.${i}.photo`,alt:it.name||'',className:'avatar cms-image-avatar',fallback:icon('bi bi-person')}), h('div',null,h(E,{path:`testimonials.items.${i}.name`,tag:'strong'}), h(E,{path:`testimonials.items.${i}.role`,tag:'div',className:'small muted'}))), h(E,{path:`testimonials.items.${i}.text`,tag:'p',className:'mb-0'}))) }))); }
 
     function FAQ({api}){ const E=api.Editable; const [open,setOpen]=useState(0); return h('section',{id:'faq',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'faq'}), h('div',{className:'mx-auto',style:{maxWidth:860}}, (api.data.faq?.items||[]).map((it,i)=>h('div',{className:'faq-item',key:i}, h('button',{className:'faq-q',onClick:()=>setOpen(open===i?null:i)}, h(E,{path:`faq.items.${i}.question`}), h('span',null,open===i?'−':'+')), open===i&&h('div',{className:'faq-a'}, h(E,{path:`faq.items.${i}.answer`,tag:'div',html:true}))))))); }
 
-    function Process({api}){ const E=api.Editable; return h('section',{id:'process',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'process'}), h('div',{className:'row justify-content-center'}, h('div',{className:'col-lg-8'}, (api.data.process?.items||[]).map((it,i)=>h('article',{className:'timeline-step d-flex gap-3 mb-4',key:i}, h(EditableImage,{api,path:`process.items.${i}.image`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check')}), h('div',{className:'cms-card flex-fill'}, h('div',{className:'small muted mb-1'},'0'+(i+1)), h(E,{path:`process.items.${i}.title`,tag:'h3',className:'h4'}), h(E,{path:`process.items.${i}.text`,tag:'p',className:'muted mb-0'})))))))); }
+    function Process({api}){ const E=api.Editable; return h('section',{id:'process',className:'section'}, h(Container,{api}, h(SectionTitle,{api,base:'process'}), h('div',{className:'row justify-content-center'}, h('div',{className:'col-lg-8'}, (api.data.process?.items||[]).map((it,i)=>h('article',{className:'timeline-step d-flex gap-3 mb-4',key:i}, h(EditableImage,{api,path:`process.items.${i}.image`,iconPath:`process.items.${i}.icon`,alt:it.title||'',className:'cms-icon flex-shrink-0 cms-image-icon',fallback:icon(it.icon,'bi bi-check')}), h('div',{className:'cms-card flex-fill'}, h('div',{className:'small muted mb-1'},'0'+(i+1)), h(E,{path:`process.items.${i}.title`,tag:'h3',className:'h4'}), h(E,{path:`process.items.${i}.text`,tag:'p',className:'muted mb-0'})))))))); }
 
-    function ImageCards({api}){ const d=api.data.cards||{}, E=api.Editable; const cols=Math.max(2,Math.min(4,Number(d.columns||3))); return h('section',{id:'cards',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'cards'}),h('div',{className:'row g-4'},(d.items||[]).map((it,i)=>h('div',{className:`col-md-6 col-lg-${12/cols}`,key:i},h('article',{className:'cms-card'},h(EditableImage,{api,path:`cards.items.${i}.image`,alt:it.title||'',className:'image-card-media mb-3'}),h(E,{path:`cards.items.${i}.title`,tag:'h3',className:'h5'}),h(E,{path:`cards.items.${i}.text`,tag:'p',className:'muted'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`cards.items.${i}.buttonText`})))))))); }
-    function ContentList({api}){ const d=api.data.contentList||{}, E=api.Editable; return h('section',{id:'content-list',className:'section cms-soft'},h(Container,{api},h(SectionTitle,{api,base:'contentList'}),h('div',null,(d.items||[]).map((it,i)=>h('article',{className:'content-list-row',key:i},h(EditableImage,{api,path:`contentList.items.${i}.image`,alt:it.title||'',className:'content-list-media'}),h('div',null,h(E,{path:`contentList.items.${i}.title`,tag:'h3',className:'h3'}),h(E,{path:`contentList.items.${i}.text`,tag:'p',className:'muted fs-5'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`contentList.items.${i}.buttonText`})))))))); }
+    function ImageCards({api}){ const d=api.data.cards||{}, E=api.Editable; const cols=Math.max(2,Math.min(4,Number(d.columns||3))); return h('section',{id:'cards',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'cards'}),h('div',{className:'row g-4'},(d.items||[]).map((it,i)=>h('div',{className:`col-md-6 col-lg-${12/cols}`,key:i},h('article',{className:'cms-card'},h(EditableImage,{api,path:`cards.items.${i}.image`,iconPath:`cards.items.${i}.icon`,alt:it.title||'',className:it.image?'image-card-media mb-3':'cms-icon cms-image-icon mb-3',fallback:icon(it.icon||'lucide:layout-template')}),h(E,{path:`cards.items.${i}.title`,tag:'h3',className:'h5'}),h(E,{path:`cards.items.${i}.text`,tag:'p',className:'muted'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`cards.items.${i}.buttonText`})))))))); }
+    function ContentList({api}){ const d=api.data.contentList||{}, E=api.Editable; return h('section',{id:'content-list',className:'section cms-soft'},h(Container,{api},h(SectionTitle,{api,base:'contentList'}),h('div',null,(d.items||[]).map((it,i)=>h('article',{className:'content-list-row',key:i},h(EditableImage,{api,path:`contentList.items.${i}.image`,iconPath:`contentList.items.${i}.icon`,alt:it.title||'',className:it.image?'content-list-media':'cms-icon cms-image-icon content-list-icon',fallback:icon(it.icon||'lucide:list-checks')}),h('div',null,h(E,{path:`contentList.items.${i}.title`,tag:'h3',className:'h3'}),h(E,{path:`contentList.items.${i}.text`,tag:'p',className:'muted fs-5'}),it.buttonText&&h('a',{className:'btn-ghost',href:it.buttonHref||'#contact'},h(E,{path:`contentList.items.${i}.buttonText`})))))))); }
     function LogoStrip({api}){ const d=api.data.logos||{}, E=api.Editable; return h('section',{id:'logos',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'logos'}),h('div',{className:'logo-strip'},(d.items||[]).map((it,i)=>h('div',{className:'logo-item',key:i},it.image?h(EditableImage,{api,path:`logos.items.${i}.image`,alt:it.label||'',hideWhenEmpty:true}):h(E,{path:`logos.items.${i}.label`})))))); }
     function ProductPrice({api,item,path,variation=null}){ const price=api.productPriceValue(item,variation); const old=api.productOldPriceValue(item,variation); return h('div',{className:'d-flex align-items-center gap-2 flex-wrap mb-3'}, h('span',{className:'product-price'}, api.formatProductPrice(item,variation)), old>price&&price>0&&h('span',{className:'old-price'}, new Intl.NumberFormat(undefined,{style:'currency',currency:variation?.currency||item.currency||api.data.products?.currency||'EUR'}).format(old)), item.discountLabel&&h('span',{className:'discount-badge'},item.discountLabel)); }
     function ProductButtons({api,item,variation=null,qty=1}){ const price=api.productPriceValue(item,variation); const cfg=api.data.products||{}; const vars=api.productVariationList(item); const needsChoice=vars.length>0 && !variation; const mode=price<=0?'quote':String(item.purchaseMode||cfg.defaultPurchaseMode||'quote'); const showBuy=mode==='checkout'&&cfg.showBuyButton&&item.buyButton!==false&&price>0; const showQuote=mode==='quote'&&cfg.showQuoteButton&&item.quoteButton!==false; const direct=String(item.checkoutUrl||'').trim(); const idx=(cfg.items||[]).indexOf(item); const itemButton=idx>=0?api.localizedValue(`products.items.${idx}.checkoutButtonText`):''; const buyLabel=itemButton||api.localizedValue('products.buyButtonText')||'Checkout now'; const quoteLabel=api.localizedValue('products.quoteButtonText')||'Add to quote'; return h('div',{className:'product-actions'}, showBuy&&(direct&&!needsChoice?h('a',{className:'btn-cms',href:direct,target:'_blank',rel:'noopener noreferrer'},buyLabel):h('button',{className:'btn-cms',onClick:()=>needsChoice?api.setModal({type:'item',group:'products',index:idx}):api.addToCart(item,variation,qty)},buyLabel)), showQuote&&h('button',{className:'btn-cms',onClick:()=>api.addToQuote(item,variation,qty)},quoteLabel)); }
@@ -4839,9 +4756,14 @@ $i18nPack = cms_i18n_pack();
           opt.example&&h('span',{className:'domain-example'},opt.example)
         )
       ));
+      const superItems=Array.isArray(d.superAdminItems)?d.superAdminItems:[];
+      const superPanel=d.superAdminImage?h('div',{className:'admin-super-showcase'},
+        h('div',{className:'admin-super-copy'},h(E,{path:'adminShowcase.superAdminTitle',tag:'h3',className:'h4'}),h(E,{path:'adminShowcase.superAdminText',tag:'p',className:'muted'}),h('div',{className:'admin-super-feature-grid'},superItems.map((it,i)=>h('div',{className:'admin-super-feature',key:i},h('span',{className:'admin-super-feature-icon'},icon(it.icon||'bi bi-check2-circle')),h('div',null,h(E,{path:`adminShowcase.superAdminItems.${i}.title`,tag:'strong'}),h(E,{path:`adminShowcase.superAdminItems.${i}.text`,tag:'span',className:'small muted'})))))),
+        h('a',{className:'admin-super-image',href:mediaUrl(d.superAdminImage),'aria-label':api.localizedValue('adminShowcase.superAdminTitle')||'Super Admin'},h('img',{src:mediaUrl(d.superAdminImage),alt:api.localizedValue('adminShowcase.superAdminTitle')||'Super Admin',loading:'lazy',decoding:'async',fetchPriority:'low','data-lightbox':'admin-showcase','data-lightbox-src':mediaUrl(d.superAdminImage)}))
+      ):null;
       const shotCards=shots.map((it,i)=>{ const shotImage=it.images?.[api.lang]||it.image||''; return h('article',{className:'admin-shot-card',key:i},
-        h('a',{href:mediaUrl(shotImage),target:'_blank',rel:'noopener noreferrer','aria-label':api.localizedValue(`adminShowcase.items.${i}.title`)||'Admin screenshot'},
-          h('img',{src:mediaUrl(shotImage),alt:api.localizedValue(`adminShowcase.items.${i}.title`)||'Admin screenshot',loading:'lazy',decoding:'async',fetchPriority:'low'})
+        h('a',{href:mediaUrl(shotImage),'aria-label':api.localizedValue(`adminShowcase.items.${i}.title`)||'Admin screenshot'},
+          h('img',{src:mediaUrl(shotImage),alt:api.localizedValue(`adminShowcase.items.${i}.title`)||'Admin screenshot',loading:'lazy',decoding:'async',fetchPriority:'low','data-lightbox':'admin-showcase','data-lightbox-src':mediaUrl(shotImage)})
         ),
         h('div',{className:'admin-shot-copy'},
           h(E,{path:`adminShowcase.items.${i}.title`,tag:'h3',className:'h6'}),
@@ -4874,7 +4796,7 @@ $i18nPack = cms_i18n_pack();
               h(E,{path:'adminShowcase.domainText',tag:'p',className:'muted mb-0'}),
               h('div',{className:'admin-domain-options'},...domainCards)
             ),
-            h('div',{className:'admin-shot-grid'},...shotCards),
+            superPanel,h('div',{className:'admin-shot-grid'},...shotCards),
             h('div',null,
               h(E,{path:'adminShowcase.tableTitle',tag:'h3',className:'h4 mb-1'}),
               h(E,{path:'adminShowcase.tableSubtitle',tag:'p',className:'muted mb-3'}),
@@ -5089,7 +5011,7 @@ $i18nPack = cms_i18n_pack();
     function Modal({modal,setModal,api}){ if(modal.type==='search') return h(SearchModal,{api,onClose:()=>setModal(null)}); if(modal.type==='form') return h(FormModal,{api,modal,onClose:()=>setModal(null)}); if(modal.type==='basket') return h(BasketModal,{api,onClose:()=>setModal(null)}); if(modal.type==='cart') return h(CartModal,{api,onClose:()=>setModal(null)}); if(modal.type==='install') return h(InstallModal,{api,platform:modal.platform||'',onClose:()=>setModal(null)}); if(modal.type==='item') return h(ItemModal,{api,modal,onClose:()=>setModal(null)}); return null; }
     function SearchModal({api,onClose}){ const [q,setQ]=useState(''); const results=useMemo(()=>{ if(!q.trim()) return []; const low=q.toLowerCase(); const out=[]; ['services','features','process','pricing','faq','products','blog','gallery','pages'].forEach(group=>(api.data[group]?.items||[]).forEach((it,i)=>{ if(JSON.stringify(it).toLowerCase().includes(low)) out.push({group,i,title:it.title||it.alt||group,text:it.excerpt||it.text||it.alt||'',href:['blog','products','pages'].includes(group)?pretty(group,it):'#'+group}); })); return out.slice(0,20); },[q,api.data]); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,'Ajax search'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('input',{autoFocus:true,className:'form-control form-control-lg',placeholder:'Search this page...',value:q,onChange:e=>setQ(e.target.value)}), h('div',{className:'mt-3'}, results.map((r,i)=>h('a',{key:i,className:'search-result',href:r.href,onClick:onClose}, h('strong',null,r.title), h('span',{className:'badge text-bg-light ms-2'},r.group), h('p',{className:'muted mb-0'},r.text)))))); }
 
-    function ItemModal({api,modal,onClose}){ const item=api.data[modal.group]?.items?.[modal.index]||{}; const path=`${modal.group}.items.${modal.index}`; const E=api.Editable; const url=absolute(pretty(modal.group,item)); const isProduct=modal.group==='products'; const imgs=[item.image,...(item.gallery||[])].filter(Boolean); const variations=api.productVariationList(item); const [active,setActive]=useState(imgs[0]||''); const [variationId,setVariationId]=useState(variations[0]?api.variationLabel(variations[0]):''); const [qty,setQty]=useState(1); useEffect(()=>{setActive(imgs[0]||''); setVariationId(variations[0]?api.variationLabel(variations[0]):''); setQty(1);},[modal.group,modal.index]); const selected=variations.find(v=>api.variationLabel(v)===variationId)||variations[0]||null; return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('article',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:onClose},icon('bi bi-x-lg')), active&&h('img',{src:mediaUrl(active),alt:api.localizedValue(path+'.title')||item.title,className:'img-fluid rounded-4 mb-3',loading:'lazy',decoding:'async'}), isProduct&&imgs.length>1&&h('div',{className:'product-gallery'},imgs.map((src,i)=>h('img',{key:i,src:mediaUrl(src),alt:api.localizedValue(path+'.title')||item.title,loading:'lazy',decoding:'async',onClick:()=>setActive(src)}))), h(E,{path:path+'.title',tag:'h2',className:'fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductBadges,{item}), isProduct?h(ProductPrice,{api,item,path,variation:selected}):(item.price&&h(E,{path:path+'.price',tag:'strong',className:'text-primary d-block mb-3'})), isProduct&&variations.length>0&&h('div',{className:'variation-box'}, h('label',{className:'form-label small fw-bold'},'Choose variation'), h('div',{className:'variation-swatches'}, variations.map((v,i)=>h(VariationChoice,{api,item,variation:v,key:i,active:api.variationLabel(v)===variationId,onClick:()=>{setVariationId(api.variationLabel(v)); if(v.image) setActive(v.image);}})))), isProduct&&h('div',{className:'qty-box'}, h('label',{className:'form-label small fw-bold'},'Quantity'), h('input',{className:'form-control',type:'number',min:1,value:qty,onChange:e=>setQty(Math.max(1,Number(e.target.value)||1))})), item.sku&&h('p',{className:'small muted mb-2'},'SKU: ',selected?.sku||item.sku), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h(ProductButtons,{api,item,variation:selected,qty}), h('div',{className:'share-row'}, shareLinks(url,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label))))); }
+    function ItemModal({api,modal,onClose}){ const item=api.data[modal.group]?.items?.[modal.index]||{}; const path=`${modal.group}.items.${modal.index}`; const E=api.Editable; const url=absolute(pretty(modal.group,item)); const isProduct=modal.group==='products'; const imgs=[item.image,...(item.gallery||[])].filter(Boolean); const variations=api.productVariationList(item); const [active,setActive]=useState(imgs[0]||''); const [variationId,setVariationId]=useState(variations[0]?api.variationLabel(variations[0]):''); const [qty,setQty]=useState(1); useEffect(()=>{setActive(imgs[0]||''); setVariationId(variations[0]?api.variationLabel(variations[0]):''); setQty(1);},[modal.group,modal.index]); const selected=variations.find(v=>api.variationLabel(v)===variationId)||variations[0]||null; return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('article',{className:'cms-modal',onClick:e=>e.stopPropagation()}, h('button',{className:'icon-btn float-end',onClick:onClose},icon('bi bi-x-lg')), active&&h('img',{src:mediaUrl(active),alt:api.localizedValue(path+'.title')||item.title,className:'img-fluid rounded-4 mb-3 product-main-lightbox',loading:'lazy',decoding:'async','data-lightbox':'product','data-lightbox-src':mediaUrl(active)}), isProduct&&imgs.length>1&&h('div',{className:'product-gallery'},imgs.map((src,i)=>h('img',{key:i,src:mediaUrl(src),alt:api.localizedValue(path+'.title')||item.title,loading:'lazy',decoding:'async',onClick:()=>setActive(src)}))), h(E,{path:path+'.title',tag:'h2',className:'fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductBadges,{item}), isProduct?h(ProductPrice,{api,item,path,variation:selected}):(item.price&&h(E,{path:path+'.price',tag:'strong',className:'text-primary d-block mb-3'})), isProduct&&variations.length>0&&h('div',{className:'variation-box'}, h('label',{className:'form-label small fw-bold'},'Choose variation'), h('div',{className:'variation-swatches'}, variations.map((v,i)=>h(VariationChoice,{api,item,variation:v,key:i,active:api.variationLabel(v)===variationId,onClick:()=>{setVariationId(api.variationLabel(v)); if(v.image) setActive(v.image);}})))), isProduct&&h('div',{className:'qty-box'}, h('label',{className:'form-label small fw-bold'},'Quantity'), h('input',{className:'form-control',type:'number',min:1,value:qty,onChange:e=>setQty(Math.max(1,Number(e.target.value)||1))})), item.sku&&h('p',{className:'small muted mb-2'},'SKU: ',selected?.sku||item.sku), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h(ProductButtons,{api,item,variation:selected,qty}), h('div',{className:'share-row'}, shareLinks(url,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label))))); }
 
     function BasketModal({api,onClose}){ const cfg=api.data.products||{}; return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,cfg.basketTitle||'Quote basket'), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), api.quoteItems.length===0?h('p',{className:'muted'},'Quote basket is empty.') : h(React.Fragment,null, api.quoteItems.map((it,i)=>h('div',{className:'basket-line',key:i}, h('div',null,h('strong',null,it.title), h('div',{className:'small muted'}, (it.qty||1),' × ',api.formatProductPrice(it), it.sku?` · ${it.sku}`:'', it.variationLabel?` · ${it.variationLabel}`:'')), h('button',{className:'icon-btn',onClick:()=>api.removeQuote(i)},icon('bi bi-trash')))), h('div',{className:'d-flex gap-2 mt-3'}, h('button',{className:'btn-cms flex-fill',onClick:()=>api.setModal({type:'form',formType:'quote',message:api.quoteMessage()})},cfg.basketButtonText||'Send quote request'), h('button',{className:'btn-ghost',onClick:api.clearQuote},'Clear'))))); }
 
@@ -5098,7 +5020,7 @@ $i18nPack = cms_i18n_pack();
     function FormModal({api,modal,onClose}){ const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():''); const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage}); const [msg,setMsg]=useState(''); const hc=api.data.settings.hcaptcha||{}; async function submit(e){ e.preventDefault(); setMsg('Sending...'); const token=document.querySelector('[name="h-captcha-response"]')?.value||''; const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:token,type:modal?.formType||'contact'})}); const j=await r.json(); setMsg(j.error||j.message||'Sent'); if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); } }
       return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('form',{className:'cms-modal small',onClick:e=>e.stopPropagation(),onSubmit:submit}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,modal?.formType==='order'?'Checkout order':(modal?.formType==='quote'?'Send quote request':'Send request')), h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})), h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}), hc.enabled && hc.siteKey && h('div',{className:'h-captcha mb-3','data-sitekey':hc.siteKey}), h('button',{className:'btn-cms w-100'},modal?.formType==='order'?(api.data.products?.checkoutButtonText||'Send order'):(modal?.formType==='quote'?'Send quote request':'Send')), msg&&h('p',{className:'mt-3 mb-0'},msg)) ); }
 
-    function InstallModal({api,platform='',onClose}){ const app=api.data.settings.app||{}; const [promptEvent,setPromptEvent]=useState(window.__lpcmsInstallPrompt||null); useEffect(()=>{ const fn=e=>{e.preventDefault();window.__lpcmsInstallPrompt=e;setPromptEvent(e)}; window.addEventListener('beforeinstallprompt',fn); return()=>window.removeEventListener('beforeinstallprompt',fn); },[]); const androidUrl=api.href(app.androidInstallUrl||'/?install=android'); const appleUrl=api.href(app.appleInstallUrl||'/?install=apple'); async function install(){ const target=platform||(/iphone|ipad|ipod/i.test(navigator.userAgent)?'apple':'android'); if(target!=='apple'&&promptEvent){ promptEvent.prompt(); await promptEvent.userChoice; window.__lpcmsInstallPrompt=null; setPromptEvent(null); } else { location.href=target==='apple'?appleUrl:androidUrl; } } const primaryLabel=platform==='apple'?api.t('View iPhone / iPad install steps'):promptEvent?api.t('Install on Android now'):api.t('Open install guide'); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,api.t('Install mobile app')), h('button',{className:'icon-btn',onClick:onClose,'aria-label':'Close'},icon('bi bi-x-lg'))), h('p',{className:'muted'},api.localizedValue('settings.app.description')||api.t(app.description||'Install this website as a mobile app.')), h('div',{className:'d-grid gap-2'}, h('button',{className:'btn-cms',onClick:install}, icon(platform==='apple'?'bi bi-apple':'bi bi-download'), ' ', primaryLabel), h('a',{className:'btn-ghost text-center',href:androidUrl},icon('bi bi-google-play'),' ',api.t('Android guide')), h('a',{className:'btn-ghost text-center',href:appleUrl},icon('bi bi-apple'),' ',api.t('Apple guide'))))); }
+    function InstallModal({api,platform='',onClose}){ const app=api.data.settings.app||{}; const [promptEvent,setPromptEvent]=useState(window.__lpcmsInstallPrompt||null); useEffect(()=>{ const fn=()=>setPromptEvent(window.__lpcmsInstallPrompt||null); window.addEventListener('lpcms:install-ready',fn); return()=>window.removeEventListener('lpcms:install-ready',fn); },[]); const androidUrl=api.href(app.androidInstallUrl||'/?install=android'); const appleUrl=api.href(app.appleInstallUrl||'/?install=apple'); async function install(){ const target=platform||(/iphone|ipad|ipod/i.test(navigator.userAgent)?'apple':'android'); if(target!=='apple'&&promptEvent){ promptEvent.prompt(); await promptEvent.userChoice; window.__lpcmsInstallPrompt=null; setPromptEvent(null); } else { location.href=target==='apple'?appleUrl:androidUrl; } } const primaryLabel=platform==='apple'?api.t('View iPhone / iPad install steps'):promptEvent?api.t('Install on Android now'):api.t('Open install guide'); return h('div',{className:'cms-modal-backdrop',onClick:onClose}, h('div',{className:'cms-modal small',onClick:e=>e.stopPropagation()}, h('div',{className:'d-flex justify-content-between align-items-center mb-3'}, h('h3',null,api.t('Install mobile app')), h('button',{className:'icon-btn',onClick:onClose,'aria-label':'Close'},icon('bi bi-x-lg'))), h('p',{className:'muted'},api.localizedValue('settings.app.description')||api.t(app.description||'Install this website as a mobile app.')), h('div',{className:'d-grid gap-2'}, h('button',{className:'btn-cms',onClick:install}, icon(platform==='apple'?'bi bi-apple':'bi bi-download'), ' ', primaryLabel), h('a',{className:'btn-ghost text-center',href:androidUrl},icon('bi bi-google-play'),' ',api.t('Android guide')), h('a',{className:'btn-ghost text-center',href:appleUrl},icon('bi bi-apple'),' ',api.t('Apple guide'))))); }
 
     function CookieBanner({api}){ const data=api.data,cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},api.localizedValue('settings.cookies.message')||cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},api.localizedValue('settings.cookies.declineText')||cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},api.localizedValue('settings.cookies.acceptText')||cfg.acceptText||'Accept')))); }
 
@@ -5279,6 +5201,7 @@ $i18nPack = cms_i18n_pack();
       function listEditor(base,label,defaults){
         const arr=get(api.data,base+'.items')||[];
         function upd(i,k,v){
+          if(k==='icon'){ const next=[...arr]; next[i]={...next[i],icon:v,image:''}; api.update(base+'.items',next); return; }
           if(['title','label','text','buttonText'].includes(k)){ api.updateLocalized(`${base}.items.${i}.${k}`,v); return; }
           const next=[...arr];
           next[i]={...next[i],[k]:v};
@@ -5288,6 +5211,10 @@ $i18nPack = cms_i18n_pack();
           const fields=[];
           if(Object.prototype.hasOwnProperty.call(defaults,'image')){
             fields.push(h(EditableImage,{api,path:`${base}.items.${i}.image`,alt:it.title||it.label||'',className:'admin-image-field mb-2',key:'image'}));
+          }
+          if(Object.prototype.hasOwnProperty.call(defaults,'icon')){
+            const iconChoices=[['bi bi-stars','Bootstrap · Stars'],['bi bi-lightning-charge','Bootstrap · Lightning'],['lucide:wand-sparkles','Lucide · Magic'],['lucide:rocket','Lucide · Rocket'],['lucide:shield-check','Lucide · Shield'],['tabler:palette','Tabler · Palette'],['tabler:device-desktop-cog','Tabler · Admin'],['tabler:photo-scan','Tabler · Media'],['material-symbols:edit-outline','Material · Edit'],['material-symbols:calendar-chat-outline','Material · Booking/chat'],['mdi:shopping-outline','Material Design · Shop'],['fluent:globe-24-regular','Fluent · Globe']];
+            fields.push(h(Field,{label:'Free icon library',key:'icon'},h('div',{className:'d-flex gap-2 align-items-center'},h('span',{className:'cms-icon flex-shrink-0'},icon(it.icon||defaults.icon||'bi bi-stars')),h('select',{className:'form-select',value:it.icon||defaults.icon||'',onChange:e=>upd(i,'icon',e.target.value)},iconChoices.map(([v,l])=>h('option',{value:v,key:v},l))),h('button',{type:'button',className:'btn-ghost flex-shrink-0',onClick:()=>{try{sessionStorage.setItem('lpcms_icon_target',`${base}.items.${i}.icon`)}catch(x){} if(Object.prototype.hasOwnProperty.call(it,'image')) api.update(`${base}.items.${i}.image`,''); api.setAdminRequestedTab('icons')}},'More icons'))));
           }
           if(Object.prototype.hasOwnProperty.call(defaults,'title')){
             fields.push(h('input',{className:'form-control mb-2',value:api.localizedValue(`${base}.items.${i}.title`)??'',onChange:e=>upd(i,'title',e.target.value),placeholder:'Title',key:'title'}));
@@ -5381,7 +5308,7 @@ $i18nPack = cms_i18n_pack();
       const showcaseEditor=h('div',{className:'admin-card'},
         h('h5',null,'How the admin works'),
         h(Txt,{api,path:'adminShowcase.title',label:'Section title'}),
-        h(Txt,{api,path:'adminShowcase.subtitle',label:'Section subtitle'}),
+        h(Txt,{api,path:'adminShowcase.subtitle',label:'Section subtitle'}),h(Txt,{api,path:'adminShowcase.superAdminTitle',label:'Super Admin showcase title'}),h(Field,{label:'Super Admin showcase text'},h('textarea',{className:'form-control',rows:3,value:api.localizedValue('adminShowcase.superAdminText')??'',onChange:e=>api.updateLocalized('adminShowcase.superAdminText',e.target.value)})),h(Txt,{api,path:'adminShowcase.superAdminImage',label:'Super Admin screenshot URL'}),
         h(Txt,{api,path:'adminShowcase.domainTitle',label:'Domain choice title'}),
         h(Field,{label:'Domain choice text'},h('textarea',{className:'form-control',rows:3,value:api.localizedValue('adminShowcase.domainText')??'',onChange:e=>api.updateLocalized('adminShowcase.domainText',e.target.value)})),
         h('div',{className:'small fw-bold mb-2'},'Domain options'),
@@ -5393,6 +5320,17 @@ $i18nPack = cms_i18n_pack();
         h(Txt,{api,path:'adminShowcase.tableTitle',label:'Capability table title'}),
         h(Txt,{api,path:'adminShowcase.tableSubtitle',label:'Section subtitle'})
       );
+      const showcaseSuperItems=get(api.data,'adminShowcase.superAdminItems')||[];
+      const showcaseSuperEditor=h('div',{className:'admin-card'},
+        h('div',{className:'d-flex justify-content-between align-items-center mb-2'},h('h5',{className:'mb-0'},'Super Admin capabilities'),h('span',{className:'small muted'},'Icons from free libraries')),
+        ...showcaseSuperItems.map((it,i)=>h('div',{className:'simple-list-row',key:i},
+          h('div',{className:'d-flex align-items-center gap-2 mb-2'},h('span',{className:'cms-icon'},icon(it.icon||'bi bi-check-circle')),h('strong',null,api.localizedValue(`adminShowcase.superAdminItems.${i}.title`)||('Item '+(i+1)))),
+          h('input',{className:'form-control mb-2',value:api.localizedValue(`adminShowcase.superAdminItems.${i}.title`)??'',onChange:e=>api.updateLocalized(`adminShowcase.superAdminItems.${i}.title`,e.target.value),placeholder:'Title'}),
+          h('textarea',{className:'form-control mb-2',rows:2,value:api.localizedValue(`adminShowcase.superAdminItems.${i}.text`)??'',onChange:e=>api.updateLocalized(`adminShowcase.superAdminItems.${i}.text`,e.target.value),placeholder:'Text'}),
+          h('button',{type:'button',className:'btn-ghost',onClick:()=>{try{sessionStorage.setItem('lpcms_icon_target',`adminShowcase.superAdminItems.${i}.icon`)}catch(e){}api.setAdminRequestedTab('icons')}},'Choose free icon')
+        ))
+      );
+
       const showcaseTableEditor=h('div',{className:'admin-card'},
         h('div',{className:'d-flex justify-content-between align-items-center mb-2'},h('h5',{className:'mb-0'},'Capability rows'),h('button',{className:'btn-ghost',onClick:()=>api.update('adminShowcase.rows',[...showcaseRows,{title:'New task',editor:true,super:true,ease:'Simple fields'}])},'Add item')),
         ...showcaseRows.map((row,i)=>h('div',{className:'simple-list-row',key:i},
@@ -5407,11 +5345,15 @@ $i18nPack = cms_i18n_pack();
         library,
         sectionOrder,
         showcaseEditor,
+        showcaseSuperEditor,
+        listEditor('features','Features',{image:'',icon:'lucide:wand-sparkles',title:'New feature',text:'Feature description'}),
+        listEditor('services','Services',{image:'',icon:'tabler:briefcase',title:'New service',text:'Service description',buttonText:'Read more',buttonHref:'#contact'}),
+        listEditor('process','How it works',{image:'',icon:'lucide:circle-check-big',title:'New step',text:'Step description'}),
         listEditor('adminShowcase','Admin screenshots',{image:'',title:'Admin screenshot',text:'Description'}),
         showcaseTableEditor,
         sectionImages,
-        listEditor('cards','Image cards',{image:'',title:'New card',text:'Card text.',buttonText:'Learn more',buttonHref:'#contact'}),
-        listEditor('contentList','Content list',{image:'',title:'New item',text:'Content text.',buttonText:'Learn more',buttonHref:'#contact'}),
+        listEditor('cards','Image cards',{image:'',icon:'lucide:layout-template',title:'New card',text:'Card text.',buttonText:'Learn more',buttonHref:'#contact'}),
+        listEditor('contentList','Content list',{image:'',icon:'lucide:list-checks',title:'New item',text:'Content text.',buttonText:'Learn more',buttonHref:'#contact'}),
         listEditor('logos','Logo strip',{image:'',label:'Client / partner'}),
         visualText
       );
@@ -5537,12 +5479,14 @@ $i18nPack = cms_i18n_pack();
       async function uploadImageFile(file){if(!file)return;setOut({message:'Preparing upload...'});try{const j=await uploadCmsImage(api,file,target);setOut({message:j.message||((j.format||'').toUpperCase()+' uploaded'),url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});if(target==='gallery'){const items=api.data.gallery.items||[];api.update('gallery.items',[...items,{src:j.url,alt:String(file.name||'Image').replace(/\.[^.]+$/,'')}]);}setPendingFile(null)}catch(err){setOut({error:err?.message||'Upload failed.'})}finally{setDragging(false);if(inputRef.current)inputRef.current.value=''}}
       async function uploadFile(file){if(!file)return;if(target!=='docs'){setDragging(false);setPendingFile(file);setOut({message:'Choose cover / crop options'});return}setOut({message:'Preparing upload...'});try{const fd=new FormData();fd.append('file',file,file.name||'document.pdf');fd.append('target',target);const r=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed.');setOut({message:j.message||'PDF uploaded',url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes})}catch(err){setOut({error:err?.message||'Upload failed.'})}finally{setDragging(false);if(inputRef.current)inputRef.current.value=''}}
       async function search(nextPage=1,term=q){const text=String(term||'').trim();if(!text)return;setSearching(true);setOut(null);try{const r=await fetch('?api=media-search&provider='+encodeURIComponent(provider)+'&q='+encodeURIComponent(text)+'&page='+nextPage);const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Media search failed.');setResults(j.results||[]);setPage(nextPage);setQ(text)}catch(e){setOut({error:e.message});setResults([])}finally{setSearching(false)}}
-      async function importFree(item){if(target==='docs'){setOut({error:'Choose uploads, img, or gallery before importing an image.'});return}setImporting(item.id||item.url);try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,thumb:item.thumb,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');setOut({message:j.message,url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});if(target==='gallery'){const items=api.data.gallery.items||[];api.update('gallery.items',[...items,{src:j.url,alt:item.title||'Imported image',credit:item.creator||'',license:item.license||'',sourceUrl:item.landing||''}])}}catch(e){setOut({error:e.message})}finally{setImporting('')}}
+      async function importFree(item){if(target==='docs'){setOut({error:'Choose uploads, img, or gallery before importing an image.'});return}setImporting(item.id||item.url);try{const r=await fetch('?api=media-import',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({url:item.url,thumb:item.thumb,target,title:item.title,creator:item.creator,source:item.source,license:item.license,licenseUrl:item.licenseUrl,landing:item.landing,...(window.__LPCMS_MEDIA_SETTINGS||{})})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Import failed.');setOut({message:j.message,url:j.url,format:j.format,width:j.width,height:j.height,bytes:j.bytes});if(target==='gallery'){const items=api.data.gallery.items||[];api.update('gallery.items',[...items,{src:j.url,alt:item.title||'Imported image',credit:item.creator||'',license:item.license||'',sourceUrl:item.landing||''}])}}catch(e){setOut({error:e.message})}finally{setImporting('')}}
       const targetField=h(Field,{label:'Upload / import target'},h('select',{className:'form-select',value:target,onChange:e=>{setTarget(e.target.value);setOut(null);setPendingFile(null)}},h('option',{value:'uploads'},'assets/uploads'),h('option',{value:'img'},'assets/img'),h('option',{value:'gallery'},'assets/gallery'),h('option',{value:'docs'},'assets/docs')));
-      const dropzone=h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}},icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-crop'),h('strong',null,dragging?'Drop file here':target==='docs'?'Click or drag & drop PDF':'Click or drag & drop image'),h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Crop or upload original; LPCMS optimizes the local copy'),h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf':'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])}));
+      const mediaCfg=get(api.data,'settings.media')||{}; const boxPresets=[['large','Large · 1920×1920'],['hero','Hero · 1600×900'],['content','Content · 1200×900'],['card','Card · 900×675'],['square','Square · 800×800'],['logo','Logo · 800×400'],['custom','Custom']]; const presetDims={large:[1920,1920],hero:[1600,900],content:[1200,900],card:[900,675],square:[800,800],logo:[800,400]}; function setBoxPreset(v){api.update('settings.media.boxPreset',v);if(presetDims[v]){api.update('settings.media.boxWidth',presetDims[v][0]);api.update('settings.media.boxHeight',presetDims[v][1]);}}
+      const mediaBoxControls=h('div',{className:'media-box-controls mb-3'},h('div',{className:'small fw-bold mb-2'},'AVIF scale box'),h('div',{className:'row g-2'},h('div',{className:'col-md-6'},h('select',{className:'form-select',value:mediaCfg.boxPreset||'large',onChange:e=>setBoxPreset(e.target.value)},boxPresets.map(([v,l])=>h('option',{value:v,key:v},l)))),h('div',{className:'col-6 col-md-3'},h('input',{className:'form-control',type:'number',min:64,max:4096,value:Number(mediaCfg.boxWidth||1920),onChange:e=>api.update('settings.media.boxWidth',Number(e.target.value)||1920),'aria-label':'Box width'})),h('div',{className:'col-6 col-md-3'},h('input',{className:'form-control',type:'number',min:64,max:4096,value:Number(mediaCfg.boxHeight||1920),onChange:e=>api.update('settings.media.boxHeight',Number(e.target.value)||1920),'aria-label':'Box height'}))),h('div',{className:'small muted mt-2'},'Every uploaded or imported image is fitted inside this box without stretching, metadata is removed, and the saved file is AVIF.'));
+      const dropzone=h('div',{className:cls('cms-upload-dropzone',dragging&&'dragging'),onClick:()=>inputRef.current?.click(),onDragEnter:e=>{e.preventDefault();setDragging(true)},onDragOver:e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';setDragging(true)},onDragLeave:e=>{e.preventDefault();if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)},onDrop:e=>{e.preventDefault();setDragging(false);uploadFile(e.dataTransfer.files?.[0])}},icon(target==='docs'?'bi bi-file-earmark-pdf':'bi bi-crop'),h('strong',null,dragging?'Drop file here':target==='docs'?'Click or drag & drop PDF':'Click or drag & drop image'),h('div',{className:'small muted'},target==='docs'?'PDF documents up to 20MB':'Choose crop if needed; LPCMS scales to the configured box and saves AVIF only'),h('input',{ref:inputRef,type:'file',accept:target==='docs'?'application/pdf':'image/*,.avif,.heic,.heif',onChange:e=>uploadFile(e.target.files?.[0])}));
       const result=out&&h('div',{className:cls('alert mt-3',out.error?'alert-danger':'alert-info')},out.error||out.message,out.url&&h(React.Fragment,null,h('div',{className:'mt-2'},'URL: ',h('code',null,out.url)),out.format&&h('div',{className:'small mt-1'},[out.width&&out.height?`${out.width}×${out.height}`:'',out.bytes?`${Math.round(out.bytes/1024)} KB`:'' ].filter(Boolean).join(' · ')),out.format&&out.format!=='pdf'&&h('div',{className:'cms-upload-result'},h('img',{src:out.url,alt:'',loading:'lazy',decoding:'async'}))));
       return h(React.Fragment,null,
-        h('div',{className:'admin-card'},h('h4',{className:'h5'},'Media library'),targetField,dropzone,result,pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setOut(null)},onOriginal:()=>uploadImageFile(pendingFile),onCrop:uploadImageFile})),
+        h('div',{className:'admin-card'},h('h4',{className:'h5'},'Media library'),targetField,mediaBoxControls,dropzone,result,pendingFile&&h(ImageCropDialog,{file:pendingFile,onCancel:()=>{setPendingFile(null);setOut(null)},onOriginal:()=>uploadImageFile(pendingFile),onCrop:uploadImageFile})),
         h('div',{className:'admin-card'},h('div',{className:'d-flex align-items-center justify-content-between gap-2 mb-2'},h('div',null,h('h4',{className:'h5 mb-1'},'Free image search'),h('div',{className:'small muted'},'Search free/open media, preview it, then import a local optimized copy with one click.')),h('span',{className:'plan-pill'},provider)),h('div',{className:'media-source-toolbar'},h('select',{className:'form-select',value:provider,onChange:e=>{setProvider(e.target.value);setResults([]);setPage(1)}},h('option',{value:'free'},'Free images · automatic'),h('option',{value:'openverse'},'Openverse · no key'),h('option',{value:'commons'},'Wikimedia Commons · no key'),h('option',{value:'pexels'},'Pexels · no key'),h('option',{value:'pixabay'},'Pixabay · no key'),h('option',{value:'unsplash'},'Unsplash · no key')),h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search(1)},placeholder:'Search free images...'}),h('button',{className:'btn-cms',disabled:searching,onClick:()=>search(1)},searching?'Searching...':'Search')),h('div',{className:'topic-chips'},topics.map(t=>h('button',{type:'button',className:'topic-chip',key:t,onClick:()=>{setQ(t);search(1,t)}},t))),results.length>0&&h('div',{className:'free-media-grid'},results.map(item=>h('article',{className:'free-media-card',key:item.id||item.url},h('img',{src:item.thumb,alt:item.title||'',loading:'lazy',decoding:'async',fetchPriority:'low'}),h('div',{className:'meta'},h('div',{className:'title'},item.title||'Free image'),h('div',{className:'credit'},[item.creator,item.source,item.license].filter(Boolean).join(' · ')),item.landing&&h('a',{className:'small',href:item.landing,target:'_blank',rel:'noopener noreferrer'},'Source / licence'),h('button',{className:'btn-ghost',disabled:!!importing||target==='docs',onClick:()=>importFree(item)},importing===(item.id||item.url)?'Importing...':'Import image'))))),results.length>0&&h('div',{className:'d-flex justify-content-between mt-3'},h('button',{className:'btn-ghost',disabled:searching||page<=1,onClick:()=>search(page-1)},'Previous'),h('span',{className:'small muted align-self-center'},'Page ',page),h('button',{className:'btn-ghost',disabled:searching,onClick:()=>search(page+1)},'Next'))),
         h('div',{className:'admin-card'},h('h4',{className:'h6'},'AI image tools'),h('p',{className:'small muted'},'Prepare an image prompt and open a consumer AI image tool in a new tab. Download the generated image there, then drag it into Media above.'),h(Field,{label:'Image prompt'},h('textarea',{className:'form-control',rows:4,value:imagePrompt,onChange:e=>setImagePrompt(e.target.value)})),h('div',{className:'d-flex flex-wrap gap-2'},h('button',{className:'btn-ghost',type:'button',onClick:async()=>{try{await navigator.clipboard.writeText(imagePrompt);api.setNotice('Image prompt copied.')}catch(e){api.setNotice('Copy failed.')}}},'Copy prompt'),h('a',{className:'btn-ghost text-decoration-none',href:'https://chatgpt.com/',target:'_blank',rel:'noopener noreferrer'},'Open ChatGPT'),h('a',{className:'btn-ghost text-decoration-none',href:'https://copilot.microsoft.com/',target:'_blank',rel:'noopener noreferrer'},'Open Copilot'),h('a',{className:'btn-ghost text-decoration-none',href:'https://gemini.google.com/',target:'_blank',rel:'noopener noreferrer'},'Open Gemini'))),
         api.isSuper&&h('div',{className:'admin-card'},h('h4',{className:'h6'},'Media source connections'),h('p',{className:'small muted'},'Pexels, Pixabay and Unsplash use a no-key stock image proxy by default. Add your own API key only if you want direct provider access.'),h(Bool,{api,path:'settings.mediaSources.proxy.enabled',label:'Use no-key stock image proxy'}),h(Txt,{api,path:'settings.mediaSources.proxy.baseUrl',label:'Stock image proxy URL'}),h('details',{className:'mt-3'},h('summary',{className:'fw-semibold'},'Advanced: direct provider API keys'),h('p',{className:'small muted mt-2'},'Direct API keys are optional. Saved keys are masked in the browser.'),['pexels','pixabay','unsplash'].map(name=>h('div',{className:'border rounded-4 p-3 mb-2',key:name},h('div',{className:'small fw-bold text-uppercase mb-2'},name),h(Txt,{api,path:'settings.mediaSources.'+name+'.apiKey',label:(get(api.data,'settings.mediaSources.'+name+'.apiKeySet')?'Optional direct API key (saved - enter to replace)':'Optional direct API key'),type:'password'})))))
@@ -5551,9 +5495,10 @@ $i18nPack = cms_i18n_pack();
 
     function IconsTab({api}){
       const groups=[['','All libraries'],['bi','Bootstrap Icons'],['material-symbols','Material Symbols'],['mdi','Material Design'],['tabler','Tabler'],['lucide','Lucide'],['fluent','Fluent UI']]; const [prefix,setPrefix]=useState(''); const [q,setQ]=useState('home'); const [icons,setIcons]=useState([]); const [busy,setBusy]=useState(false);
-      const targets=[]; [['features','Features'],['services','Services'],['process','Process']].forEach(([base,label])=>(api.data[base]?.items||[]).forEach((it,i)=>targets.push({path:`${base}.items.${i}.icon`,label:`${label}: ${it.title||('Item '+(i+1))}`}))); (api.data.footer?.social||[]).forEach((it,i)=>targets.push({path:`footer.social.${i}.icon`,label:`Footer social: ${it.label||('Item '+(i+1))}`})); const [target,setTarget]=useState(targets[0]?.path||'features.items.0.icon');
+      const targets=[]; [['features','Features'],['services','Services'],['process','Process'],['cards','Image cards'],['contentList','Content list']].forEach(([base,label])=>(api.data[base]?.items||[]).forEach((it,i)=>targets.push({path:`${base}.items.${i}.icon`,label:`${label}: ${it.title||('Item '+(i+1))}`}))); (api.data.adminShowcase?.domainOptions||[]).forEach((it,i)=>targets.push({path:`adminShowcase.domainOptions.${i}.icon`,label:`Admin domain option: ${it.title||('Item '+(i+1))}`})); (api.data.adminShowcase?.superAdminItems||[]).forEach((it,i)=>targets.push({path:`adminShowcase.superAdminItems.${i}.icon`,label:`Super Admin: ${it.title||('Item '+(i+1))}`})); (api.data.footer?.social||[]).forEach((it,i)=>targets.push({path:`footer.social.${i}.icon`,label:`Footer social: ${it.label||('Item '+(i+1))}`})); const [target,setTarget]=useState(()=>{try{return sessionStorage.getItem('lpcms_icon_target')||targets[0]?.path||'features.items.0.icon'}catch(e){return targets[0]?.path||'features.items.0.icon'}});
       async function search(){if(!q.trim())return;setBusy(true);try{const r=await fetch('?api=icon-search&q='+encodeURIComponent(q.trim())+'&prefix='+encodeURIComponent(prefix));const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Icon search failed.');setIcons(j.icons||[])}catch(e){api.setNotice(e.message)}finally{setBusy(false)}}
-      return h(React.Fragment,null,h('div',{className:'admin-card'},h('h4',{className:'h5'},'Live icon libraries'),h('p',{className:'small muted'},'Search Iconify live collections and assign any open-source icon to feature, service, or process items. Existing Bootstrap icon classes continue to work.'),h('div',{className:'row g-2'},h('div',{className:'col-4'},h('select',{className:'form-select',value:prefix,onChange:e=>setPrefix(e.target.value)},groups.map(([v,l])=>h('option',{value:v,key:v||'all'},l)))),h('div',{className:'col-8'},h('div',{className:'d-flex gap-2'},h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search icons...'}),h('button',{className:'btn-cms',disabled:busy,onClick:search},busy?'...':'Search')))),h(Field,{label:'Apply selected icon to'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},targets.map(x=>h('option',{value:x.path,key:x.path},x.label)))),target&&h('div',{className:'d-flex align-items-center gap-2 mb-3'},h('strong',null,'Current:'),icon(get(api.data,target)||'bi bi-circle'),h('code',null,get(api.data,target)||'bi bi-circle')),icons.length>0?h('div',{className:'icon-picker-grid'},icons.map(ref=>h('button',{type:'button',className:'icon-pick',key:ref,title:'Use '+ref,onClick:()=>api.update(target,ref)},icon(ref),h('small',null,ref.split(':').pop())))):h('div',{className:'small muted'},'Search to load icons.')));
+      function useIcon(ref){ api.update(target,ref); if(/\.icon$/.test(target)){ const imagePath=target.replace(/\.icon$/,'.image'); if(get(api.data,imagePath)!==undefined) api.update(imagePath,''); } try{sessionStorage.removeItem('lpcms_icon_target')}catch(e){} api.setNotice('Icon selected and applied.'); }
+      return h(React.Fragment,null,h('div',{className:'admin-card'},h('h4',{className:'h5'},'Live icon libraries'),h('p',{className:'small muted'},'Search Iconify live collections and assign any open-source icon to feature, service, or process items. Existing Bootstrap icon classes continue to work.'),h('div',{className:'row g-2'},h('div',{className:'col-4'},h('select',{className:'form-select',value:prefix,onChange:e=>setPrefix(e.target.value)},groups.map(([v,l])=>h('option',{value:v,key:v||'all'},l)))),h('div',{className:'col-8'},h('div',{className:'d-flex gap-2'},h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search icons...'}),h('button',{className:'btn-cms',disabled:busy,onClick:search},busy?'...':'Search')))),h(Field,{label:'Apply selected icon to'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},targets.map(x=>h('option',{value:x.path,key:x.path},x.label)))),target&&h('div',{className:'icon-current-preview mb-3'},h('span',{className:'icon-current-glyph'},icon(get(api.data,target)||'bi bi-circle')),h('div',null,h('strong',null,'Current icon'),h('code',null,get(api.data,target)||'bi bi-circle'))),icons.length>0?h('div',{className:'icon-picker-grid'},icons.map(ref=>h('button',{type:'button',className:cls('icon-pick',get(api.data,target)===ref&&'is-selected'),key:ref,title:'Use '+ref,onClick:()=>useIcon(ref)},h('span',{className:'icon-pick-glyph'},icon(ref)),h('small',null,ref.split(':').pop()),get(api.data,target)===ref&&h('span',{className:'icon-selected-check'},icon('bi bi-check-lg'))))):h('div',{className:'small muted'},'Search to load icons.')));
     }
 
     function SeoTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.seo.title',label:'Default meta title'}), h(Field,{label:'Default meta description'}, h('textarea',{className:'form-control',rows:3,value:get(api.data,'settings.seo.description')||'',onChange:e=>api.update('settings.seo.description',e.target.value)})), h(Txt,{api,path:'settings.seo.keywords',label:'Keywords'}), h(Txt,{api,path:'settings.seo.image',label:'OG image'}), h(Txt,{api,path:'settings.seo.canonical',label:'Canonical override'}), h(Txt,{api,path:'settings.seo.robots',label:'Robots'}), h('p',{className:'small muted'},'Blog and product SEO fields live inside each item in JSON. Pretty routes: /blog/post-slug, /product/product-slug, and /page/page-slug. Fallback query route: ?slug=slug.')) }
@@ -5967,7 +5912,7 @@ $i18nPack = cms_i18n_pack();
 
     function AppTab({api}){ return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.app.enabled',label:'Enable mobile app install option'}), h(Bool,{api,path:'settings.app.footerBadgesEnabled',label:'Show Android / Apple install badges in footer'}), h(Txt,{api,path:'settings.app.name',label:'App name'}), h(Txt,{api,path:'settings.app.shortName',label:'Short name'}), h(Txt,{api,path:'settings.app.icon',label:'Fallback app icon URL'}), h(Txt,{api,path:'settings.app.icon192',label:'192×192 PNG icon URL'}), h(Txt,{api,path:'settings.app.icon512',label:'512×512 PNG icon URL'}), h(Txt,{api,path:'settings.app.appleIcon',label:'Apple 180×180 PNG icon URL'}), h(Txt,{api,path:'settings.app.themeColor',label:'Theme color'}), h(Txt,{api,path:'settings.app.backgroundColor',label:'Background color'}), h(Txt,{api,path:'settings.app.androidInstallUrl',label:'Android install URL'}), h(Txt,{api,path:'settings.app.appleInstallUrl',label:'Apple install URL'}), h(Field,{label:'Offline message'}, h('textarea',{className:'form-control',rows:2,value:api.localizedValue('settings.app.offlineMessage')||'',onChange:e=>api.updateLocalized('settings.app.offlineMessage',e.target.value)})), h('p',{className:'small muted'},'Public guides: /?install=android and /?install=apple. PWA files are generated by index.php as /manifest.webmanifest and /service-worker.js.'))); }
 
-    function CacheTab({api}){ const [stats,setStats]=useState(null); const [msg,setMsg]=useState(''); async function run(action){ setMsg('Working...'); const r=await fetch('?api=maintenance',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action})}); const j=await r.json(); setStats(j); setMsg(j.message||j.error||'Done'); } useEffect(()=>{ if(api.isSuper) run('stats'); },[]); return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.cache.enabled',label:'Enable anonymous page cache'}), h(Txt,{api,path:'settings.cache.htmlTtl',label:'HTML cache TTL seconds',type:'number'}), h(Bool,{api,path:'settings.cache.autoClearOnSave',label:'Clear cache after Save JSON'}), h(Txt,{api,path:'settings.cache.maxAgeDays',label:'Old cache cleanup days',type:'number'}), h('div',{className:'d-flex flex-wrap gap-2 mt-2'}, h('button',{className:'btn-cms',onClick:()=>run('stats')},'Refresh stats'), h('button',{className:'btn-ghost',onClick:()=>run('clear-cache')},'Clear cache'), h('button',{className:'btn-ghost',onClick:()=>run('cleanup-old-cache')},'Clean old cache')), msg&&h('p',{className:'small mt-3'},msg)), h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Media optimization settings'), h(Txt,{api,path:'settings.media.maxImageWidth',label:'Browser resize max width',type:'number'}), h(Txt,{api,path:'settings.media.avifQuality',label:'Browser AVIF quality 1-100',type:'number'}), h(Bool,{api,path:'settings.media.browserAvif',label:'Convert images to AVIF before upload in browser'}), h('p',{className:'small muted'},'Server uploads are protected and converted to AVIF when available. If AVIF is unavailable, original JPG/PNG/WebP files are accepted. Existing files are scanned here so you can monitor media weight.')), stats&&h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Stats'), h('pre',{className:'small mb-0',style:{whiteSpace:'pre-wrap'}}, JSON.stringify(stats.cache||stats.media?stats:null,null,2)))); }
+    function CacheTab({api}){ const [stats,setStats]=useState(null); const [msg,setMsg]=useState(''); async function run(action){ setMsg('Working...'); const r=await fetch('?api=maintenance',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action})}); const j=await r.json(); setStats(j); setMsg(j.message||j.error||'Done'); } useEffect(()=>{ if(api.isSuper) run('stats'); },[]); return h(React.Fragment,null, h('div',{className:'admin-card'}, h(Bool,{api,path:'settings.cache.enabled',label:'Enable anonymous page cache'}), h(Txt,{api,path:'settings.cache.htmlTtl',label:'HTML cache TTL seconds',type:'number'}), h(Bool,{api,path:'settings.cache.autoClearOnSave',label:'Clear cache after Save JSON'}), h(Txt,{api,path:'settings.cache.maxAgeDays',label:'Old cache cleanup days',type:'number'}), h('div',{className:'d-flex flex-wrap gap-2 mt-2'}, h('button',{className:'btn-cms',onClick:()=>run('stats')},'Refresh stats'), h('button',{className:'btn-ghost',onClick:()=>run('clear-cache')},'Clear cache'), h('button',{className:'btn-ghost',onClick:()=>run('cleanup-old-cache')},'Clean old cache')), msg&&h('p',{className:'small mt-3'},msg)), h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Media optimization settings'), h(Field,{label:'Default image scale box'},h('select',{className:'form-select',value:get(api.data,'settings.media.boxPreset')||'large',onChange:e=>{const presets={large:[1920,1920],hero:[1600,900],content:[1200,900],card:[900,675],square:[800,800],logo:[800,400],custom:[get(api.data,'settings.media.boxWidth')||1920,get(api.data,'settings.media.boxHeight')||1920]};const v=e.target.value;api.update('settings.media.boxPreset',v);if(v!=='custom'){api.update('settings.media.boxWidth',presets[v][0]);api.update('settings.media.boxHeight',presets[v][1]);}}},h('option',{value:'large'},'Large · 1920×1920'),h('option',{value:'hero'},'Hero · 1600×900'),h('option',{value:'content'},'Content · 1200×900'),h('option',{value:'card'},'Card · 900×675'),h('option',{value:'square'},'Square · 800×800'),h('option',{value:'logo'},'Logo · 800×400'),h('option',{value:'custom'},'Custom box'))), h('div',{className:'row g-2'},h('div',{className:'col-6'},h(Txt,{api,path:'settings.media.boxWidth',label:'Box width',type:'number'})),h('div',{className:'col-6'},h(Txt,{api,path:'settings.media.boxHeight',label:'Box height',type:'number'}))), h(Txt,{api,path:'settings.media.avifQuality',label:'AVIF quality 35-95',type:'number'}), h(Bool,{api,path:'settings.media.browserAvif',label:'Optimize to AVIF in browser when supported'}), h('p',{className:'small muted'},'All image uploads and free-image imports are scaled inside the selected width × height box without stretching, metadata is stripped, and the saved website asset must be AVIF. If the server cannot create AVIF, the upload stops with an error instead of keeping a heavier original file.')), stats&&h('div',{className:'admin-card'}, h('h4',{className:'h6'},'Stats'), h('pre',{className:'small mb-0',style:{whiteSpace:'pre-wrap'}}, JSON.stringify(stats.cache||stats.media?stats:null,null,2)))); }
 
     function UsersTab({api}){ const users=get(api.data,'settings.users.items')||[]; function upd(i,k,v){ const next=[...users]; next[i]={...next[i],[k]:v}; api.update('settings.users.items',next); } function add(){ api.update('settings.users.items',[...users,{email:'editor@example.com',name:'Editor',role:'editor',active:true}]); } return h(React.Fragment,null, h('div',{className:'alert alert-info'},'Super admin login: open /?admin, enter password LPCMS@admin, then confirm the 5-character code sent to raivis@63.lv. Editors use the footer email login link and can edit basic content only.'), users.map((u,i)=>h('div',{key:i,className:'admin-card'}, h('div',{className:'d-flex justify-content-between gap-2 mb-2'}, h('strong',null,u.email||'User'), (String(u.email||'').toLowerCase()!=='raivis@63.lv')&&h('button',{className:'btn-ghost',onClick:()=>api.update('settings.users.items',users.filter((_,x)=>x!==i))},'Remove')), h('input',{className:'form-control mb-2',value:u.name||'',onChange:e=>upd(i,'name',e.target.value),placeholder:'Name'}), h('input',{className:'form-control mb-2',value:u.email||'',onChange:e=>upd(i,'email',e.target.value),placeholder:'email@example.com',disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}), h('select',{className:'form-select mb-2',value:u.role||'editor',onChange:e=>upd(i,'role',e.target.value),disabled:String(u.email||'').toLowerCase()==='raivis@63.lv'}, h('option',{value:'editor'},'Editor'), h('option',{value:'super'},'Super')), h(Bool,{api,path:`settings.users.items.${i}.active`,label:'Active'}))), h('button',{className:'btn-cms',onClick:add},'Add editor')); }
 

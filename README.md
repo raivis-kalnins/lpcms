@@ -10,31 +10,57 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.15 - optical language flag alignment**
+**v0.11.21 - icon centering hotfix**
 
-### v0.11.15 changes
+### v0.11.21 changes
+- Precisely centers Bootstrap/Iconify glyphs inside Super Admin feature icon tiles.
+- Normalizes glyph centering across reusable `.cms-icon` tiles without changing tile dimensions.
+- Removes Bootstrap Icons baseline offset inside centered icon containers.
 
-- Nudged the circular header language flag/code upward by 1.5px for better optical vertical centering while preserving the existing 40px control size.
+**v0.11.20 - icon workflow and Super Admin showcase polish**
 
-- Public images now use native lazy loading and async decoding where appropriate; hero/logo images remain eager/high-priority for LCP.
-- Added viewport-triggered alternating left/right fade-in animation for section content with `prefers-reduced-motion` support.
-- Header language glyph/code is vertically centered inside its circular control.
-- Products show the last-added 8 products first, then load 8 more per click.
-- Admin Showcase and Pricing now appear immediately after About us in the shipped section order.
-- Section preheaders are human-readable, inline-editable, and translated in every supported language.
+### v0.11.20 changes
 
-- Added a multilingual **How the admin works** section immediately before Pricing, with three admin UI screenshots, domain options and an Editor vs Super Admin capability table.
-- Added the free `{custom_name}.dev4.click` subdomain option and clear support for connecting domains from Name.com, NIC.LV or any other registrar/provider.
-- Updated the default platform domain from `digitalpulse.click` to `dev4.click`.
-- Added complete translations for the new public/admin showcase copy across every supported language.
+- Icon-enabled inline blocks show the selected icon immediately instead of covering it with the image-upload overlay.
+- Clicking an icon tile opens the icon library directly, giving small feature/process icons a large reliable click target.
+- Iconify library icons render as SVG images with a visible fallback instead of fragile CSS masks.
+- The icon picker has larger targets, a current-icon preview, and selected-state feedback.
+- The public Super Admin capability cards use a consistent Bootstrap icon set and a polished high-contrast icon treatment.
 
-- Expanded admin localisation for Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic.
-- Added exact translations for long admin helper text and descriptions that previously stayed English or became mixed-language, including **E-commerce integrations**, checkout/webhook guidance, theme import/security, product technical help, media/AI, SEO, demo requests, abandoned-cart recovery, mailer, headless API, PWA and server sections.
-- Added exact translations for common admin statuses, prompts, confirmations, workflow actions, empty states and configuration guidance.
-- Expanded the fallback admin dictionary for short field labels and controls.
-- Admin fallback translation now performs a single pass over the original English text so translated Unicode words are not accidentally translated a second time or corrupted.
-- Content inside `<pre>` / `<code>` and technical routes/identifiers are preserved exactly. Provider and brand names, protocol names, API routes, URLs, JSON keys, SMTP/IBAN and similar technical standards intentionally remain unchanged.
-- English remains the default source/admin language when the root English site is active.
+### v0.11.19 changes
+
+- Fixed v0.11.18 lightbox CSS accidentally rendering as visible page text after the React scripts.
+- Moved lightbox/close-button styles into the main head stylesheet.
+- Rebuilt the global image viewer using explicit `data-lightbox` groups for Gallery, Admin showcase, editable content images and the main product image.
+- Added full-size/fallback URL handling for broken image previews.
+- Added post-render direct hash scrolling for URLs such as `/#contact`, including sticky-header offset and hashchange support.
+- Version bump invalidates old v0.11.18 page-cache/service-worker cache keys.
+
+### v0.11.18 changes
+
+- Rebuilt the site-wide image modal gallery with normalized absolute media URLs, duplicate filtering, keyboard navigation, captions and graceful image-load fallback.
+- Added an Admin-side **Preview image** control so image viewing works while inline image-edit controls are active.
+- Fixed `/assets/...` URL handling for root and subdirectory/base-path installations.
+- Product detail thumbnails keep their selection behavior while the main product image remains zoomable.
+- Added the missing default SEO `/assets/img/og.jpg`, eliminating the remaining known packaged local-asset 404.
+- Consolidated PWA install-prompt capture. The Chromium `Banner not shown...preventDefault()` console line is informational when LPCMS intentionally defers the native prompt to the footer Android install button.
+
+### v0.11.17 changes
+
+- Polished the Admin & editing showcase: explanation on the left, real Super Admin screenshot on the right, fixed 4:3 crop and top-aligned screenshot focus.
+- Added a reusable site-wide image lightbox for public section images with backdrop close, Escape, keyboard arrows, previous/next controls and captions.
+- Admin showcase thumbnails now use consistent 16:10 top-aligned crops and open in the same lightbox instead of new browser tabs.
+- Normalized modal and Admin close-button padding, centering and touch target size.
+
+- Features, Services, How it works, Image cards and Content list items can use icons instead of images. Curated open-source choices are built in and the full Iconify-backed picker supports Bootstrap Icons, Lucide, Tabler, Material Symbols, Material Design Icons and Fluent UI.
+- Choosing an icon clears the item image automatically so the selected icon is visible immediately.
+- All CMS image uploads, free-image imports and demo logo uploads are AVIF-only. Images are proportionally fitted inside the selected scale box without stretching and metadata is removed.
+- Media includes selectable scale presets (Large, Hero, Content, Card, Square, Logo and Custom) plus width/height and AVIF quality controls.
+- If the server cannot create a valid AVIF file, the upload stops with an explicit error instead of silently storing a heavier JPG/PNG/WebP original.
+- Added a richer public Super Admin showcase using a real admin screenshot plus translated explanations of design/themes, commerce, booking/chat, media/icons, SEO/languages, plans/client workflow, integrations and technical tools.
+- The Super Admin showcase copy is editable per language.
+- Theme descriptions, theme actions/buttons and the new media/icon/admin-showcase controls have exact translations in Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic. Technical names, provider brands and protocol identifiers remain unchanged intentionally.
+- Retains the v0.11.15 optical language-button alignment, v0.11.14 lazy-loading/reveal animation improvements, 8+8 product loading and section ordering.
 
 **v0.11.10 - footer and app-install UI cleanup**
 
@@ -1592,3 +1618,10 @@ Included catalogue filters:
 The package now includes 20 demo products covering simple products, variable products, quote-only products, SKUs, product IDs, categories, brands, tags, colour swatches, sizes, materials, licenses, durations, price ranges, discount badges, stock values, modal descriptions, cart, and quote-basket flows.
 
 Super admin can also use **Products → Import 20 demo products** to restore the complete demo product set.
+
+
+### v0.11.17 Admin showcase and image lightbox
+- Feature, Service and How-it-works items can use open-source icons from Bootstrap Icons, Lucide, Tabler, Material Symbols, Material Design Icons and Fluent UI through the existing Iconify-backed picker.
+- All image uploads/imports are AVIF-only and scale proportionally inside a configurable width × height box.
+- The public Admin showcase includes a real Super Admin control-centre screenshot and a clearer explanation of protected functionality.
+- Theme/admin copy received an additional multilingual exact-translation pass.

@@ -1,5 +1,5 @@
 {
-  "version": "0.11.15",
+  "version": "0.11.21",
   "settings": {
     "siteName": "Flat React JSON CMS",
     "baseUrl": "",
@@ -231,7 +231,11 @@
       "maxImageWidth": 1920,
       "avifQuality": 72,
       "browserAvif": true,
-      "keepOriginals": false
+      "keepOriginals": false,
+      "boxWidth": 1920,
+      "boxHeight": 1920,
+      "boxPreset": "large",
+      "strictAvif": true
     },
     "users": {
       "items": [
@@ -653,7 +657,52 @@
         "ease": "Super Admin approval workflow"
       }
     ],
-    "preheader": "Admin & editing"
+    "preheader": "Admin & editing",
+    "superAdminTitle": "Super Admin control centre",
+    "superAdminText": "Super Admin keeps advanced website controls in one protected panel: themes, products, booking, chat, media, SEO, plans, demos, mail, APIs, cache, redirects and server tools.",
+    "superAdminImage": "/assets/img/admin/super-admin-controls.avif",
+    "superAdminItems": [
+      {
+        "title": "Design & themes",
+        "text": "Switch themes, adjust design tokens and control imported theme assets.",
+        "icon": "bi bi-palette2"
+      },
+      {
+        "title": "Commerce",
+        "text": "Manage products, checkout, shipping, discounts and recovery tools.",
+        "icon": "bi bi-bag-check"
+      },
+      {
+        "title": "Booking & chat",
+        "text": "Configure booking services, AI chatbot or WhatsApp visitor support.",
+        "icon": "bi bi-calendar2-check"
+      },
+      {
+        "title": "Media & icons",
+        "text": "Upload AVIF media, import free images and choose open-source icons.",
+        "icon": "bi bi-images"
+      },
+      {
+        "title": "SEO & languages",
+        "text": "Control metadata, multilingual content and shareable language URLs.",
+        "icon": "bi bi-translate"
+      },
+      {
+        "title": "Plans & client workflow",
+        "text": "Load demos, approve client requests and send billing emails.",
+        "icon": "bi bi-receipt-cutoff"
+      },
+      {
+        "title": "Mail & integrations",
+        "text": "Protect SMTP, API keys, webhooks and provider-specific settings.",
+        "icon": "bi bi-plug"
+      },
+      {
+        "title": "Technical tools",
+        "text": "Manage cache, redirects, headless APIs, app settings and server checks.",
+        "icon": "bi bi-sliders2-vertical"
+      }
+    ]
   },
   "pricing": {
     "enabled": true,
@@ -2365,21 +2414,24 @@
         "text": "Add a short description and optional image.",
         "image": "",
         "buttonText": "Learn more",
-        "buttonHref": "#contact"
+        "buttonHref": "#contact",
+        "icon": "lucide:layout-template"
       },
       {
         "title": "Card two",
         "text": "Use cards to guide visitors to the next step.",
         "image": "",
         "buttonText": "Learn more",
-        "buttonHref": "#contact"
+        "buttonHref": "#contact",
+        "icon": "tabler:route"
       },
       {
         "title": "Card three",
         "text": "The layout stays responsive automatically.",
         "image": "",
         "buttonText": "Learn more",
-        "buttonHref": "#contact"
+        "buttonHref": "#contact",
+        "icon": "material-symbols:responsive-layout"
       }
     ],
     "preheader": "Highlights"
@@ -2394,7 +2446,8 @@
         "text": "Keep information aligned and easy to scan on desktop and mobile.",
         "image": "",
         "buttonText": "Read more",
-        "buttonHref": "#contact"
+        "buttonHref": "#contact",
+        "icon": "lucide:list-checks"
       }
     ],
     "preheader": "Details"
