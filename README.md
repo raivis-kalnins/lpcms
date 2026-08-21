@@ -10,17 +10,33 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.26 - smooth high-quality hero walkthrough**
+**v0.11.27 - contact, flag switcher, hero network and admin showcase cleanup**
 
+### v0.11.27 changes
+- Contact defaults now use London, UK and +44 00 000 000, with translated detail labels and grey icon-only social links sourced from the configured footer social profiles.
+- Contact form button receives additional vertical separation for a cleaner call-to-action layout.
+- Header language control now uses local SVG flag images; the dropdown keeps the full language name plus a small lowercase language code.
+- Added a lightweight animated science/network particle canvas behind the hero, with reduced-motion support and no external animation dependency.
+- Replaced the three outdated Admin showcase screenshots (Site & content, Content & media, Shop & integrations) with clean icon cards while preserving their translated titles and descriptions.
+- Added local flag assets for all 14 supported languages and removed the obsolete generated Admin preview screenshot set.
 
 ### v0.11.26 changes
+- Re-rendered the real LPCMS hero walkthrough at 1440x810 using a raw-frame pipeline, avoiding the previous JPEG intermediate compression.
+- Higher-quality H.264 encode (CRF 17) for sharper UI text while retaining fast-start streaming.
+- Smoother eased camera moves and longer crossfades between the inline editor, free-image picker, icon library and applied-icon state.
+- Reduced aggressive zooming so the real interface stays crisp instead of blurred.
+- Dark transparent cursor with subtle click pulses; no white cursor background.
+- Added cache-busted default hero video/poster filenames while keeping the legacy video files updated for existing installations.
 
-- Re-rendered the real-product hero walkthrough at high H.264 quality (CRF 16) for sharper text and interface details.
-- Replaced hard scene jumps with eased camera movement and short crossfades.
-- Keeps the real LPCMS workflow visible: inline text editing, free-image search, image import, icon selection/apply, and Save JSON.
-- Uses a dark cursor with subtle click rings and no white cursor background.
-- Uses source-resolution crops and mild post-resize sharpening to avoid the blurred zoom effect from the previous render.
-- Updated the AVIF poster from a sharp native product frame.
+**v0.11.25 - faster real-product hero walkthrough**
+
+
+### v0.11.25 changes
+
+- Rebuilt the hero demo video from real LPCMS screens with five quicker views: inline text editing, free-image search, image import, icon selection/apply, and Save JSON.
+- Replaced the bright/white pointer treatment with a compact dark transparent cursor and faster click pulses.
+- Shortened the loop to about 12.2 seconds while showing more product actions.
+- Kept the demo at 1280x720 H.264 with fast-start delivery and an AVIF poster.
 
 ### v0.11.20 changes
 

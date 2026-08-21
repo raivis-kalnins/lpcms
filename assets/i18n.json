@@ -1,5 +1,5 @@
 {
-  "version": "0.11.26",
+  "version": "0.11.27",
   "languages": [
     {
       "code": "en",
@@ -653,7 +653,9 @@
       "Add images": "Pievienot attēlus",
       "Change icons": "Mainīt ikonas",
       "Save & publish": "Saglabāt un publicēt",
-      "LPCMS editing workflow demo": "LPCMS rediģēšanas darbplūsmas demonstrācija"
+      "LPCMS editing workflow demo": "LPCMS rediģēšanas darbplūsmas demonstrācija",
+      "Hours": "Darba laiks",
+      "Social media": "Sociālie tīkli"
     },
     "ru": {
       "Home": "Главная",
@@ -1234,7 +1236,9 @@
       "Add images": "Добавить изображения",
       "Change icons": "Изменить иконки",
       "Save & publish": "Сохранить и опубликовать",
-      "LPCMS editing workflow demo": "Демонстрация процесса редактирования LPCMS"
+      "LPCMS editing workflow demo": "Демонстрация процесса редактирования LPCMS",
+      "Hours": "Часы работы",
+      "Social media": "Социальные сети"
     },
     "fr": {
       "Home": "Accueil",
@@ -1815,7 +1819,9 @@
       "Add images": "Ajouter des images",
       "Change icons": "Changer les icônes",
       "Save & publish": "Enregistrer et publier",
-      "LPCMS editing workflow demo": "Démonstration du flux de modification LPCMS"
+      "LPCMS editing workflow demo": "Démonstration du flux de modification LPCMS",
+      "Hours": "Horaires",
+      "Social media": "Réseaux sociaux"
     },
     "es": {
       "Home": "Inicio",
@@ -2396,7 +2402,9 @@
       "Add images": "Añadir imágenes",
       "Change icons": "Cambiar iconos",
       "Save & publish": "Guardar y publicar",
-      "LPCMS editing workflow demo": "Demostración del flujo de edición de LPCMS"
+      "LPCMS editing workflow demo": "Demostración del flujo de edición de LPCMS",
+      "Hours": "Horario",
+      "Social media": "Redes sociales"
     },
     "de": {
       "Home": "Startseite",
@@ -2977,7 +2985,9 @@
       "Add images": "Bilder hinzufügen",
       "Change icons": "Symbole ändern",
       "Save & publish": "Speichern & veröffentlichen",
-      "LPCMS editing workflow demo": "Demo des LPCMS-Bearbeitungsablaufs"
+      "LPCMS editing workflow demo": "Demo des LPCMS-Bearbeitungsablaufs",
+      "Hours": "Öffnungszeiten",
+      "Social media": "Soziale Medien"
     },
     "pl": {
       "Home": "Strona główna",
@@ -3558,7 +3568,9 @@
       "Add images": "Dodaj obrazy",
       "Change icons": "Zmień ikony",
       "Save & publish": "Zapisz i opublikuj",
-      "LPCMS editing workflow demo": "Prezentacja edycji w LPCMS"
+      "LPCMS editing workflow demo": "Prezentacja edycji w LPCMS",
+      "Hours": "Godziny",
+      "Social media": "Media społecznościowe"
     },
     "lt": {
       "Home": "Pradžia",
@@ -4139,7 +4151,9 @@
       "Add images": "Pridėti vaizdus",
       "Change icons": "Keisti piktogramas",
       "Save & publish": "Išsaugoti ir publikuoti",
-      "LPCMS editing workflow demo": "LPCMS redagavimo eigos demonstracija"
+      "LPCMS editing workflow demo": "LPCMS redagavimo eigos demonstracija",
+      "Hours": "Darbo laikas",
+      "Social media": "Socialiniai tinklai"
     },
     "et": {
       "Home": "Avaleht",
@@ -4720,7 +4734,9 @@
       "Add images": "Lisa pilte",
       "Change icons": "Muuda ikoone",
       "Save & publish": "Salvesta ja avalda",
-      "LPCMS editing workflow demo": "LPCMS-i muutmise töövoo demo"
+      "LPCMS editing workflow demo": "LPCMS-i muutmise töövoo demo",
+      "Hours": "Lahtiolekuajad",
+      "Social media": "Sotsiaalmeedia"
     },
     "da": {
       "Home": "Forside",
@@ -5301,7 +5317,9 @@
       "Add images": "Tilføj billeder",
       "Change icons": "Skift ikoner",
       "Save & publish": "Gem og udgiv",
-      "LPCMS editing workflow demo": "Demo af LPCMS-redigeringsflow"
+      "LPCMS editing workflow demo": "Demo af LPCMS-redigeringsflow",
+      "Hours": "Åbningstider",
+      "Social media": "Sociale medier"
     },
     "no": {
       "Home": "Forside",
@@ -5882,7 +5900,9 @@
       "Add images": "Legg til bilder",
       "Change icons": "Bytt ikoner",
       "Save & publish": "Lagre og publiser",
-      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflyt"
+      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflyt",
+      "Hours": "Åpningstider",
+      "Social media": "Sosiale medier"
     },
     "sv": {
       "Home": "Startsida",
@@ -6463,7 +6483,9 @@
       "Add images": "Lägg till bilder",
       "Change icons": "Byt ikoner",
       "Save & publish": "Spara och publicera",
-      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflödet"
+      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflödet",
+      "Hours": "Öppettider",
+      "Social media": "Sociala medier"
     },
     "fi": {
       "Home": "Etusivu",
@@ -7044,7 +7066,9 @@
       "Add images": "Lisää kuvia",
       "Change icons": "Vaihda kuvakkeita",
       "Save & publish": "Tallenna ja julkaise",
-      "LPCMS editing workflow demo": "LPCMS-muokkaustyönkulun demo"
+      "LPCMS editing workflow demo": "LPCMS-muokkaustyönkulun demo",
+      "Hours": "Aukioloajat",
+      "Social media": "Sosiaalinen media"
     },
     "is": {
       "Home": "Heim",
@@ -7625,7 +7649,9 @@
       "Add images": "Bæta við myndum",
       "Change icons": "Breyta táknum",
       "Save & publish": "Vista og birta",
-      "LPCMS editing workflow demo": "Sýning á LPCMS ritunarferli"
+      "LPCMS editing workflow demo": "Sýning á LPCMS ritunarferli",
+      "Hours": "Opnunartími",
+      "Social media": "Samfélagsmiðlar"
     }
   },
   "templates": {},
