@@ -10,6 +10,13 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
+**v0.11.28 - smoother interactive hero science graph and contact spacing**
+
+### v0.11.28 changes
+- Increased the Contact section **Open contact form** button top spacing by another 20px (36px → 56px).
+- Upgraded the hero canvas into a smoother science/network graph: adaptive node density, subtle graph grid, hub markers, animated data pulses and cursor-proximity connection lines inspired by the referenced Particles.js effect.
+- Kept the hero animation dependency-free, responsive, theme-colour aware, paused while the tab is hidden, and static when reduced motion is requested.
+
 **v0.11.27 - contact, flag switcher, hero network and admin showcase cleanup**
 
 ### v0.11.27 changes
