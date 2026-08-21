@@ -34,7 +34,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.21');
+define('CMS_VERSION', '0.11.26');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -48,6 +48,7 @@ define('CSS_DIR', ASSETS_DIR . '/css');
 define('JS_DIR', ASSETS_DIR . '/js');
 define('FONTS_DIR', ASSETS_DIR . '/fonts');
 define('DOCS_DIR', ASSETS_DIR . '/docs');
+define('VIDEO_DIR', ASSETS_DIR . '/video');
 define('CACHE_DIR', ASSETS_DIR . '/cache');
 define('THEMES_DIR', ASSETS_DIR . '/themes');
 define('THEME_MAX_UPLOAD_BYTES', 40 * 1024 * 1024);
@@ -66,6 +67,7 @@ define('BREAKGLASS_CODE_LENGTH', 5);
 define('IMAGE_MAX_WIDTH', 1920);
 define('IMAGE_AVIF_QUALITY', 70);
 define('IMAGE_MAX_UPLOAD_BYTES', 20 * 1024 * 1024);
+define('VIDEO_MAX_UPLOAD_BYTES', 50 * 1024 * 1024);
 
 const ADMIN_EMAILS = [
   'raivis@63.lv',
@@ -440,6 +442,11 @@ function cms_default_data(): array {
           'text' => 'Inline edit content, manage SEO, build sections, galleries, blogs, products, and forms without a database.',
           'buttonText' => 'Start editing',
           'buttonHref' => '#about',
+          'mediaType' => 'video',
+          'video' => '/assets/video/hero-cms-demo.mp4',
+          'videoPoster' => '/assets/video/hero-cms-demo-poster.avif',
+          'videoAutoplay' => true,
+          'videoLoop' => true,
           'image' => '',
           'bg' => '',
           'seoH1' => true
@@ -826,7 +833,7 @@ function cms_default_data(): array {
 }
 
 function cms_asset_dirs(): array {
-  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR, CACHE_DIR, THEMES_DIR];
+  return [ASSETS_DIR, UPLOAD_DIR, GALLERY_DIR, IMG_DIR, CSS_DIR, JS_DIR, FONTS_DIR, DOCS_DIR, VIDEO_DIR, CACHE_DIR, THEMES_DIR];
 }
 
 function cms_route_prefix(): string {
@@ -973,6 +980,8 @@ HTA
   AddType image/svg+xml svg svgz
   AddType font/woff2 woff2
   AddType application/manifest+json webmanifest
+  AddType video/mp4 mp4
+  AddType video/webm webm
 </IfModule>
 
 <IfModule mod_deflate.c>
@@ -999,10 +1008,12 @@ HTA
   ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType font/woff "access plus 1 year"
   ExpiresByType application/pdf "access plus 1 month"
+  ExpiresByType video/mp4 "access plus 1 year"
+  ExpiresByType video/webm "access plus 1 year"
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "\.(?:css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff|woff2|ttf|otf)$">
+  <FilesMatch "\.(?:css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff|woff2|ttf|otf|mp4|webm)$">
 HTA
   . "\n" . '    Header set Cache-Control "public, max-age=' . $cacheSeconds . ', immutable"' . "\n" . <<<'HTA'
   </FilesMatch>
@@ -1040,11 +1051,13 @@ Options -Indexes
   AddType image/webp webp
   AddType image/svg+xml svg svgz
   AddType font/woff2 woff2
+  AddType video/mp4 mp4
+  AddType video/webm webm
 </IfModule>
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
-  <FilesMatch "\.(?:css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff|woff2|ttf|otf)$">
+  <FilesMatch "\.(?:css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff|woff2|ttf|otf|mp4|webm)$">
 HTA
   . "\n" . '    Header set Cache-Control "public, max-age=' . $cacheSeconds . ', immutable"' . "\n" . <<<'HTA'
   </FilesMatch>
@@ -1063,6 +1076,8 @@ HTA
   ExpiresByType image/svg+xml "access plus 1 year"
   ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType video/mp4 "access plus 1 year"
+  ExpiresByType video/webm "access plus 1 year"
 </IfModule>
 HTA
   . "\n# END FlatCMS\n";
@@ -2362,6 +2377,31 @@ function cms_store_image_as_avif(string $source, string $originalName, string $t
   if(!@rename($temporary,$destination)){@unlink($temporary);throw new RuntimeException('The converted AVIF image could not be saved.');}@chmod($destination,0644);
   $outputDimensions=cms_image_dimensions($destination);if(($outputDimensions['width']??0)===0)$outputDimensions=$target;
   return ['name'=>$name,'path'=>$destination,'width'=>(int)$outputDimensions['width'],'height'=>(int)$outputDimensions['height'],'bytes'=>(int)filesize($destination),'method'=>$method,'format'=>'avif','boxPreset'=>$opts['boxPreset']];
+}
+
+function cms_store_hero_video(string $source, string $originalName, string $targetDir): array {
+  if (!is_dir($targetDir) && !@mkdir($targetDir,0755,true) && !is_dir($targetDir)) throw new RuntimeException('Video upload directory could not be created.');
+  $mime=cms_detect_mime($source); $ext=strtolower(pathinfo($originalName,PATHINFO_EXTENSION));
+  $allowedMime=['video/mp4','video/webm','application/octet-stream'];
+  if(!in_array($mime,$allowedMime,true) && !in_array($ext,['mp4','webm'],true)) throw new RuntimeException('Please upload an MP4 or WebM video.');
+  $base=cms_slug(pathinfo($originalName,PATHINFO_FILENAME)) ?: 'hero-video';
+  $name=date('Ymd-His').'-'.$base.'-'.bin2hex(random_bytes(3)).'.mp4';
+  $destination=rtrim($targetDir,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+  $temporary=$destination.'.tmp-'.bin2hex(random_bytes(3)).'.mp4';
+  $ffmpeg=cms_find_binary('ffmpeg',['/usr/bin/ffmpeg','/usr/local/bin/ffmpeg','/opt/homebrew/bin/ffmpeg']); $error='';
+  $ok=cms_run_process([$ffmpeg,'-hide_banner','-loglevel','error','-y','-i',$source,'-map_metadata','-1','-an','-vf','scale=1280:-2:force_original_aspect_ratio=decrease','-c:v','libx264','-preset','medium','-crf','26','-pix_fmt','yuv420p','-movflags','+faststart',$temporary],$error);
+  if($ok && is_file($temporary) && filesize($temporary)>0){
+    if(!@rename($temporary,$destination)){@unlink($temporary);throw new RuntimeException('The optimized video could not be saved.');}
+    @chmod($destination,0644);
+    return ['name'=>$name,'path'=>$destination,'bytes'=>(int)filesize($destination),'format'=>'mp4','optimized'=>true];
+  }
+  @unlink($temporary);
+  $fallbackExt=$ext==='webm'?'webm':'mp4';
+  $fallbackName=date('Ymd-His').'-'.$base.'-'.bin2hex(random_bytes(3)).'.'.$fallbackExt;
+  $fallback=rtrim($targetDir,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$fallbackName;
+  if(!@move_uploaded_file($source,$fallback)) throw new RuntimeException('Video upload failed. Install ffmpeg for automatic HD optimization.');
+  @chmod($fallback,0644);
+  return ['name'=>$fallbackName,'path'=>$fallback,'bytes'=>(int)filesize($fallback),'format'=>$fallbackExt,'optimized'=>false];
 }
 
 function cms_admin_role(): string {
@@ -3857,7 +3897,7 @@ if (isset($_GET['api'])) {
 
   if ($api === 'upload' && $method === 'POST') {
     cms_require_admin();
-    $targets = ['uploads' => UPLOAD_DIR, 'gallery' => GALLERY_DIR, 'img' => IMG_DIR, 'docs' => DOCS_DIR];
+    $targets = ['uploads' => UPLOAD_DIR, 'gallery' => GALLERY_DIR, 'img' => IMG_DIR, 'docs' => DOCS_DIR, 'video' => VIDEO_DIR];
     $targetKey = (string)($_POST['target'] ?? 'uploads');
     if (!isset($targets[$targetKey])) cms_json(['ok' => false, 'error' => 'Invalid upload target'], 422);
     $target = $targets[$targetKey];
@@ -3866,7 +3906,15 @@ if (isset($_GET['api'])) {
     $uploadError = (int)($f['error'] ?? UPLOAD_ERR_OK);
     if ($uploadError !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) cms_json(['ok' => false, 'error' => 'The upload did not complete.'], 422);
     if (($f['size'] ?? 0) <= 0) cms_json(['ok' => false, 'error' => 'The uploaded file is empty.'], 422);
-    if (($f['size'] ?? 0) > IMAGE_MAX_UPLOAD_BYTES) cms_json(['ok' => false, 'error' => 'Maximum upload size is 20MB.'], 413);
+    $maxBytes = $targetKey === 'video' ? VIDEO_MAX_UPLOAD_BYTES : IMAGE_MAX_UPLOAD_BYTES;
+    if (($f['size'] ?? 0) > $maxBytes) cms_json(['ok' => false, 'error' => $targetKey === 'video' ? 'Maximum video upload size is 50MB.' : 'Maximum upload size is 20MB.'], 413);
+
+    if ($targetKey === 'video') {
+      try { $stored = cms_store_hero_video($f['tmp_name'], (string)($f['name'] ?? 'hero-video.mp4'), $target); }
+      catch (RuntimeException $e) { cms_json(['ok'=>false,'error'=>$e->getMessage()],422); }
+      $url=cms_asset_public_url($target,$stored['name']);
+      cms_json(['ok'=>true,'url'=>$url,'name'=>$stored['name'],'format'=>$stored['format'],'bytes'=>$stored['bytes'],'optimized'=>$stored['optimized'],'message'=>$stored['optimized']?'Video optimized to HD H.264 MP4.':'Video uploaded. Install ffmpeg for automatic HD optimization.']);
+    }
 
     if ($targetKey === 'docs') {
       if (cms_detect_mime($f['tmp_name']) !== 'application/pdf') cms_json(['ok' => false, 'error' => 'Only PDF files are allowed in documents.'], 422);
@@ -4056,7 +4104,7 @@ $i18nPack = cms_i18n_pack();
     @media(max-width:1199px){.main-nav{display:none}.hamburger{display:inline-flex}.mobile-panel{display:block;position:fixed;top:0;right:0;width:min(390px,92vw);height:100vh;background:#fff;z-index:80;box-shadow:-20px 0 70px rgba(15,23,42,.16);transform:translateX(110%);transition:.25s ease;padding:1.25rem;overflow:auto}.mobile-panel.open{transform:translateX(0)}.mobile-panel ul{list-style:none;padding:0;margin:1rem 0}.mobile-panel a{display:block;padding:.9rem;border-bottom:1px solid rgba(15,23,42,.07)}.mobile-panel .mobile-submenu{display:block;list-style:none;margin:.1rem 0 .45rem;padding:.25rem .35rem .35rem .85rem;border-left:2px solid rgba(13,110,253,.15);background:#f8fbff;border-radius:0 14px 14px 0}.mobile-panel .mobile-submenu a{padding:.7rem .8rem;border-bottom:0;border-radius:10px;color:#52627a}.mobile-panel .mobile-submenu a:hover{background:#fff;color:var(--cms-brand)}}
     .btn-cms{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:999px;padding:.78rem 1.15rem;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;font-weight:700;box-shadow:0 14px 34px rgba(13,110,253,.21);transition:.18s ease}.btn-cms:hover{color:#fff;transform:translateY(-2px);box-shadow:0 18px 40px rgba(13,110,253,.28)}.btn-ghost{border:1px solid rgba(15,23,42,.1);background:#fff;color:#27364d;border-radius:999px;padding:.72rem 1.05rem;font-weight:650;box-shadow:0 8px 24px rgba(15,23,42,.035)}.btn-ghost:hover{border-color:rgba(13,110,253,.28);color:var(--cms-brand)}
     .section{padding:96px 0;position:relative}.section-title{max-width:740px;margin:0 auto 2.75rem;text-align:center}.section-title h2{font-size:clamp(2rem,4vw,3rem);font-weight:760;line-height:1.08;margin:.35rem 0}.section-title p{color:var(--cms-muted);font-size:1.05rem;margin:0}.section-title,.cms-card,.hero-card,.contact-box,.cta{animation:cmsFadeUp .65s ease both}@keyframes cmsFadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-    .hero{min-height:88vh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 8%,rgba(13,110,253,.16),transparent 35%),radial-gradient(circle at 88% 18%,rgba(102,16,242,.15),transparent 34%),linear-gradient(180deg,#f8fbff,#fff)}.hero:before{content:"";position:absolute;inset:auto -12% -18% -12%;height:36%;background:linear-gradient(90deg,rgba(13,110,253,.06),rgba(102,16,242,.07));filter:blur(45px)}.hero-card{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);box-shadow:0 28px 78px rgba(15,23,42,.12);border-radius:calc(var(--cms-radius) + 12px);overflow:hidden}.hero h1,.hero .h1{font-size:clamp(2.55rem,6.5vw,5rem);font-weight:780;letter-spacing:-.055em;line-height:.98}.hero p{font-size:1.12rem;color:var(--cms-muted);max-width:640px}.hero-img{min-height:410px;background-size:cover;background-position:center;background-image:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));border-radius:var(--cms-radius);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.hero-dots{display:flex;gap:.45rem;margin-top:1.25rem}.hero-dots button{width:10px;height:10px;border:0;border-radius:999px;background:#cbd5e1}.hero-dots button.active{background:var(--cms-brand);width:28px}
+    .hero{min-height:88vh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 8%,rgba(13,110,253,.16),transparent 35%),radial-gradient(circle at 88% 18%,rgba(102,16,242,.15),transparent 34%),linear-gradient(180deg,#f8fbff,#fff)}.hero:before{content:"";position:absolute;inset:auto -12% -18% -12%;height:36%;background:linear-gradient(90deg,rgba(13,110,253,.06),rgba(102,16,242,.07));filter:blur(45px)}.hero-card{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);box-shadow:0 28px 78px rgba(15,23,42,.12);border-radius:calc(var(--cms-radius) + 12px);overflow:hidden}.hero h1,.hero .h1{font-size:clamp(2.55rem,6.5vw,5rem);font-weight:780;letter-spacing:-.055em;line-height:.98}.hero p{font-size:1.12rem;color:var(--cms-muted);max-width:640px}.hero-img{min-height:410px;background-size:cover;background-position:center;background-image:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));border-radius:var(--cms-radius);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}.hero-media-card{overflow:hidden}.hero-video-wrap{border-radius:var(--cms-radius);overflow:hidden;background:#0f172a;position:relative}.hero-video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#eef4ff}.hero-video-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;padding:.7rem .45rem .15rem}.hero-video-step{display:flex;align-items:center;justify-content:center;gap:.35rem;min-width:0;padding:.42rem .35rem;border-radius:12px;background:var(--cms-soft);color:#334155;font-size:.69rem;font-weight:750;line-height:1.1;text-align:center}.hero-video-step i{color:var(--cms-brand);font-size:.82rem;flex:0 0 auto}.hero-video-step span{white-space:normal}.hero-dots{display:flex;gap:.45rem;margin-top:1.25rem}.hero-dots button{width:10px;height:10px;border:0;border-radius:999px;background:#cbd5e1}.hero-dots button.active{background:var(--cms-brand);width:28px}
     .cms-card{height:100%;border:1px solid rgba(15,23,42,.075);border-radius:var(--cms-radius);background:rgba(255,255,255,.92);padding:1.35rem;box-shadow:0 16px 42px rgba(15,23,42,.055);transition:.22s ease}.cms-card:hover{transform:translateY(-5px);box-shadow:0 24px 70px rgba(15,23,42,.1)}.cms-icon{width:48px;height:48px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:1.35rem;margin-bottom:1rem}.stat-card{text-align:center;padding:1.2rem}.stat-number{font-size:clamp(2rem,4vw,3rem);font-weight:770;color:var(--cms-brand);letter-spacing:-.04em}.feature-panel{border-radius:calc(var(--cms-radius) + 10px);background:linear-gradient(135deg,rgba(13,110,253,.92),rgba(102,16,242,.92));min-height:430px;box-shadow:0 25px 70px rgba(13,110,253,.18)}.timeline-step{position:relative}.timeline-step:before{content:"";position:absolute;left:24px;top:58px;bottom:-28px;width:1px;background:rgba(13,110,253,.14)}.timeline-step:last-child:before{display:none}.pricing-card.featured{border-color:rgba(13,110,253,.28);box-shadow:0 28px 90px rgba(13,110,253,.15)}.pricing-price{font-size:2.1rem;font-weight:780;color:#172033}.faq-item{border:1px solid rgba(15,23,42,.08);border-radius:18px;background:#fff;margin-bottom:.85rem;overflow:hidden}.faq-q{width:100%;border:0;background:#fff;padding:1rem 1.1rem;text-align:left;font-weight:690;display:flex;justify-content:space-between;align-items:center}.faq-a{padding:0 1.1rem 1.1rem;color:var(--cms-muted)}
     .gallery-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--cms-radius);cursor:zoom-in;box-shadow:0 16px 38px rgba(15,23,42,.08)}.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--cms-soft)}.map-frame{width:100%;min-height:380px;border:0;border-radius:var(--cms-radius);box-shadow:0 16px 42px rgba(15,23,42,.055)}.contact-box{border-radius:var(--cms-radius);background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 18px 45px rgba(15,23,42,.06);padding:1.5rem}.cta{border-radius:calc(var(--cms-radius) + 14px);background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;padding:3rem;overflow:hidden;position:relative}.cta:after{content:"";position:absolute;right:-10%;top:-25%;width:45%;height:80%;background:rgba(255,255,255,.14);border-radius:50%;filter:blur(12px)}.cta p{color:rgba(255,255,255,.84)}.site-footer{padding:34px 0;background:#0f172a;color:#cbd5e1}.site-footer a{color:#cbd5e1;text-decoration:none}.site-footer a:hover{color:#fff}.footer-layout{display:grid;grid-template-columns:minmax(250px,1.45fr) minmax(140px,.75fr) minmax(330px,1.55fr) auto;gap:1.5rem;align-items:center}.footer-layout.no-apps{grid-template-columns:minmax(250px,1.5fr) minmax(180px,1fr) auto}.footer-copyline{font-size:.9rem;line-height:1.45}.footer-menu{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}.footer-menu a{white-space:nowrap}.footer-apps-label{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin-bottom:.5rem}.footer-app-badges{display:flex;gap:.55rem;flex-wrap:wrap}.footer-app-badge{appearance:none;border:1px solid rgba(255,255,255,.14);background:#fff;color:#0f172a;border-radius:13px;min-width:154px;padding:.58rem .72rem;display:inline-flex;align-items:center;gap:.62rem;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.16);transition:.18s ease;cursor:pointer}.footer-app-badge:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.24)}.footer-app-icon{font-size:1.48rem;line-height:1;display:inline-flex}.footer-app-copy{display:flex;flex-direction:column;line-height:1.05}.footer-app-copy small{font-size:.61rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em}.footer-app-copy strong{font-size:.86rem;font-weight:800;margin-top:.16rem}.footer-app-badge:focus-visible{outline:3px solid rgba(255,255,255,.45);outline-offset:3px}.footer-socials{display:flex;gap:.55rem;align-items:center;justify-content:flex-end}.footer-social-link{width:36px;height:36px;border:1px solid rgba(255,255,255,.16);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;transition:.18s ease}.footer-social-link:hover{background:rgba(255,255,255,.08);transform:translateY(-1px)}.scroll-up{position:fixed;right:18px;bottom:18px;z-index:60}.admin-login{position:fixed;left:18px;bottom:18px;z-index:60}.role-badge{display:inline-flex;align-items:center;border-radius:999px;background:#eef4ff;color:#0d6efd;padding:.18rem .55rem;font-size:.72rem;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
     .cms-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}.cms-save-backdrop{z-index:140}.cms-modal{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 100px rgba(0,0,0,.25);padding:1.5rem}.cms-modal.small{max-width:480px}.cms-editable.admin{outline:1.5px dashed rgba(13,110,253,.34);outline-offset:4px;border-radius:8px;min-height:1.2em;cursor:text}.cms-editable.admin:focus{outline-color:var(--cms-brand);background:rgba(13,110,253,.055)}
@@ -4079,7 +4127,7 @@ $i18nPack = cms_i18n_pack();
     .icon-picker-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem}.icon-pick{border:1px solid rgba(15,23,42,.09);background:#fff;border-radius:12px;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:.4rem;color:#334155}.icon-pick:hover{border-color:rgba(13,110,253,.35);color:var(--cms-brand);background:#f8fbff}.icon-pick .cms-live-icon{font-size:1.55rem}.icon-pick small{font-size:.58rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-output{min-height:190px;font-family:inherit}.ai-provider-links{display:flex;gap:.5rem;flex-wrap:wrap}.plan-pill{display:inline-flex;padding:.28rem .55rem;border-radius:999px;background:rgba(13,110,253,.09);color:var(--cms-brand);font-size:.72rem;font-weight:750;text-transform:uppercase}
     @media(max-width:720px){.submenu-editor-row,.menu-row{grid-template-columns:1fr}.submenu-editor-row .mini-remove{width:100%}.section-sort-row{grid-template-columns:30px 1fr}.section-sort-row select,.section-sort-row .form-check{grid-column:2}.free-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.media-source-toolbar{grid-template-columns:1fr}.icon-picker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-    @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}}
+    @media(max-width:767px){.section{padding:72px 0}.hero{min-height:auto;padding-top:70px}.admin-nav{grid-template-columns:repeat(2,1fr)}.hero-img{min-height:280px}.hero-video-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-video-step{font-size:.72rem}}
     /* v0.11.19: fixed lightbox CSS placement, global image viewer and post-render hash scrolling */
     .lang-flag-btn{display:inline-grid!important;place-items:center!important;padding:0!important;line-height:1!important}.lang-flag-btn .flag-emoji{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%;height:100%;line-height:1!important;transform:translateY(-1.5px)!important;vertical-align:middle;font-family:system-ui,-apple-system,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
     .reveal-section .section-title,.reveal-section .row>[class*='col-'],.reveal-section .timeline-step,.reveal-section .content-list-row,.reveal-section .logo-item,.reveal-section .booking-service,.reveal-section .admin-domain-card,.reveal-section .admin-shot-card,.reveal-section .admin-cap-table-wrap,.reveal-section .faq-item,.reveal-section .demo-intake-shell,.reveal-section .cta{animation:none!important;transition:opacity .68s ease,transform .68s cubic-bezier(.2,.75,.25,1)}
@@ -4105,6 +4153,7 @@ $i18nPack = cms_i18n_pack();
     /* v0.11.21: normalize glyph centering inside all CMS icon tiles */.cms-icon{line-height:1}.cms-icon>i,.cms-icon>.cms-external-icon{display:flex!important;align-items:center;justify-content:center;margin:0!important;padding:0!important;line-height:1!important}.cms-icon>.bi::before{display:block!important;margin:0!important;padding:0!important;line-height:1!important;vertical-align:0!important}.cms-icon>.cms-external-icon{width:1.28em;height:1.28em}.cms-icon>.cms-external-icon .cms-live-icon-img{margin:auto}
     .cms-image-editor.has-icon-choice.is-empty{background:#fff;border:1px solid rgba(15,23,42,.09);box-shadow:0 8px 24px rgba(15,23,42,.055)}.cms-image-editor.has-icon-choice.is-empty .cms-image-fallback{position:absolute;inset:0;background:linear-gradient(145deg,#f8fbff,#eef5ff);color:var(--cms-brand);font-size:1.45rem}.cms-image-editor.has-icon-choice.is-empty .cms-image-overlay{opacity:0!important;pointer-events:none}.cms-icon-select-primary{position:absolute;inset:0;z-index:4;border:0;border-radius:inherit;background:transparent;cursor:pointer}.cms-icon-select-primary:hover{box-shadow:inset 0 0 0 2px rgba(13,110,253,.38)}.cms-icon-select-badge{position:absolute;right:4px;bottom:4px;width:18px;height:18px;border-radius:999px;background:var(--cms-brand);color:#fff;display:grid;place-items:center;font-size:.62rem;box-shadow:0 3px 10px rgba(13,110,253,.28)}.cms-image-editor.cms-image-icon.has-icon-choice.is-empty .cms-image-free{display:none}.cms-image-editor.cms-image-icon.has-icon-choice.is-empty:hover .cms-image-fallback{background:linear-gradient(145deg,#f3f8ff,#e8f1ff)}
     .icon-current-preview{display:flex;align-items:center;gap:.8rem;padding:.8rem;border:1px solid rgba(13,110,253,.14);background:#f8fbff;border-radius:16px}.icon-current-glyph{width:48px;height:48px;border-radius:14px;background:#fff;color:var(--cms-brand);display:grid;place-items:center;font-size:1.5rem;box-shadow:0 8px 22px rgba(15,23,42,.07)}.icon-current-preview code{display:block;margin-top:.12rem;font-size:.72rem}.icon-picker-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}.icon-pick{position:relative;min-height:88px;padding:.65rem;border-radius:15px}.icon-pick-glyph{font-size:1.8rem;line-height:1;color:var(--cms-brand)}.icon-pick.is-selected{border-color:var(--cms-brand);background:#eef5ff;box-shadow:0 0 0 2px rgba(13,110,253,.08)}.icon-selected-check{position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:999px;background:var(--cms-brand);color:#fff;display:grid;place-items:center;font-size:.65rem}
+    .icon-target-context,.icon-target-empty{display:flex;align-items:center;gap:.8rem;padding:.8rem .9rem;border-radius:16px}.icon-target-context{border:1px solid rgba(13,110,253,.18);background:linear-gradient(135deg,#f7fbff,#eef5ff)}.icon-target-empty{border:1px dashed rgba(100,116,139,.28);background:#f8fafc}.icon-target-context-glyph,.icon-target-empty-glyph{width:44px;height:44px;min-width:44px;border-radius:13px;display:grid;place-items:center;font-size:1.35rem}.icon-target-context-glyph{background:#fff;color:var(--cms-brand);box-shadow:0 7px 18px rgba(15,23,42,.06)}.icon-target-empty-glyph{background:#eef2f7;color:#64748b}.icon-target-advanced{border-top:1px solid rgba(15,23,42,.07);padding-top:.7rem}.icon-target-advanced summary{cursor:pointer;color:#64748b}.icon-pick:disabled{opacity:.45;cursor:not-allowed}
     .admin-super-feature{position:relative;align-items:center;gap:.8rem;padding:.9rem 1rem;border:1px solid rgba(15,23,42,.07);border-radius:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 10px 28px rgba(15,23,42,.045);overflow:hidden}.admin-super-feature:after{content:"";position:absolute;inset:auto 0 0 0;height:2px;background:linear-gradient(90deg,var(--cms-brand),var(--cms-brand2));opacity:.28}.admin-super-feature-icon{position:relative;width:46px;height:46px;min-width:46px;flex:0 0 46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--cms-brand),var(--cms-brand2));color:#fff;font-size:1.18rem;line-height:1;box-shadow:0 10px 24px rgba(13,110,253,.18)}.admin-super-feature-icon>i,.admin-super-feature-icon>.cms-external-icon{position:absolute!important;left:50%!important;top:50%!important;display:flex!important;align-items:center;justify-content:center;width:1.2em;height:1.2em;min-width:1.2em;min-height:1.2em;margin:0!important;padding:0!important;line-height:1!important;vertical-align:middle!important;transform:translate(-50%,-50%)!important}.admin-super-feature-icon>.bi::before{display:block!important;margin:0!important;padding:0!important;line-height:1!important;vertical-align:0!important;transform:none!important}.admin-super-feature-icon .cms-live-icon-img{display:block;width:1.12em;height:1.12em;margin:auto;object-fit:contain}.admin-super-feature strong{font-size:.94rem;line-height:1.2}.admin-super-feature span.small{line-height:1.45;margin-top:.22rem}.admin-super-feature-grid{gap:.8rem}
     @media(max-width:720px){.icon-picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-super-feature-icon{width:42px;height:42px;min-width:42px}}
 
@@ -4333,6 +4382,22 @@ $i18nPack = cms_i18n_pack();
       try{ result=await response.json(); }catch(err){ throw new Error('The upload server returned an invalid response.'); }
       if(!response.ok || !result.ok) throw new Error(result.error||'Image upload failed.');
       return result;
+    }
+
+
+    async function uploadCmsVideo(api,file){
+      if(!file) throw new Error('Choose an MP4 or WebM video.');
+      if(!/\.(mp4|webm)$/i.test(String(file.name||'')) && !['video/mp4','video/webm'].includes(String(file.type||'').toLowerCase())) throw new Error('Please choose an MP4 or WebM video.');
+      const fd=new FormData(); fd.append('file',file,file.name||'hero-video.mp4'); fd.append('target','video');
+      const response=await fetch('?api=upload',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd}); let result={};
+      try{result=await response.json()}catch(err){throw new Error('The upload server returned an invalid response.')}
+      if(!response.ok||!result.ok) throw new Error(result.error||'Video upload failed.'); return result;
+    }
+
+    function VideoUploadField({api,path,label='Hero video'}){
+      const inputRef=useRef(null); const [busy,setBusy]=useState(false); const [status,setStatus]=useState(''); const value=String(get(api.data,path)||'');
+      async function upload(file){if(!file||busy)return;setBusy(true);setStatus('Uploading & optimizing video...');try{const result=await uploadCmsVideo(api,file);api.update(path,result.url);setStatus(result.message||'Video uploaded.')}catch(err){const msg=err?.message||'Video upload failed.';setStatus(msg);api.setNotice(msg)}finally{setBusy(false);if(inputRef.current)inputRef.current.value=''}}
+      return h('div',{className:'mb-3'},h('label',{className:'form-label fw-semibold'},api.t(label)),h('div',{className:'input-group'},h('input',{className:'form-control',value,onChange:e=>api.update(path,e.target.value),placeholder:'/assets/video/hero-demo.mp4'}),h('button',{type:'button',className:'btn btn-outline-secondary',disabled:busy,onClick:()=>inputRef.current?.click()},busy?api.t('Uploading...'):api.t('Upload video'))),h('input',{ref:inputRef,type:'file',accept:'video/mp4,video/webm,.mp4,.webm',hidden:true,onChange:e=>upload(e.target.files?.[0])}),status&&h('div',{className:'small muted mt-2'},api.t(status)),h('div',{className:'small muted mt-1'},api.t('MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.')));
     }
 
 
@@ -4648,8 +4713,9 @@ $i18nPack = cms_i18n_pack();
       ), h('aside',{className:cls('mobile-panel',open&&'open')}, h('div',{className:'d-flex justify-content-between align-items-center'}, h('strong',null,data.settings.siteName), h('button',{className:'icon-btn',onClick:()=>setOpen(false)},icon('bi bi-x-lg'))), renderMenu(menu,true), admin && h('button',{className:'btn-ghost w-100 mt-3',onClick:()=>{api.setAdminOpen(true);setOpen(false)}},'Admin settings')));
     }
 
-    function Hero({api}){ const {data,update}=api; const slides=data.hero.slides||[]; const [idx,setIdx]=useState(0); const E=api.Editable; const slide=slides[idx]||slides[0]||{}; useEffect(()=>{ if(slides.length<2) return; const id=setInterval(()=>setIdx(i=>(i+1)%slides.length),5500); return()=>clearInterval(id); }, [slides.length]); const TitleTag=idx===0?'h1':'div'; const bg=slide.bg ? {backgroundImage:`linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.62)),url(${mediaUrl(slide.bg)})`} : {};
-      return h('section',{id:'home',className:'hero section',style:bg}, h(Container,{api}, h('div',{className:'row align-items-center g-4'}, h('div',{className:'col-lg-7'}, h('div',{className:'p-3 p-lg-5'}, h('div',{className:'eyebrow text-primary fw-bold mb-3'}, h(E,{path:`hero.slides.${idx}.eyebrow`})), h(E,{path:`hero.slides.${idx}.title`,tag:TitleTag,className:idx===0?'':'h1'}), h(E,{path:`hero.slides.${idx}.text`,tag:'p',className:'my-4'}), h('a',{className:'btn-cms',href:slide.buttonHref||'#about'}, h(E,{path:`hero.slides.${idx}.buttonText`})), slides.length>1 && h('div',{className:'hero-dots'}, slides.map((_,i)=>h('button',{key:i,className:i===idx?'active':'',onClick:()=>setIdx(i), 'aria-label':'Slide '+(i+1)}))))), h('div',{className:'col-lg-5'}, h('div',{className:'hero-card p-2'}, h(EditableImage,{api,path:`hero.slides.${idx}.image`,alt:slide.title||'',className:'hero-img',eager:true}))))));
+    function Hero({api}){ const {data}=api; const slides=data.hero.slides||[]; const [idx,setIdx]=useState(0); const E=api.Editable; const slide=slides[idx]||slides[0]||{}; useEffect(()=>{ if(slides.length<2) return; const id=setInterval(()=>setIdx(i=>(i+1)%slides.length),5500); return()=>clearInterval(id); }, [slides.length]); const TitleTag=idx===0?'h1':'div'; const bg=slide.bg ? {backgroundImage:`linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,.62)),url(${mediaUrl(slide.bg)})`} : {}; const mediaType=String(slide.mediaType||((slide.video||'')?'video':'image')).toLowerCase(); const videoSrc=mediaUrl(slide.video||''); const poster=mediaUrl(slide.videoPoster||slide.image||'');
+      const media=mediaType==='video'&&videoSrc ? h('div',{className:'hero-card p-2 hero-media-card'},h('div',{className:'hero-video-wrap'},h('video',{className:'hero-video',src:videoSrc,poster,autoPlay:slide.videoAutoplay!==false,loop:slide.videoLoop!==false,muted:true,playsInline:true,preload:'metadata','aria-label':api.t('LPCMS editing workflow demo')})),h('div',{className:'hero-video-steps'},h('div',{className:'hero-video-step'},icon('bi bi-pencil-square'),h('span',null,api.t('Edit content'))),h('div',{className:'hero-video-step'},icon('bi bi-image'),h('span',null,api.t('Add images'))),h('div',{className:'hero-video-step'},icon('bi bi-grid'),h('span',null,api.t('Change icons'))),h('div',{className:'hero-video-step'},icon('bi bi-check2-circle'),h('span',null,api.t('Save & publish'))))) : h('div',{className:'hero-card p-2'},h(EditableImage,{api,path:`hero.slides.${idx}.image`,alt:slide.title||'',className:'hero-img',eager:true}));
+      return h('section',{id:'home',className:'hero section',style:bg}, h(Container,{api}, h('div',{className:'row align-items-center g-4'}, h('div',{className:'col-lg-7'}, h('div',{className:'p-3 p-lg-5'}, h('div',{className:'eyebrow text-primary fw-bold mb-3'}, h(E,{path:`hero.slides.${idx}.eyebrow`})), h(E,{path:`hero.slides.${idx}.title`,tag:TitleTag,className:idx===0?'':'h1'}), h(E,{path:`hero.slides.${idx}.text`,tag:'p',className:'my-4'}), h('a',{className:'btn-cms',href:slide.buttonHref||'#about'}, h(E,{path:`hero.slides.${idx}.buttonText`})), slides.length>1 && h('div',{className:'hero-dots'}, slides.map((_,i)=>h('button',{key:i,className:i===idx?'active':'',onClick:()=>setIdx(i), 'aria-label':'Slide '+(i+1)}))))), h('div',{className:'col-lg-5'},media))));
     }
 
     function About({api}){ const d=api.data.about, E=api.Editable; return h('section',{id:'about',className:'section'}, h(Container,{api}, h('div',{className:'row align-items-center g-5'}, h('div',{className:'col-lg-6'}, h(EditableImage,{api,path:'about.image',alt:d.title||'',className:'feature-panel'})), h('div',{className:'col-lg-6'}, h(E,{path:'about.preheader',tag:'div',className:'eyebrow mb-2',placeholder:api.t('About')}), h(E,{path:'about.title',tag:'h2',className:'display-5'}), h(E,{path:'about.subtitle',tag:'p',className:'lead muted'}), h(E,{path:'about.body',tag:'div',html:true,className:'fs-5'}))))); }
@@ -5277,9 +5343,11 @@ $i18nPack = cms_i18n_pack();
         h('span',{className:'small'},get(api.data,key+'.enabled')?'On':'Off')
       ));
 
-      const imageRows=slides.map((slide,i)=>h('div',{key:i},
-        h('div',{className:'small fw-bold mb-1'},'Hero slide '+(i+1)),
-        h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'})
+      const imageRows=slides.map((slide,i)=>h('div',{key:i,className:'border rounded-4 p-3 mb-3'},
+        h('div',{className:'small fw-bold mb-2'},api.t('Hero slide ') +(i+1)),
+        h(Field,{label:'Hero media type'},h('select',{className:'form-select',value:String(slide.mediaType||((slide.video||'')?'video':'image')),onChange:e=>api.update(`hero.slides.${i}.mediaType`,e.target.value)},h('option',{value:'video'},api.t('Looping demo video')),h('option',{value:'image'},api.t('Image')))),
+        String(slide.mediaType||((slide.video||'')?'video':'image'))==='video'&&h(React.Fragment,null,h(VideoUploadField,{api,path:`hero.slides.${i}.video`,label:'Hero video'}),h('div',{className:'small fw-bold mb-1'},api.t('Hero video poster')),h(EditableImage,{api,path:`hero.slides.${i}.videoPoster`,alt:slide.title||'',className:'admin-image-field'}),h(Bool,{api,path:`hero.slides.${i}.videoAutoplay`,label:'Autoplay muted video'}),h(Bool,{api,path:`hero.slides.${i}.videoLoop`,label:'Loop video'})),
+        String(slide.mediaType||((slide.video||'')?'video':'image'))!=='video'&&h(React.Fragment,null,h('div',{className:'small fw-bold mb-1'},api.t('Hero image')),h(EditableImage,{api,path:`hero.slides.${i}.image`,alt:slide.title||'',className:'admin-image-field'}))
       ));
 
       const library=h('div',{className:'admin-card'},
@@ -5495,10 +5563,15 @@ $i18nPack = cms_i18n_pack();
 
     function IconsTab({api}){
       const groups=[['','All libraries'],['bi','Bootstrap Icons'],['material-symbols','Material Symbols'],['mdi','Material Design'],['tabler','Tabler'],['lucide','Lucide'],['fluent','Fluent UI']]; const [prefix,setPrefix]=useState(''); const [q,setQ]=useState('home'); const [icons,setIcons]=useState([]); const [busy,setBusy]=useState(false);
-      const targets=[]; [['features','Features'],['services','Services'],['process','Process'],['cards','Image cards'],['contentList','Content list']].forEach(([base,label])=>(api.data[base]?.items||[]).forEach((it,i)=>targets.push({path:`${base}.items.${i}.icon`,label:`${label}: ${it.title||('Item '+(i+1))}`}))); (api.data.adminShowcase?.domainOptions||[]).forEach((it,i)=>targets.push({path:`adminShowcase.domainOptions.${i}.icon`,label:`Admin domain option: ${it.title||('Item '+(i+1))}`})); (api.data.adminShowcase?.superAdminItems||[]).forEach((it,i)=>targets.push({path:`adminShowcase.superAdminItems.${i}.icon`,label:`Super Admin: ${it.title||('Item '+(i+1))}`})); (api.data.footer?.social||[]).forEach((it,i)=>targets.push({path:`footer.social.${i}.icon`,label:`Footer social: ${it.label||('Item '+(i+1))}`})); const [target,setTarget]=useState(()=>{try{return sessionStorage.getItem('lpcms_icon_target')||targets[0]?.path||'features.items.0.icon'}catch(e){return targets[0]?.path||'features.items.0.icon'}});
+      const targets=[]; [['features','Features'],['services','Services'],['process','Process'],['cards','Image cards'],['contentList','Content list']].forEach(([base,label])=>(api.data[base]?.items||[]).forEach((it,i)=>targets.push({path:`${base}.items.${i}.icon`,group:label,title:it.title||('Item '+(i+1))}))); (api.data.adminShowcase?.domainOptions||[]).forEach((it,i)=>targets.push({path:`adminShowcase.domainOptions.${i}.icon`,group:'Admin domain option',title:it.title||('Item '+(i+1))})); (api.data.adminShowcase?.superAdminItems||[]).forEach((it,i)=>targets.push({path:`adminShowcase.superAdminItems.${i}.icon`,group:'Super Admin',title:it.title||('Item '+(i+1))})); (api.data.footer?.social||[]).forEach((it,i)=>targets.push({path:`footer.social.${i}.icon`,group:'Footer social',title:it.label||('Item '+(i+1))}));
+      let storedTarget=''; try{storedTarget=sessionStorage.getItem('lpcms_icon_target')||''}catch(e){} const [target,setTarget]=useState(()=>targets.some(x=>x.path===storedTarget)?storedTarget:''); const currentTarget=targets.find(x=>x.path===target)||null;
       async function search(){if(!q.trim())return;setBusy(true);try{const r=await fetch('?api=icon-search&q='+encodeURIComponent(q.trim())+'&prefix='+encodeURIComponent(prefix));const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Icon search failed.');setIcons(j.icons||[])}catch(e){api.setNotice(e.message)}finally{setBusy(false)}}
-      function useIcon(ref){ api.update(target,ref); if(/\.icon$/.test(target)){ const imagePath=target.replace(/\.icon$/,'.image'); if(get(api.data,imagePath)!==undefined) api.update(imagePath,''); } try{sessionStorage.removeItem('lpcms_icon_target')}catch(e){} api.setNotice('Icon selected and applied.'); }
-      return h(React.Fragment,null,h('div',{className:'admin-card'},h('h4',{className:'h5'},'Live icon libraries'),h('p',{className:'small muted'},'Search Iconify live collections and assign any open-source icon to feature, service, or process items. Existing Bootstrap icon classes continue to work.'),h('div',{className:'row g-2'},h('div',{className:'col-4'},h('select',{className:'form-select',value:prefix,onChange:e=>setPrefix(e.target.value)},groups.map(([v,l])=>h('option',{value:v,key:v||'all'},l)))),h('div',{className:'col-8'},h('div',{className:'d-flex gap-2'},h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search icons...'}),h('button',{className:'btn-cms',disabled:busy,onClick:search},busy?'...':'Search')))),h(Field,{label:'Apply selected icon to'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},targets.map(x=>h('option',{value:x.path,key:x.path},x.label)))),target&&h('div',{className:'icon-current-preview mb-3'},h('span',{className:'icon-current-glyph'},icon(get(api.data,target)||'bi bi-circle')),h('div',null,h('strong',null,'Current icon'),h('code',null,get(api.data,target)||'bi bi-circle'))),icons.length>0?h('div',{className:'icon-picker-grid'},icons.map(ref=>h('button',{type:'button',className:cls('icon-pick',get(api.data,target)===ref&&'is-selected'),key:ref,title:'Use '+ref,onClick:()=>useIcon(ref)},h('span',{className:'icon-pick-glyph'},icon(ref)),h('small',null,ref.split(':').pop()),get(api.data,target)===ref&&h('span',{className:'icon-selected-check'},icon('bi bi-check-lg'))))):h('div',{className:'small muted'},'Search to load icons.')));
+      function useIcon(ref){ if(!target){api.setNotice('Open an item and choose its icon first.');return} api.update(target,ref); if(/\.icon$/.test(target)){ const imagePath=target.replace(/\.icon$/,'.image'); if(get(api.data,imagePath)!==undefined) api.update(imagePath,''); } try{sessionStorage.removeItem('lpcms_icon_target')}catch(e){} api.setNotice('Icon selected and applied.'); }
+      const targetPanel=currentTarget
+        ?h('div',{className:'icon-target-context mb-3'},h('div',{className:'icon-target-context-glyph'},icon(get(api.data,target)||'bi bi-circle')),h('div',{className:'min-w-0'},h('div',{className:'small muted'},'Editing icon for'),h('strong',{className:'d-block text-truncate'},currentTarget.group,': ',currentTarget.title),h('div',{className:'small muted mt-1'},'Click any icon below to apply it directly.')))
+        :h('div',{className:'icon-target-empty mb-3'},h('span',{className:'icon-target-empty-glyph'},icon('bi bi-hand-index-thumb')),h('div',null,h('strong',{className:'d-block'},'No item selected'),h('div',{className:'small muted mt-1'},'Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.')));
+      const advanced=h('details',{className:'icon-target-advanced mb-3'},h('summary',{className:'small fw-semibold'},'Advanced: choose another target'),h('div',{className:'mt-2'},h('select',{className:'form-select',value:target,onChange:e=>setTarget(e.target.value)},h('option',{value:''},'Select target'),targets.map(x=>h('option',{value:x.path,key:x.path},x.group,': ',x.title)))));
+      return h(React.Fragment,null,h('div',{className:'admin-card'},h('h4',{className:'h5'},'Live icon libraries'),h('p',{className:'small muted'},'Search Iconify live collections and assign any open-source icon to feature, service, or process items. Existing Bootstrap icon classes continue to work.'),targetPanel,advanced,h('div',{className:'row g-2'},h('div',{className:'col-4'},h('select',{className:'form-select',value:prefix,onChange:e=>setPrefix(e.target.value)},groups.map(([v,l])=>h('option',{value:v,key:v||'all'},l)))),h('div',{className:'col-8'},h('div',{className:'d-flex gap-2'},h('input',{className:'form-control',value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==='Enter')search()},placeholder:'Search icons...'}),h('button',{className:'btn-cms',disabled:busy,onClick:search},busy?'...':'Search')))),icons.length>0?h('div',{className:'icon-picker-grid mt-3'},icons.map(ref=>h('button',{type:'button',disabled:!target,className:cls('icon-pick',target&&get(api.data,target)===ref&&'is-selected'),key:ref,title:target?'Use '+ref:'Open an item and choose its icon first.',onClick:()=>useIcon(ref)},h('span',{className:'icon-pick-glyph'},icon(ref)),h('small',null,ref.split(':').pop()),target&&get(api.data,target)===ref&&h('span',{className:'icon-selected-check'},icon('bi bi-check-lg'))))):h('div',{className:'small muted mt-3'},'Search to load icons.')));
     }
 
     function SeoTab({api}){ return h(React.Fragment,null, h(Txt,{api,path:'settings.seo.title',label:'Default meta title'}), h(Field,{label:'Default meta description'}, h('textarea',{className:'form-control',rows:3,value:get(api.data,'settings.seo.description')||'',onChange:e=>api.update('settings.seo.description',e.target.value)})), h(Txt,{api,path:'settings.seo.keywords',label:'Keywords'}), h(Txt,{api,path:'settings.seo.image',label:'OG image'}), h(Txt,{api,path:'settings.seo.canonical',label:'Canonical override'}), h(Txt,{api,path:'settings.seo.robots',label:'Robots'}), h('p',{className:'small muted'},'Blog and product SEO fields live inside each item in JSON. Pretty routes: /blog/post-slug, /product/product-slug, and /page/page-slug. Fallback query route: ?slug=slug.')) }

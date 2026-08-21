@@ -1,5 +1,5 @@
 {
-  "version": "0.11.21",
+  "version": "0.11.26",
   "settings": {
     "siteName": "Flat React JSON CMS",
     "baseUrl": "",
@@ -437,7 +437,12 @@
         "buttonHref": "#about",
         "image": "",
         "bg": "",
-        "seoH1": true
+        "seoH1": true,
+        "mediaType": "video",
+        "video": "/assets/video/hero-cms-demo.mp4",
+        "videoPoster": "/assets/video/hero-cms-demo-poster.avif",
+        "videoAutoplay": true,
+        "videoLoop": true
       }
     ]
   },

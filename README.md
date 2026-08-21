@@ -10,14 +10,17 @@ The main application is still **one PHP file: `index.php`**. Content and setting
 
 ## Current version
 
-**v0.11.21 - icon centering hotfix**
+**v0.11.26 - smooth high-quality hero walkthrough**
 
-### v0.11.21 changes
-- Precisely centers Bootstrap/Iconify glyphs inside Super Admin feature icon tiles.
-- Normalizes glyph centering across reusable `.cms-icon` tiles without changing tile dimensions.
-- Removes Bootstrap Icons baseline offset inside centered icon containers.
 
-**v0.11.20 - icon workflow and Super Admin showcase polish**
+### v0.11.26 changes
+
+- Re-rendered the real-product hero walkthrough at high H.264 quality (CRF 16) for sharper text and interface details.
+- Replaced hard scene jumps with eased camera movement and short crossfades.
+- Keeps the real LPCMS workflow visible: inline text editing, free-image search, image import, icon selection/apply, and Save JSON.
+- Uses a dark cursor with subtle click rings and no white cursor background.
+- Uses source-resolution crops and mild post-resize sharpening to avoid the blurred zoom effect from the previous render.
+- Updated the AVIF poster from a sharp native product frame.
 
 ### v0.11.20 changes
 

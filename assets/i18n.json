@@ -1,5 +1,5 @@
 {
-  "version": "0.11.14",
+  "version": "0.11.26",
   "languages": [
     {
       "code": "en",
@@ -648,7 +648,12 @@
       "Mail & integrations": "E-pasts un integrācijas",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Aizsargājiet SMTP, API atslēgas, webhook un pakalpojumu sniedzēju iestatījumus.",
       "Technical tools": "Tehniskie rīki",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Pārvaldiet kešatmiņu, pāradresācijas, Headless API, lietotnes iestatījumus un servera pārbaudes."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Pārvaldiet kešatmiņu, pāradresācijas, Headless API, lietotnes iestatījumus un servera pārbaudes.",
+      "Edit content": "Rediģēt saturu",
+      "Add images": "Pievienot attēlus",
+      "Change icons": "Mainīt ikonas",
+      "Save & publish": "Saglabāt un publicēt",
+      "LPCMS editing workflow demo": "LPCMS rediģēšanas darbplūsmas demonstrācija"
     },
     "ru": {
       "Home": "Главная",
@@ -1224,7 +1229,12 @@
       "Mail & integrations": "Почта и интеграции",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Защищайте SMTP, API-ключи, вебхуки и настройки провайдеров.",
       "Technical tools": "Технические инструменты",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Управляйте кэшем, редиректами, headless API, настройками приложения и проверками сервера."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Управляйте кэшем, редиректами, headless API, настройками приложения и проверками сервера.",
+      "Edit content": "Редактировать контент",
+      "Add images": "Добавить изображения",
+      "Change icons": "Изменить иконки",
+      "Save & publish": "Сохранить и опубликовать",
+      "LPCMS editing workflow demo": "Демонстрация процесса редактирования LPCMS"
     },
     "fr": {
       "Home": "Accueil",
@@ -1800,7 +1810,12 @@
       "Mail & integrations": "E-mail et intégrations",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Protégez SMTP, les clés API, les webhooks et les réglages des fournisseurs.",
       "Technical tools": "Outils techniques",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Gérez le cache, les redirections, les API headless, l’application et les contrôles serveur."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Gérez le cache, les redirections, les API headless, l’application et les contrôles serveur.",
+      "Edit content": "Modifier le contenu",
+      "Add images": "Ajouter des images",
+      "Change icons": "Changer les icônes",
+      "Save & publish": "Enregistrer et publier",
+      "LPCMS editing workflow demo": "Démonstration du flux de modification LPCMS"
     },
     "es": {
       "Home": "Inicio",
@@ -2376,7 +2391,12 @@
       "Mail & integrations": "Correo e integraciones",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Protege SMTP, claves API, webhooks y ajustes específicos de proveedores.",
       "Technical tools": "Herramientas técnicas",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Gestiona caché, redirecciones, API headless, ajustes de la app y comprobaciones del servidor."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Gestiona caché, redirecciones, API headless, ajustes de la app y comprobaciones del servidor.",
+      "Edit content": "Editar contenido",
+      "Add images": "Añadir imágenes",
+      "Change icons": "Cambiar iconos",
+      "Save & publish": "Guardar y publicar",
+      "LPCMS editing workflow demo": "Demostración del flujo de edición de LPCMS"
     },
     "de": {
       "Home": "Startseite",
@@ -2952,7 +2972,12 @@
       "Mail & integrations": "E-Mail & Integrationen",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "SMTP, API-Schlüssel, Webhooks und providerspezifische Einstellungen schützen.",
       "Technical tools": "Technische Tools",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Cache, Weiterleitungen, Headless-APIs, App-Einstellungen und Serverprüfungen verwalten."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Cache, Weiterleitungen, Headless-APIs, App-Einstellungen und Serverprüfungen verwalten.",
+      "Edit content": "Inhalte bearbeiten",
+      "Add images": "Bilder hinzufügen",
+      "Change icons": "Symbole ändern",
+      "Save & publish": "Speichern & veröffentlichen",
+      "LPCMS editing workflow demo": "Demo des LPCMS-Bearbeitungsablaufs"
     },
     "pl": {
       "Home": "Strona główna",
@@ -3528,7 +3553,12 @@
       "Mail & integrations": "Poczta i integracje",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Chroń SMTP, klucze API, webhooki i ustawienia dostawców.",
       "Technical tools": "Narzędzia techniczne",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Zarządzaj cache, przekierowaniami, API headless, ustawieniami aplikacji i kontrolami serwera."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Zarządzaj cache, przekierowaniami, API headless, ustawieniami aplikacji i kontrolami serwera.",
+      "Edit content": "Edytuj treść",
+      "Add images": "Dodaj obrazy",
+      "Change icons": "Zmień ikony",
+      "Save & publish": "Zapisz i opublikuj",
+      "LPCMS editing workflow demo": "Prezentacja edycji w LPCMS"
     },
     "lt": {
       "Home": "Pradžia",
@@ -4104,7 +4134,12 @@
       "Mail & integrations": "Paštas ir integracijos",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Apsaugokite SMTP, API raktus, webhook ir tiekėjų nustatymus.",
       "Technical tools": "Techniniai įrankiai",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Valdykite talpyklą, peradresavimus, headless API, programėlės nustatymus ir serverio patikras."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Valdykite talpyklą, peradresavimus, headless API, programėlės nustatymus ir serverio patikras.",
+      "Edit content": "Redaguoti turinį",
+      "Add images": "Pridėti vaizdus",
+      "Change icons": "Keisti piktogramas",
+      "Save & publish": "Išsaugoti ir publikuoti",
+      "LPCMS editing workflow demo": "LPCMS redagavimo eigos demonstracija"
     },
     "et": {
       "Home": "Avaleht",
@@ -4680,7 +4715,12 @@
       "Mail & integrations": "E-post ja integratsioonid",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Kaitse SMTP-d, API-võtmeid, webhooke ja teenusepakkuja seadeid.",
       "Technical tools": "Tehnilised tööriistad",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Halda vahemälu, ümbersuunamisi, headless API-sid, rakenduse seadeid ja serverikontrolle."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Halda vahemälu, ümbersuunamisi, headless API-sid, rakenduse seadeid ja serverikontrolle.",
+      "Edit content": "Muuda sisu",
+      "Add images": "Lisa pilte",
+      "Change icons": "Muuda ikoone",
+      "Save & publish": "Salvesta ja avalda",
+      "LPCMS editing workflow demo": "LPCMS-i muutmise töövoo demo"
     },
     "da": {
       "Home": "Forside",
@@ -5256,7 +5296,12 @@
       "Mail & integrations": "Mail og integrationer",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Beskyt SMTP, API-nøgler, webhooks og udbyderspecifikke indstillinger.",
       "Technical tools": "Tekniske værktøjer",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Administrer cache, redirects, headless API’er, appindstillinger og serverkontrol."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Administrer cache, redirects, headless API’er, appindstillinger og serverkontrol.",
+      "Edit content": "Rediger indhold",
+      "Add images": "Tilføj billeder",
+      "Change icons": "Skift ikoner",
+      "Save & publish": "Gem og udgiv",
+      "LPCMS editing workflow demo": "Demo af LPCMS-redigeringsflow"
     },
     "no": {
       "Home": "Forside",
@@ -5832,7 +5877,12 @@
       "Mail & integrations": "E-post og integrasjoner",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Beskytt SMTP, API-nøkler, webhooks og leverandørspesifikke innstillinger.",
       "Technical tools": "Tekniske verktøy",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Administrer hurtigbuffer, omdirigeringer, headless API-er, appinnstillinger og serversjekker."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Administrer hurtigbuffer, omdirigeringer, headless API-er, appinnstillinger og serversjekker.",
+      "Edit content": "Rediger innhold",
+      "Add images": "Legg til bilder",
+      "Change icons": "Bytt ikoner",
+      "Save & publish": "Lagre og publiser",
+      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflyt"
     },
     "sv": {
       "Home": "Startsida",
@@ -6408,7 +6458,12 @@
       "Mail & integrations": "E-post och integrationer",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Skydda SMTP, API-nycklar, webhooks och leverantörsspecifika inställningar.",
       "Technical tools": "Tekniska verktyg",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Hantera cache, omdirigeringar, headless API:er, appinställningar och serverkontroller."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Hantera cache, omdirigeringar, headless API:er, appinställningar och serverkontroller.",
+      "Edit content": "Redigera innehåll",
+      "Add images": "Lägg till bilder",
+      "Change icons": "Byt ikoner",
+      "Save & publish": "Spara och publicera",
+      "LPCMS editing workflow demo": "Demo av LPCMS-redigeringsflödet"
     },
     "fi": {
       "Home": "Etusivu",
@@ -6984,7 +7039,12 @@
       "Mail & integrations": "Sähköposti ja integraatiot",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Suojaa SMTP, API-avaimet, webhookit ja palveluntarjoajakohtaiset asetukset.",
       "Technical tools": "Tekniset työkalut",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Hallitse välimuistia, uudelleenohjauksia, headless API:ja, sovellusasetuksia ja palvelintarkistuksia."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Hallitse välimuistia, uudelleenohjauksia, headless API:ja, sovellusasetuksia ja palvelintarkistuksia.",
+      "Edit content": "Muokkaa sisältöä",
+      "Add images": "Lisää kuvia",
+      "Change icons": "Vaihda kuvakkeita",
+      "Save & publish": "Tallenna ja julkaise",
+      "LPCMS editing workflow demo": "LPCMS-muokkaustyönkulun demo"
     },
     "is": {
       "Home": "Heim",
@@ -7560,7 +7620,12 @@
       "Mail & integrations": "Tölvupóstur og samþættingar",
       "Protect SMTP, API keys, webhooks and provider-specific settings.": "Verndaðu SMTP, API-lykla, webhooks og stillingar þjónustuveitenda.",
       "Technical tools": "Tækniverkfæri",
-      "Manage cache, redirects, headless APIs, app settings and server checks.": "Stjórnaðu skyndiminni, tilvísunum, headless API, appstillingum og netþjónsprófunum."
+      "Manage cache, redirects, headless APIs, app settings and server checks.": "Stjórnaðu skyndiminni, tilvísunum, headless API, appstillingum og netþjónsprófunum.",
+      "Edit content": "Breyta efni",
+      "Add images": "Bæta við myndum",
+      "Change icons": "Breyta táknum",
+      "Save & publish": "Vista og birta",
+      "LPCMS editing workflow demo": "Sýning á LPCMS ritunarferli"
     }
   },
   "templates": {},
@@ -7991,7 +8056,25 @@
       "Licence / purchase reference": "Licences / pirkuma atsauce",
       "Licence / purchase reference note": "Licences / pirkuma atsauces piezīme",
       "Theme ZIP": "Tēmas ZIP",
-      "Theme name": "Tēmas nosaukums"
+      "Theme name": "Tēmas nosaukums",
+      "Editing icon for": "Rediģē ikonu vienumam",
+      "Click any icon below to apply it directly.": "Noklikšķiniet uz jebkuras ikonas zemāk, lai to uzreiz lietotu.",
+      "No item selected": "Nav izvēlēts neviens vienums",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Atveriet vienumu, kuru vēlaties rediģēt, un noklikšķiniet uz tā ikonas lauka. Ikonu izvēlne lietos ikonu tieši šim vienumam.",
+      "Advanced: choose another target": "Papildu: izvēlēties citu vienumu",
+      "Select target": "Izvēlieties vienumu",
+      "Open an item and choose its icon first.": "Vispirms atveriet vienumu un izvēlieties tā ikonu.",
+      "Hero media type": "Sākumbloka multivides veids",
+      "Looping demo video": "Atkārtots demonstrācijas video",
+      "Hero video": "Sākumbloka video",
+      "Hero video poster": "Video priekšskatījuma attēls",
+      "Autoplay muted video": "Automātiski atskaņot bez skaņas",
+      "Loop video": "Atkārtot video",
+      "Upload video": "Augšupielādēt video",
+      "Uploading & optimizing video...": "Video augšupielāde un optimizēšana...",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM līdz 50 MB. Ja pieejams ffmpeg, LPCMS pārkodē video vieglā 1280 px H.264 MP4 formātā.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "ru": {
       "Site": "Сайт",
@@ -8419,7 +8502,25 @@
       "Licence / purchase reference": "Ссылка на лицензию / покупку",
       "Licence / purchase reference note": "Примечание к лицензии / покупке",
       "Theme ZIP": "ZIP темы",
-      "Theme name": "Название темы"
+      "Theme name": "Название темы",
+      "Editing icon for": "Редактирование значка для",
+      "Click any icon below to apply it directly.": "Нажмите любой значок ниже, чтобы сразу применить его.",
+      "No item selected": "Элемент не выбран",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Откройте нужный элемент и нажмите на его значок. Выбранный значок будет применён прямо к этому элементу.",
+      "Advanced: choose another target": "Дополнительно: выбрать другой элемент",
+      "Select target": "Выберите элемент",
+      "Open an item and choose its icon first.": "Сначала откройте элемент и выберите его значок.",
+      "Hero media type": "Тип медиа в hero",
+      "Looping demo video": "Зацикленное демо-видео",
+      "Hero video": "Видео hero",
+      "Hero video poster": "Постер видео",
+      "Autoplay muted video": "Автовоспроизведение без звука",
+      "Loop video": "Зациклить видео",
+      "Upload video": "Загрузить видео",
+      "Uploading & optimizing video...": "Загрузка и оптимизация видео…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM до 50 МБ. Если доступен ffmpeg, LPCMS перекодирует hero-видео в лёгкий H.264 MP4 шириной до 1280 пикселей.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "fr": {
       "Site": "Site",
@@ -8847,7 +8948,25 @@
       "Licence / purchase reference": "Référence de licence / achat",
       "Licence / purchase reference note": "Note de licence / achat",
       "Theme ZIP": "ZIP du thème",
-      "Theme name": "Nom du thème"
+      "Theme name": "Nom du thème",
+      "Editing icon for": "Modification de l’icône pour",
+      "Click any icon below to apply it directly.": "Cliquez sur une icône ci-dessous pour l’appliquer directement.",
+      "No item selected": "Aucun élément sélectionné",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Ouvrez l’élément à modifier puis cliquez sur son icône. Le sélecteur appliquera directement l’icône à cet élément.",
+      "Advanced: choose another target": "Avancé : choisir un autre élément",
+      "Select target": "Choisir un élément",
+      "Open an item and choose its icon first.": "Ouvrez d’abord un élément et choisissez son icône.",
+      "Hero media type": "Type de média du hero",
+      "Looping demo video": "Vidéo de démonstration en boucle",
+      "Hero video": "Vidéo du hero",
+      "Hero video poster": "Affiche de la vidéo",
+      "Autoplay muted video": "Lecture automatique sans son",
+      "Loop video": "Boucler la vidéo",
+      "Upload video": "Téléverser une vidéo",
+      "Uploading & optimizing video...": "Téléversement et optimisation de la vidéo…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM jusqu’à 50 Mo. Si ffmpeg est disponible, LPCMS réencode la vidéo hero en MP4 H.264 léger de 1280 px.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "es": {
       "Site": "Sitio",
@@ -9275,7 +9394,25 @@
       "Licence / purchase reference": "Referencia de licencia / compra",
       "Licence / purchase reference note": "Nota de licencia / compra",
       "Theme ZIP": "ZIP del tema",
-      "Theme name": "Nombre del tema"
+      "Theme name": "Nombre del tema",
+      "Editing icon for": "Editando icono de",
+      "Click any icon below to apply it directly.": "Haz clic en cualquier icono para aplicarlo directamente.",
+      "No item selected": "Ningún elemento seleccionado",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Abre el elemento que quieras editar y pulsa su icono. El selector aplicará el icono directamente a ese elemento.",
+      "Advanced: choose another target": "Avanzado: elegir otro elemento",
+      "Select target": "Seleccionar elemento",
+      "Open an item and choose its icon first.": "Primero abre un elemento y elige su icono.",
+      "Hero media type": "Tipo de medio del hero",
+      "Looping demo video": "Vídeo de demostración en bucle",
+      "Hero video": "Vídeo del hero",
+      "Hero video poster": "Póster del vídeo",
+      "Autoplay muted video": "Reproducir automáticamente sin sonido",
+      "Loop video": "Repetir vídeo",
+      "Upload video": "Subir vídeo",
+      "Uploading & optimizing video...": "Subiendo y optimizando vídeo…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM de hasta 50 MB. Si ffmpeg está disponible, LPCMS vuelve a codificar el vídeo hero como MP4 H.264 ligero de 1280 px.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "de": {
       "Site": "Website",
@@ -9703,7 +9840,25 @@
       "Licence / purchase reference": "Lizenz-/Kaufreferenz",
       "Licence / purchase reference note": "Hinweis zur Lizenz-/Kaufreferenz",
       "Theme ZIP": "Theme-ZIP",
-      "Theme name": "Theme-Name"
+      "Theme name": "Theme-Name",
+      "Editing icon for": "Symbol bearbeiten für",
+      "Click any icon below to apply it directly.": "Klicken Sie unten auf ein Symbol, um es direkt anzuwenden.",
+      "No item selected": "Kein Element ausgewählt",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Öffnen Sie das Element, das Sie bearbeiten möchten, und klicken Sie auf dessen Symbol. Die Auswahl wird direkt auf dieses Element angewendet.",
+      "Advanced: choose another target": "Erweitert: anderes Element wählen",
+      "Select target": "Element auswählen",
+      "Open an item and choose its icon first.": "Öffnen Sie zuerst ein Element und wählen Sie dessen Symbol.",
+      "Hero media type": "Hero-Medientyp",
+      "Looping demo video": "Loopendes Demo-Video",
+      "Hero video": "Hero-Video",
+      "Hero video poster": "Hero-Video-Poster",
+      "Autoplay muted video": "Stummes Video automatisch abspielen",
+      "Loop video": "Video wiederholen",
+      "Upload video": "Video hochladen",
+      "Uploading & optimizing video...": "Video wird hochgeladen und optimiert...",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM bis 50 MB. Wenn ffmpeg verfügbar ist, kodiert LPCMS das Hero-Video als leichtes 1280-px-H.264-MP4 neu.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "pl": {
       "Site": "Witryna",
@@ -10131,7 +10286,25 @@
       "Licence / purchase reference": "Odwołanie do licencji / zakupu",
       "Licence / purchase reference note": "Notatka dotycząca licencji / zakupu",
       "Theme ZIP": "ZIP motywu",
-      "Theme name": "Nazwa motywu"
+      "Theme name": "Nazwa motywu",
+      "Editing icon for": "Edycja ikony dla",
+      "Click any icon below to apply it directly.": "Kliknij dowolną ikonę poniżej, aby zastosować ją bezpośrednio.",
+      "No item selected": "Nie wybrano elementu",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Otwórz element, który chcesz edytować, i kliknij jego ikonę. Wybrana ikona zostanie zastosowana bezpośrednio do tego elementu.",
+      "Advanced: choose another target": "Zaawansowane: wybierz inny element",
+      "Select target": "Wybierz element",
+      "Open an item and choose its icon first.": "Najpierw otwórz element i wybierz jego ikonę.",
+      "Hero media type": "Typ multimediów hero",
+      "Looping demo video": "Zapętlone wideo demonstracyjne",
+      "Hero video": "Wideo hero",
+      "Hero video poster": "Plakat wideo",
+      "Autoplay muted video": "Autoodtwarzanie bez dźwięku",
+      "Loop video": "Zapętlaj wideo",
+      "Upload video": "Prześlij wideo",
+      "Uploading & optimizing video...": "Przesyłanie i optymalizacja wideo…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM do 50 MB. Gdy ffmpeg jest dostępny, LPCMS ponownie koduje wideo hero do lekkiego MP4 H.264 o szerokości 1280 px.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "lt": {
       "Site": "Svetainė",
@@ -10559,7 +10732,25 @@
       "Licence / purchase reference": "Licencijos / pirkimo nuoroda",
       "Licence / purchase reference note": "Licencijos / pirkimo pastaba",
       "Theme ZIP": "Temos ZIP",
-      "Theme name": "Temos pavadinimas"
+      "Theme name": "Temos pavadinimas",
+      "Editing icon for": "Redaguojama piktograma",
+      "Click any icon below to apply it directly.": "Spustelėkite bet kurią piktogramą žemiau, kad ją pritaikytumėte iš karto.",
+      "No item selected": "Nepasirinktas elementas",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Atidarykite norimą redaguoti elementą ir spustelėkite jo piktogramą. Pasirinkta piktograma bus pritaikyta tiesiogiai tam elementui.",
+      "Advanced: choose another target": "Išsamiau: pasirinkti kitą elementą",
+      "Select target": "Pasirinkite elementą",
+      "Open an item and choose its icon first.": "Pirmiausia atidarykite elementą ir pasirinkite jo piktogramą.",
+      "Hero media type": "Hero medijos tipas",
+      "Looping demo video": "Kartojamas demonstracinis vaizdo įrašas",
+      "Hero video": "Hero vaizdo įrašas",
+      "Hero video poster": "Vaizdo įrašo plakatas",
+      "Autoplay muted video": "Automatiškai leisti be garso",
+      "Loop video": "Kartoti vaizdo įrašą",
+      "Upload video": "Įkelti vaizdo įrašą",
+      "Uploading & optimizing video...": "Įkeliamas ir optimizuojamas vaizdo įrašas…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM iki 50 MB. Jei yra ffmpeg, LPCMS perkoduoja hero vaizdo įrašą į lengvą 1280 px H.264 MP4.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "et": {
       "Site": "Veebisait",
@@ -10987,7 +11178,25 @@
       "Licence / purchase reference": "Litsentsi / ostu viide",
       "Licence / purchase reference note": "Litsentsi / ostu viite märkus",
       "Theme ZIP": "Teema ZIP",
-      "Theme name": "Teema nimi"
+      "Theme name": "Teema nimi",
+      "Editing icon for": "Ikooni muutmine üksusele",
+      "Click any icon below to apply it directly.": "Klõpsake alloleval ikoonil, et see kohe rakendada.",
+      "No item selected": "Ühtegi üksust pole valitud",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Avage muudetav üksus ja klõpsake selle ikoonil. Valitud ikoon rakendatakse otse sellele üksusele.",
+      "Advanced: choose another target": "Täpsem: vali teine üksus",
+      "Select target": "Vali üksus",
+      "Open an item and choose its icon first.": "Avage esmalt üksus ja valige selle ikoon.",
+      "Hero media type": "Hero meediatüüp",
+      "Looping demo video": "Korduv demovideo",
+      "Hero video": "Hero video",
+      "Hero video poster": "Video plakat",
+      "Autoplay muted video": "Esita automaatselt hääletult",
+      "Loop video": "Korda videot",
+      "Upload video": "Laadi video üles",
+      "Uploading & optimizing video...": "Video üleslaadimine ja optimeerimine…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM kuni 50 MB. Kui ffmpeg on saadaval, kodeerib LPCMS hero-video ümber kergeks 1280 px H.264 MP4-failiks.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "da": {
       "Site": "Websted",
@@ -11415,7 +11624,25 @@
       "Licence / purchase reference": "Licens-/købsreference",
       "Licence / purchase reference note": "Note til licens-/købsreference",
       "Theme ZIP": "Tema-ZIP",
-      "Theme name": "Temanavn"
+      "Theme name": "Temanavn",
+      "Editing icon for": "Redigerer ikon for",
+      "Click any icon below to apply it directly.": "Klik på et ikon nedenfor for at anvende det direkte.",
+      "No item selected": "Intet element valgt",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Åbn det element, du vil redigere, og klik på dets ikon. Ikonvælgeren anvender ikonet direkte på elementet.",
+      "Advanced: choose another target": "Avanceret: vælg et andet element",
+      "Select target": "Vælg element",
+      "Open an item and choose its icon first.": "Åbn først et element, og vælg dets ikon.",
+      "Hero media type": "Hero-medietype",
+      "Looping demo video": "Loopende demovideo",
+      "Hero video": "Hero-video",
+      "Hero video poster": "Video-plakat",
+      "Autoplay muted video": "Afspil automatisk uden lyd",
+      "Loop video": "Gentag video",
+      "Upload video": "Upload video",
+      "Uploading & optimizing video...": "Uploader og optimerer video…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM op til 50 MB. Når ffmpeg er tilgængelig, genkoder LPCMS hero-videoen til en let 1280 px H.264 MP4.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "no": {
       "Site": "Nettsted",
@@ -11843,7 +12070,25 @@
       "Licence / purchase reference": "Lisens-/kjøpsreferanse",
       "Licence / purchase reference note": "Merknad til lisens-/kjøpsreferanse",
       "Theme ZIP": "Tema-ZIP",
-      "Theme name": "Temanavn"
+      "Theme name": "Temanavn",
+      "Editing icon for": "Redigerer ikon for",
+      "Click any icon below to apply it directly.": "Klikk på et ikon nedenfor for å bruke det direkte.",
+      "No item selected": "Ingen element valgt",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Åpne elementet du vil redigere, og klikk på ikonet. Ikonvelgeren bruker ikonet direkte på dette elementet.",
+      "Advanced: choose another target": "Avansert: velg et annet element",
+      "Select target": "Velg element",
+      "Open an item and choose its icon first.": "Åpne først et element og velg ikonet.",
+      "Hero media type": "Hero-medietype",
+      "Looping demo video": "Loopende demovideo",
+      "Hero video": "Hero-video",
+      "Hero video poster": "Videoplakat",
+      "Autoplay muted video": "Spill automatisk uten lyd",
+      "Loop video": "Gjenta video",
+      "Upload video": "Last opp video",
+      "Uploading & optimizing video...": "Laster opp og optimaliserer video…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM opptil 50 MB. Når ffmpeg er tilgjengelig, koder LPCMS hero-videoen om til en lett 1280 px H.264 MP4.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "sv": {
       "Site": "Webbplats",
@@ -12271,7 +12516,25 @@
       "Licence / purchase reference": "Licens-/köpreferens",
       "Licence / purchase reference note": "Anteckning för licens-/köpreferens",
       "Theme ZIP": "Tema-ZIP",
-      "Theme name": "Temanamn"
+      "Theme name": "Temanamn",
+      "Editing icon for": "Redigerar ikon för",
+      "Click any icon below to apply it directly.": "Klicka på en ikon nedan för att använda den direkt.",
+      "No item selected": "Inget objekt valt",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Öppna objektet du vill redigera och klicka på dess ikon. Ikonväljaren tillämpar ikonen direkt på objektet.",
+      "Advanced: choose another target": "Avancerat: välj ett annat objekt",
+      "Select target": "Välj objekt",
+      "Open an item and choose its icon first.": "Öppna först ett objekt och välj dess ikon.",
+      "Hero media type": "Hero-medietyp",
+      "Looping demo video": "Loopande demovideo",
+      "Hero video": "Hero-video",
+      "Hero video poster": "Videoposter",
+      "Autoplay muted video": "Spela automatiskt utan ljud",
+      "Loop video": "Loopa video",
+      "Upload video": "Ladda upp video",
+      "Uploading & optimizing video...": "Laddar upp och optimerar video…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM upp till 50 MB. När ffmpeg finns tillgängligt kodar LPCMS om hero-videon till en lätt 1280 px H.264 MP4.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "fi": {
       "Site": "Sivusto",
@@ -12699,7 +12962,25 @@
       "Licence / purchase reference": "Lisenssi-/ostoviite",
       "Licence / purchase reference note": "Lisenssi-/ostoviitteen huomautus",
       "Theme ZIP": "Teeman ZIP",
-      "Theme name": "Teeman nimi"
+      "Theme name": "Teeman nimi",
+      "Editing icon for": "Muokataan kuvaketta kohteelle",
+      "Click any icon below to apply it directly.": "Napsauta alla olevaa kuvaketta käyttääksesi sitä suoraan.",
+      "No item selected": "Kohdetta ei ole valittu",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Avaa muokattava kohde ja napsauta sen kuvaketta. Kuvakevalitsin käyttää valittua kuvaketta suoraan kyseiseen kohteeseen.",
+      "Advanced: choose another target": "Lisäasetukset: valitse toinen kohde",
+      "Select target": "Valitse kohde",
+      "Open an item and choose its icon first.": "Avaa ensin kohde ja valitse sen kuvake.",
+      "Hero media type": "Hero-median tyyppi",
+      "Looping demo video": "Toistuva demovideo",
+      "Hero video": "Hero-video",
+      "Hero video poster": "Videon juliste",
+      "Autoplay muted video": "Toista automaattisesti äänettömänä",
+      "Loop video": "Toista video jatkuvasti",
+      "Upload video": "Lataa video",
+      "Uploading & optimizing video...": "Videota ladataan ja optimoidaan…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM enintään 50 Mt. Kun ffmpeg on käytettävissä, LPCMS koodaa hero-videon kevyeksi 1280 px H.264 MP4 -videoksi.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     },
     "is": {
       "Site": "Vefur",
@@ -13127,7 +13408,25 @@
       "Licence / purchase reference": "Tilvísun í leyfi / kaup",
       "Licence / purchase reference note": "Athugasemd um leyfi / kaup",
       "Theme ZIP": "Þema-ZIP",
-      "Theme name": "Heiti þema"
+      "Theme name": "Heiti þema",
+      "Editing icon for": "Breyti tákni fyrir",
+      "Click any icon below to apply it directly.": "Smelltu á tákn hér að neðan til að nota það strax.",
+      "No item selected": "Ekkert atriði valið",
+      "Open the item you want to edit and click its icon tile. The icon picker will apply directly to that item.": "Opnaðu atriðið sem þú vilt breyta og smelltu á táknið þess. Táknavalið notar táknið beint á það atriði.",
+      "Advanced: choose another target": "Ítarlegt: velja annað atriði",
+      "Select target": "Veldu atriði",
+      "Open an item and choose its icon first.": "Opnaðu fyrst atriði og veldu táknið þess.",
+      "Hero media type": "Gerð miðils í hero",
+      "Looping demo video": "Endurtekið kynningarmyndband",
+      "Hero video": "Hero-myndband",
+      "Hero video poster": "Forsíðumynd myndbands",
+      "Autoplay muted video": "Spila sjálfkrafa án hljóðs",
+      "Loop video": "Endurtaka myndband",
+      "Upload video": "Hlaða upp myndbandi",
+      "Uploading & optimizing video...": "Hleð upp og fínstilli myndband…",
+      "MP4/WebM up to 50MB. When ffmpeg is available LPCMS re-encodes the hero video to lightweight 1280px H.264 MP4.": "MP4/WebM allt að 50 MB. Þegar ffmpeg er tiltækt endurkóðar LPCMS hero-myndbandið í létt 1280 px H.264 MP4.",
+      "Video optimized to HD H.264 MP4.": "Video optimized to HD H.264 MP4.",
+      "Video uploaded. Install ffmpeg for automatic HD optimization.": "Video uploaded. Install ffmpeg for automatic HD optimization."
     }
   },
   "adminTerms": {
