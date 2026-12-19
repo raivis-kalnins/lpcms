@@ -2,7 +2,7 @@
 /**
  * Flat Headless React + JSON CMS in one index.php
  * ------------------------------------------------
- * Upload this file as index.php. It auto-creates:
+ * Upload index.php and lpcms-storage.php. It auto-creates:
  *   data.json
  *   .htaccess
  *   assets/.htaccess
@@ -34,8 +34,9 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.28');
+define('CMS_VERSION', '0.12.0');
 define('DATA_FILE', __DIR__ . '/data.json');
+require_once __DIR__ . '/lpcms-storage.php';
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
 define('ASSETS_DIR', __DIR__ . '/assets');
@@ -55,11 +56,11 @@ define('THEME_MAX_UPLOAD_BYTES', 40 * 1024 * 1024);
 define('THEME_MAX_FILES', 3000);
 define('THEME_MAX_FILE_BYTES', 8 * 1024 * 1024);
 
-define('CMS_SECRET', '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
+define('CMS_SECRET', getenv('LPCMS_CMS_SECRET') ?: '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
 define('DEV_SHOW_LOGIN_LINK', false);
 define('CMS_TIMEZONE', 'Europe/London');
 define('BREAKGLASS_PREFIX', 'admin');
-define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
+define('BREAKGLASS_PASSWORD', getenv('LPCMS_ADMIN_PASSWORD') ?: 'LPCMS@admin');
 define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
 define('BREAKGLASS_OTP_TTL', 10 * 60);
 define('BREAKGLASS_MAX_CODE_ATTEMPTS', 5);
@@ -925,6 +926,9 @@ HTA
   RewriteRule ^(blog|posts|product|products|page|pages)/assets/(.*)$ assets/$2 [L,NC]
   RewriteRule ^(blog|posts|product|products|page|pages)/[A-Za-z0-9-]+/assets/(.*)$ assets/$2 [L,NC]
 
+  # Storage locks, snapshots and database files are never public.
+  RewriteRule ^(?:data\.json(?:\..*)?|\.lpcms-[^/]*|lpcms-storage\.php)$ - [F,L,NC]
+
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -957,7 +961,7 @@ HTA
 
 HTA
   . $protectJson . "\n" . <<<'HTA'
-<FilesMatch "^\.lpcms-mail\.log$">
+<FilesMatch "(?i)^(?:data\.json(?:\..*)?|\.lpcms-.*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-storage\.php)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -1125,32 +1129,16 @@ function cms_ensure_files(): void {
       mkdir($dir, 0755, true);
     }
   }
-  if (!file_exists(DATA_FILE)) {
-    file_put_contents(DATA_FILE, json_encode(cms_default_data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-  }
 }
 
 function cms_load_data(): array {
   cms_ensure_files();
-  $raw = file_get_contents(DATA_FILE);
-  $data = json_decode($raw ?: '', true);
-  if (!is_array($data)) {
-    $data = cms_default_data();
-  }
-  return array_replace_recursive(cms_default_data(), $data);
+  return cms_storage_merge_defaults(cms_default_data(), cms_storage_load());
 }
 
 function cms_save_data(array $data): bool {
   $data['version'] = CMS_VERSION;
-  $tmp = DATA_FILE . '.tmp';
-  $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-  if ($json === false) {
-    return false;
-  }
-  if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-    return false;
-  }
-  return rename($tmp, DATA_FILE);
+  return cms_storage_save($data);
 }
 
 function cms_json($payload, int $status = 200): void {
@@ -1192,7 +1180,7 @@ function cms_verify_token(string $token): ?string {
   if (!is_array($data) || empty($data['email']) || empty($data['exp'])) return null;
   if ((int)$data['exp'] < time()) return null;
   $email = strtolower(trim($data['email']));
-  if (!in_array($email, array_map('strtolower', ADMIN_EMAILS), true)) return null;
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return null;
   return $email;
 }
 
@@ -2219,6 +2207,8 @@ function cms_handle_breakglass(array $data): void {
     $_SESSION['cms_admin_email'] = BREAKGLASS_ADMIN_EMAIL;
     $_SESSION['cms_admin_role'] = 'super';
     $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+    $_SESSION['cms_super_verified'] = $_SESSION['cms_csrf'];
+    unset($_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
     cms_breakglass_clear_challenge();
     unset($_SESSION['cms_breakglass_csrf'], $_SESSION['cms_breakglass_last_send']);
     header('Location: ' . cms_route_prefix(), true, 303);
@@ -2402,6 +2392,16 @@ function cms_store_hero_video(string $source, string $originalName, string $targ
   if(!@move_uploaded_file($source,$fallback)) throw new RuntimeException('Video upload failed. Install ffmpeg for automatic HD optimization.');
   @chmod($fallback,0644);
   return ['name'=>$fallbackName,'path'=>$fallback,'bytes'=>(int)filesize($fallback),'format'=>$fallbackExt,'optimized'=>false];
+}
+
+function cms_user_from_email(array $data, string $email): ?array {
+  $email = strtolower(trim($email));
+  foreach (($data['settings']['users']['items'] ?? []) as $user) {
+    if (!is_array($user) || empty($user['active']) || strtolower(trim((string)($user['email'] ?? ''))) !== $email) continue;
+    $role = strtolower((string)($user['role'] ?? 'editor'));
+    if (in_array($role, ['super','editor'], true)) return array_replace($user,['role'=>$role]);
+  }
+  return null;
 }
 
 function cms_admin_role(): string {
@@ -3376,7 +3376,7 @@ function cms_render_manifest(array $data): void {
 
 function cms_render_service_worker(array $data): void {
   $app = cms_app_settings($data);
-  $version = 'lpcms-' . CMS_VERSION . '-' . (file_exists(DATA_FILE) ? (string)filemtime(DATA_FILE) : time());
+  $version = 'lpcms-' . CMS_VERSION . '-' . ($GLOBALS['cms_storage_revision'] ?? 'unknown');
   $offline = json_encode((string)($app['offlineMessage'] ?? 'Offline'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
   header('Content-Type: application/javascript; charset=utf-8');
   header('Service-Worker-Allowed: ' . cms_route_prefix());
@@ -3416,7 +3416,7 @@ function cms_cache_settings(array $data): array {
 
 function cms_cache_key(): string {
   $uri = (string)($_SERVER['HTTP_HOST'] ?? 'localhost') . '|' . (string)($_SERVER['REQUEST_URI'] ?? '/');
-  return hash('sha256', CMS_VERSION . '|' . (file_exists(DATA_FILE) ? filemtime(DATA_FILE) : 0) . '|' . $uri);
+  return hash('sha256', CMS_VERSION . '|' . ($GLOBALS['cms_storage_revision'] ?? 'unknown') . '|' . $uri);
 }
 
 function cms_cache_enabled_for_request(array $data): bool {
@@ -3490,7 +3490,11 @@ function cms_media_stats(array $data): array {
   return ['directories' => $out, 'cache' => cms_cache_stats(), 'referencesChecked' => strlen($json), 'orphanCacheFiles' => $orphanCache];
 }
 
-$data = cms_load_data();
+if (($_GET['admin'] ?? '') === 'storage') cms_storage_root_view();
+try { $data = cms_load_data(); } catch (Throwable $error) {
+  error_log('LPCMS storage load: ' . $error->getMessage());
+  http_response_code(503); header('Cache-Control: no-store'); echo 'LPCMS storage unavailable. Contact the administrator.'; exit;
+}
 cms_sync_htaccess_files($data);
 $requestPath = cms_request_relative_path();
 if ((isset($_GET['pwa']) && $_GET['pwa'] === 'manifest') || $requestPath === 'manifest.webmanifest') cms_render_manifest($data);
@@ -3506,11 +3510,15 @@ if (isset($_GET['login'])) {
     echo 'Invalid or expired login link.';
     exit;
   }
+  $loginUser = cms_user_from_email($data, $email);
+  if (!$loginUser || ($loginUser['role'] ?? '') !== 'editor' || strcasecmp($email, BREAKGLASS_ADMIN_EMAIL) === 0) {
+    http_response_code(403); echo 'This login link is not valid for an active editor.'; exit;
+  }
   session_regenerate_id(true);
   $_SESSION['cms_admin_email'] = $email;
-  $loginUser = cms_user_from_email(cms_load_data(), $email);
-  $_SESSION['cms_admin_role'] = $loginUser['role'] ?? 'editor';
+  $_SESSION['cms_admin_role'] = 'editor';
   $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+  unset($_SESSION['cms_super_verified'], $_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
   header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
   exit;
 }
@@ -3612,10 +3620,13 @@ if (isset($_GET['api'])) {
       'role' => cms_admin_role(),
       'isSuper' => cms_is_super_admin(),
       'csrf' => $_SESSION['cms_csrf'] ?? '',
+      'storageMode' => cms_storage_mode(),
+      
       'route' => cms_find_route_item(cms_load_data()),
       'lang' => cms_current_language(cms_load_data()),
       'server' => cms_htaccess_status(cms_load_data()),
-      'data' => cms_public_data(cms_load_data())
+      'data' => cms_public_data(cms_load_data()),
+      'storageRevision' => cms_is_admin() ? ($GLOBALS['cms_storage_revision'] ?? '') : ''
     ]);
   }
 
@@ -3649,6 +3660,8 @@ if (isset($_GET['api'])) {
     if (!is_array($payload)) cms_json(['ok' => false, 'error' => 'Invalid JSON'], 422);
     if (strlen(json_encode($payload)) > 5 * 1024 * 1024) cms_json(['ok' => false, 'error' => 'JSON too large'], 413);
     $current = cms_load_data();
+    $expectedRevision = (string)($_SERVER['HTTP_X_CMS_REVISION'] ?? '');
+    if ($expectedRevision === '' || !hash_equals((string)($GLOBALS['cms_storage_revision'] ?? ''), $expectedRevision)) cms_json(['ok'=>false,'error'=>'Content changed. Reload the page before saving again.'],409);
     if (!cms_is_super_admin()) {
       $payload = cms_filter_editor_payload($payload, $current);
     } else {
@@ -3675,10 +3688,10 @@ if (isset($_GET['api'])) {
     if (!empty($current['settings']['forms']['submissions']) && empty($payload['settings']['forms']['submissions'])) {
       $payload['settings']['forms']['submissions'] = $current['settings']['forms']['submissions'];
     }
-    if (!cms_save_data($payload)) cms_json(['ok' => false, 'error' => 'Could not save data.json'], 500);
+    if (!cms_save_data($payload)) cms_json(['ok' => false, 'error' => 'Could not save: storage changed or is not writable. Reload before retrying.'], 409);
     if (!empty(($payload['settings']['cache'] ?? [])['autoClearOnSave'])) cms_clear_cache();
     cms_sync_htaccess_files($payload);
-    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload), 'role' => cms_admin_role()]);
+    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload), 'role' => cms_admin_role(), 'storageRevision' => $GLOBALS['cms_storage_revision'] ?? '']);
   }
 
   if ($api === 'mailer-tools') {
@@ -3807,7 +3820,7 @@ if (isset($_GET['api'])) {
     $payload=json_decode(file_get_contents('php://input')?:'',true)?:[]; $action=(string)($payload['action']??''); $id=(string)($payload['id']??'');
     $index=null; foreach($requests as $i=>$r){if((string)($r['id']??'')===$id){$index=$i;break;}} if($index===null)cms_json(['ok'=>false,'error'=>'Demo request not found.'],404);
     try{
-      if($action==='approve'){$request=cms_demo_apply_request($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Could not save approved website draft.');cms_clear_cache();cms_json(['ok'=>true,'message'=>'Demo approved and generated content loaded into the current website.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[]),'data'=>cms_public_data($fresh)]);}
+      if($action==='approve'){$request=cms_demo_apply_request($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Could not save approved website draft.');cms_clear_cache();cms_json(['ok'=>true,'message'=>'Demo approved and generated content loaded into the current website.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[]),'data'=>cms_public_data($fresh),'storageRevision'=>$GLOBALS['cms_storage_revision']??'']);}
       if($action==='bill'){$request=cms_demo_send_bill($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Billing email was sent but the billing status could not be saved.');cms_json(['ok'=>true,'message'=>'Billing email sent to the client.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[])]);}
       if($action==='reject'){$fresh['settings']['demoIntakeAdmin']['requests'][$index]['status']='rejected';$fresh['settings']['demoIntakeAdmin']['requests'][$index]['rejectedAt']=date('c');cms_save_data($fresh);cms_json(['ok'=>true,'message'=>'Demo request marked as rejected.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
       if($action==='delete'){array_splice($fresh['settings']['demoIntakeAdmin']['requests'],$index,1);cms_save_data($fresh);cms_json(['ok'=>true,'message'=>'Demo request deleted.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
@@ -3962,7 +3975,7 @@ if (isset($_GET['api'])) {
     if (!filter_var($entry['email'], FILTER_VALIDATE_EMAIL)) cms_json(['ok' => false, 'error' => 'Valid email required.'], 422);
     if (!empty($data['settings']['forms']['storeSubmissions'])) {
       $data['settings']['forms']['submissions'][] = $entry;
-      cms_save_data($data);
+      if (!cms_save_data($data)) cms_json(['ok'=>false,'error'=>'Could not save submission. Please retry.'],503);
     }
     $toRaw = trim((string)($data['settings']['forms']['emailTo'] ?? ''));
     if ($toRaw === '') $toRaw = BREAKGLASS_ADMIN_EMAIL;
@@ -4665,7 +4678,7 @@ $i18nPack = cms_i18n_pack();
       function localizedValue(path){ return localizedDataValue(data,path,lang); }
       function replace(next){ setData(next); setDirty(true); }
       function requestSavePrompt(message){ setSavePrompt(current=>current||{message:message||'You have unsaved inline changes. Save them now?'}); }
-      async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await r.json(); if(j.ok){setData(j.data);setDirty(false);if(!silent)setNotice('Saved to data.json');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
+      async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf,'X-CMS-Revision':boot.storageRevision||''},body:JSON.stringify(data)}); const j=await r.json(); if(j.ok){setData(j.data);setDirty(false);setBoot(prev=>({...prev,storageRevision:j.storageRevision||prev.storageRevision}));if(!silent)setNotice('Data saved');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
       const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
       const sectionRegistry={hero:Hero,about:About,stats:Stats,features:FeatureBlocks,services:Services,process:Process,gallery:Gallery,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,logos:LogoStrip,products:Products,booking:Booking,adminShowcase:AdminShowcase,pricing:Pricing,demoIntake:DemoIntake,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
@@ -5201,8 +5214,9 @@ $i18nPack = cms_i18n_pack();
 
     function CookieBanner({api}){ const data=api.data,cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},api.localizedValue('settings.cookies.message')||cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},api.localizedValue('settings.cookies.declineText')||cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},api.localizedValue('settings.cookies.acceptText')||cfg.acceptText||'Accept')))); }
 
-    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['booking','bi bi-calendar-check','Booking','all'],['chatbot','bi bi-chat-dots','Chat / WhatsApp','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['icons','bi bi-grid','Icons','all'],['seo','bi bi-search','SEO','all'],['ai','bi bi-stars','AI Writer','all'],['plan','bi bi-gem','Plans & demo','super'],['demo','bi bi-ui-checks-grid','Demo requests','super'],['abandoned','bi bi-cart-x','Cart recovery','super'],['forms','bi bi-envelope','Forms','super'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor', ' · ', 'Editing language', ': ', ((api.data.settings?.languages||I18N.languages||[]).find(l=>String(l.code||'').toLowerCase()===String(api.lang||DEFAULT_LANG).toLowerCase())?.name||String(api.lang||DEFAULT_LANG).toUpperCase()))), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='booking'&&h(BookingTab,{api}), tab==='chatbot'&&h(ChatbotTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='icons'&&h(IconsTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='ai'&&h(AiTab,{api}), tab==='plan'&&h(PlanTab,{api}), tab==='demo'&&h(DemoRequestsTab,{api}), tab==='abandoned'&&h(AbandonedCartTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
+    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['booking','bi bi-calendar-check','Booking','all'],['chatbot','bi bi-chat-dots','Chat / WhatsApp','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['icons','bi bi-grid','Icons','all'],['seo','bi bi-search','SEO','all'],['ai','bi bi-stars','AI Writer','all'],['plan','bi bi-gem','Plans & demo','super'],['demo','bi bi-ui-checks-grid','Demo requests','super'],['abandoned','bi bi-cart-x','Cart recovery','super'],['forms','bi bi-envelope','Forms','super'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['storage','bi bi-database','Database','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor', ' · ', 'Editing language', ': ', ((api.data.settings?.languages||I18N.languages||[]).find(l=>String(l.code||'').toLowerCase()===String(api.lang||DEFAULT_LANG).toLowerCase())?.name||String(api.lang||DEFAULT_LANG).toUpperCase()))), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),api.boot.storageMode==='sqlite'?' Save data':' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='booking'&&h(BookingTab,{api}), tab==='chatbot'&&h(ChatbotTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='icons'&&h(IconsTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='ai'&&h(AiTab,{api}), tab==='plan'&&h(PlanTab,{api}), tab==='demo'&&h(DemoRequestsTab,{api}), tab==='abandoned'&&h(AbandonedCartTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='storage'&&h(StorageTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
 
+    function StorageTab({api}){ return h('div',{className:'admin-card'},h('h4',null,'Database storage'),h('p',null,'Current engine: ',api.boot.storageMode==='sqlite'?'SQLite + JSON':'JSON flat-file'),h('p',{className:'muted'},'Root access is separately password protected. Manage migration, backups and documents in the database manager.'),h('button',{className:'btn-cms',type:'button',onClick:()=>{if(!api.dirty||confirm('You have unsaved changes. Open the database manager anyway?'))location.assign('?admin=storage');}},icon('bi bi-database'),' Open database manager')); }
     function Field({label,children}){ return h('label',{className:'form-label w-100 mb-3'}, h('span',{className:'small fw-bold d-block mb-1'},label), children); }
     function Txt({api,path,label,type='text',localize=true}){ const p=localize?api.localizedPath(path):path; const raw=localize?api.localizedValue(path):get(api.data,path); return h(Field,{label}, h('input',{className:'form-control',type,value:raw??'',onChange:e=>api.update(p,e.target.value)})); }
     function Bool({api,path,label}){ return h('div',{className:'form-check form-switch mb-2'}, h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,path),onChange:e=>api.update(path,e.target.checked),id:path}), h('label',{className:'form-check-label',htmlFor:path},label)); }
@@ -5285,7 +5299,7 @@ $i18nPack = cms_i18n_pack();
       async function activate(id){setBusy(id);try{const r=await fetch('?api=theme-activate',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({id})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme activation failed');api.setNotice('Theme activated. Reloading design…');location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
       async function importFree(id){setBusy(id);try{const fd=new FormData();fd.append('sourceType','free');fd.append('themeId',id);const r=await fetch('?api=theme-import',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme import failed');api.setNotice(`Imported ${j.theme?.title||'theme'} · compatibility ${j.theme?.compatibilityScore||0}%`);location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
       async function importZip(){if(!zip){api.setNotice('Choose a Bootstrap HTML ZIP first.');return;}setBusy('upload');try{const fd=new FormData();fd.append('sourceType','upload');fd.append('themeZip',zip,zip.name);fd.append('title',title||zip.name.replace(/\.zip$/i,''));fd.append('license',license);const r=await fetch('?api=theme-import',{method:'POST',headers:{'X-CMS-CSRF':api.csrf},body:fd});const j=await r.json();if(!j.ok)throw new Error(j.error||'Theme import failed');api.setNotice(`Imported ${j.theme?.title||'theme'} · Bootstrap ${j.theme?.bootstrap||'unknown'} · compatibility ${j.theme?.compatibilityScore||0}%`);location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
-      async function removeTheme(id){if(!confirm(api.t('Delete this imported theme and its files?')))return;setBusy(id);try{const r=await fetch('?api=theme-delete',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({id})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Delete failed');await load();api.setNotice('Theme deleted.');setBusy('');}catch(e){api.setNotice(e.message);setBusy('')}}
+      async function removeTheme(id){if(!confirm(api.t('Delete this imported theme and its files?')))return;setBusy(id);try{const r=await fetch('?api=theme-delete',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({id})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Delete failed');api.setNotice('Theme deleted. Reloading…');location.reload();}catch(e){api.setNotice(e.message);setBusy('')}}
       const active=get(api.data,'settings.themeManager.active')||catalog?.manager?.active||'lpcms-default';
       const presets=catalog?.presets||[]; const installed=catalog?.manager?.installed||get(api.data,'settings.themeManager.installed')||[];
       function card(t,kind){const palette=t.palette||{};const isActive=active===t.id;return h('div',{className:cls('theme-card',isActive&&'active'),key:t.id},h('div',{className:'d-flex justify-content-between align-items-start gap-2'},h('div',{className:'min-w-0'},h('strong',null,t.title),kind==='imported'&&h('div',{className:'small muted'},`Bootstrap ${t.bootstrap||'unknown'} · ${t.compatibilityScore||0}% compatible${t.archiveEngine?' · '+t.archiveEngine:''}`)),isActive&&h('span',{className:'theme-score'},'Active')),palette&&h('div',{className:'theme-swatch-row'},['brand','brand2','accent'].map(k=>h('span',{key:k,style:{background:palette[k]||'#eee'}}))),t.description&&h('p',{className:'small muted mb-2'},t.description),Array.isArray(t.warnings)&&t.warnings.length>0&&h('ul',{className:'theme-warnings'},t.warnings.slice(0,3).map((w,i)=>h('li',{key:i},w))),h('div',{className:'theme-card-actions'},h('button',{type:'button',className:isActive?'btn-ghost':'btn-cms',disabled:!!busy||isActive,onClick:()=>activate(t.id)},busy===t.id?'Working…':isActive?'Selected':'Switch theme'),kind==='imported'&&h('button',{type:'button',className:'btn-ghost',disabled:!!busy,onClick:()=>removeTheme(t.id)},'Delete')));}
@@ -5964,7 +5978,7 @@ $i18nPack = cms_i18n_pack();
       async function act(action,id){
         if((action==='approve'||action==='delete'||action==='reject')&&!confirm(api.t(action==='approve'?'Approve this request and load its generated draft into the current website?':action==='delete'?'Delete this demo request?':'Mark this request as rejected?')))return;
         setBusy(action+id);
-        try{const r=await fetch('?api=demo-requests',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action,id})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Action failed.');setRequests(j.requests||[]);if(j.data)api.setData(j.data);api.setNotice(j.message||'Done.');}
+        try{const r=await fetch('?api=demo-requests',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':api.csrf},body:JSON.stringify({action,id})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Action failed.');setRequests(j.requests||[]);if(j.data){api.setData(j.data);api.setBoot(prev=>({...prev,storageRevision:j.storageRevision||prev.storageRevision}));}api.setNotice(j.message||'Done.');}
         catch(err){api.setNotice(err.message)}finally{setBusy('')}
       }
       const cards=requests.slice().reverse().map(r=>h('div',{className:'admin-card',key:r.id},
