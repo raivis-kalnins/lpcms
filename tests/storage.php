@@ -30,6 +30,9 @@ try {
   check(cms_storage_save($updated),'Hybrid write');
   check(cms_storage_load()===$updated,'Logical snapshot identical to input including order');
   $raw=cms_hybrid_read_raw();$generation=cms_hybrid_generation($raw);
+  $static=cms_storage_public_cache_snapshot();
+  check(count($static['products']['items'])===2&&!isset($static['_lpcms_hybrid']),'Public cache metadata bypasses SQLite document assembly');
+  $cacheRevision=$GLOBALS['cms_storage_cache_revision'];
   check($generation!=='','Atomic commit marker');
   check($raw['pages']===$updated['pages'],'Pages remain JSON');
   check($raw['products']['items']===$source['products']['items'],'Existing products not migrated');
@@ -47,6 +50,7 @@ try {
   $updated['pages']['items'][0]['title']='Updated page';
   check(cms_storage_save($updated),'Page-only write');
   check(cms_hybrid_generation(cms_hybrid_read_raw())===$generation,'Page-only save does not create a SQLite generation');
+  cms_storage_public_cache_snapshot();check($GLOBALS['cms_storage_cache_revision']!==$cacheRevision,'Static change invalidates cache revision');
   $updated['products']['items'][0]['title']='Legacy product edited';
   check(cms_storage_save($updated),'Legacy product edit');
   check(cms_hybrid_read_raw()['products']['items'][0]['title']==='Legacy product edited','Legacy product remains JSON');

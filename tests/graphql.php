@@ -25,5 +25,8 @@ try {
   check(array_key_exists('hidden',$r['data'])&&$r['data']['hidden']===null,'Private forms are excluded');
   $r=query_api($web,'{ postList(lang:"xx") { total } }');check(isset($r['errors']),'Invalid language rejected');
   $r=query_api($web,'mutation { products { items } }');check(isset($r['errors']),'Mutations rejected');
-  echo "GraphQL integration tests passed.\n";
+  $dict=json_decode(file_get_contents($web.'/assets/storage-i18n.json'),true,512,JSON_THROW_ON_ERROR);
+  check(count($dict)===13,'All 13 non-English languages available');
+  $keys=array_keys($dict['lv']);foreach($dict as $language=>$map)check(array_keys($map)===$keys,'Complete storage UI dictionary: '.$language);
+  echo "GraphQL and language integration tests passed.\n";
 }finally{remove_dir($base);}

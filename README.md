@@ -2,7 +2,7 @@
 
 **Landing Page CMS** - a flat-file, one-entry PHP CMS with a React-powered frontend, JSON content storage, inline editing, optional blog, optional shop/catalogue, product modals, cart, quote basket, PWA install pages, cache tools, media tools, and SEO-friendly URLs.
 
-LPCMS is built for fast landing pages, company websites, product catalogues, small shops, portfolios, blogs, galleries, service websites, and campaign pages where you want a CMS without a database.
+LPCMS is built for fast landing pages, company websites, product catalogues, small shops, portfolios, blogs, galleries, service websites, and campaign pages where you want a CMS without a separate database server.
 
 The main application uses **one entry point: `index.php`**, with small PHP storage and GraphQL modules. Pages, landing content and configuration remain in `data.json`; new blog and commerce records use SQLite automatically when PDO_SQLITE and writable private storage are available. No database server, Composer build or bulk migration is required. The included `.htaccess` files only handle SEO URLs, performance headers, security rules, and asset protection.
 
@@ -226,7 +226,7 @@ LPCMS works like a compact headless CMS:
 
 - PHP serves the HTML shell, SEO metadata, APIs, admin login, file uploads, JSON saving, redirects, form delivery, cache, and server config sync.
 - React renders the one-page public website, inline editing UI, admin panel, catalogue filters, modals, cart, and quote basket.
-- JSON stores the website content and configuration.
+- JSON stores pages, website content, configuration and existing records; new blog and commerce records use private SQLite when available.
 - Apache/LiteSpeed `.htaccess` adds pretty URLs, compression, caching, security headers, and JSON protection.
 
 No MySQL database is required.
@@ -238,12 +238,16 @@ No MySQL database is required.
 ```text
 lpcms/
 ├── index.php              # Main CMS app, API, admin, frontend shell, SEO, uploads, forms
-├── data.json              # Site content, sections, users, settings, products, posts, SEO
+├── lpcms-storage.php      # Storage adapter and root-only document manager
+├── lpcms-hybrid.php       # Automatic JSON + SQLite storage
+├── lpcms-graphql.php      # Bounded read-only GraphQL resolvers
+├── data.json              # Site content, settings, legacy records and hybrid revision
 ├── .htaccess              # Clean URLs, cache, compression, protection, security headers
 ├── mail-test.php          # Local mail diagnostic helper
 ├── README.md              # Documentation
 └── assets/
     ├── .htaccess          # Blocks script execution in assets/uploads
+    ├── storage-i18n.json  # Database manager translations (13 + English)
     ├── cache/             # Generated anonymous page cache files
     ├── css/               # Optional custom/generated CSS
     ├── docs/              # Documents and downloads
@@ -264,6 +268,8 @@ When installed on a writable server, LPCMS can create missing runtime directorie
 Recommended:
 
 - PHP 8.0 or newer.
+- PDO_SQLITE and a writable private directory outside the HTTP document root for hybrid mode (JSON fallback works before SQLite is used).
+- mbstring recommended for Unicode search.
 - Apache or LiteSpeed hosting for `.htaccess` rewrite support.
 - HTTPS enabled.
 - Writable project directory for JSON saving, upload folders, cache, and `.htaccess` sync.
@@ -281,7 +287,7 @@ Nginx can run the PHP app, but `.htaccess` rules must be translated into an Ngin
 
 ### Windows 11 + WSL2 + Docker
 
-This package includes `Dockerfile` and `docker-compose.yml` for a local Apache/PHP environment with PHP ZipArchive enabled. ZipArchive is now optional for LPCMS theme imports when PharData + zlib are available.
+If you run LPCMS using your own Dockerfile and docker-compose configuration, enable PDO_SQLITE and optionally ZipArchive. The base repository does not include Docker configuration. ZipArchive is optional for theme imports when PharData + zlib are available.
 
 Recommended workflow:
 
@@ -294,14 +300,14 @@ docker compose exec lpcms php -r 'var_dump(class_exists("ZipArchive"));'
 
 Open `http://localhost:8080`. The verification command should print `bool(true)`.
 
-Keep the project under the WSL Linux filesystem (for example `~/projects/lpcms`) rather than `/mnt/c/...` when possible. File permissions and bind-mount performance are usually better there. The included Docker image installs `libzip-dev`, builds the PHP `zip` extension with `docker-php-ext-install zip`, and enables Apache rewrite/headers/expires modules.
+Keep the project under the WSL Linux filesystem (for example `~/projects/lpcms`) rather than `/mnt/c/...` when possible. File permissions and bind-mount performance are usually better there. In an official PHP Apache image, install the required SQLite/ZIP development libraries, enable the PDO SQLite driver and optional ZIP extension, and enable Apache rewrite/headers/expires modules. Mount a separate writable private directory outside the web root.
 
 If you already have your own official PHP Apache image, the essential Dockerfile step is:
 
 ```dockerfile
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libzip-dev \
-    && docker-php-ext-install zip \
+    && apt-get install -y --no-install-recommends libzip-dev libsqlite3-dev \
+    && docker-php-ext-install zip pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
 ```
 
@@ -1455,7 +1461,7 @@ query Store($lang: String!) {
 
 Pass variables such as `{"lang":"lv"}`. The existing per-document `i18n` overrides and translation pack provide localized text; slugs and identifiers remain stable. Without an explicit lang, legacy raw document behaviour is retained. The supported languages are en, lv, ru, fr, es, de, pl, lt, et, da, no, sv, fi and is (subject to site configuration). New storage UI translations live in `assets/storage-i18n.json` and are merged into the existing admin dictionary; technical error/log messages may fall back to English.
 
-The public resolver is read-only, uses the sanitized public data projection, and limits query size, nesting and root fields. For best performance request bounded fields rather than downloading the entire site or catalogue. HTML pages and the legacy React boot API still use the compatible merged snapshot. Indexed exact lookups and category filters avoid decoding every SQL row; substring search may scan indexed collection candidates. No claim of universal performance or automatic production load testing is made.
+The public resolver is read-only, uses the sanitized public data projection, and limits query size, nesting and root fields. For best performance request bounded fields rather than downloading the entire site or catalogue. Cold HTML pages and the legacy React boot API still use the compatible merged snapshot. Anonymous HTML cache hits use the static JSON revision and verified SQLite commit marker, bypassing full document assembly. Indexed exact lookups and category filters avoid decoding every SQL row; substring search may scan indexed collection candidates. No claim of universal performance or automatic production load testing is made.
 
 **Tests:** `php -l index.php && php -l lpcms-storage.php && php -l lpcms-hybrid.php && php -l lpcms-graphql.php && php tests/storage.php && php tests/graphql.php`. CI tests PHP 8.0 and 8.3 with PDO_SQLITE and mbstring.
 
@@ -1496,7 +1502,11 @@ To back up a site, copy:
 data.json
 assets/
 index.php
+lpcms-storage.php
+lpcms-hybrid.php
+lpcms-graphql.php
 .htaccess
+# plus the separately configured private storage directory / consistent logical backup
 ```
 
 Most important files:
@@ -1545,7 +1555,7 @@ For best score:
 
 ## Development notes
 
-LPCMS intentionally avoids a build step. React and optional frontend libraries are loaded in the page, and the CMS application logic stays inside `index.php`.
+LPCMS intentionally avoids a build step. React and optional frontend libraries are loaded in the page. `index.php` remains the main entry point, with separate small PHP storage and GraphQL modules.
 
 This project is not WooCommerce and does not use WordPress custom post types. LPCMS v0.13 uses automatic split JSON + SQLite storage for new blog and commerce records while preserving flat-file content. The v0.7.0 shop system recreates the main small-shop catalogue behaviours in flat JSON form:
 

@@ -172,9 +172,33 @@ function cms_storage_load(): array {
   if (!is_file(DATA_FILE) && cms_storage_mode() !== 'sqlite') {
     cms_storage_locked(function () { if (!is_file(DATA_FILE)) cms_storage_atomic(DATA_FILE,cms_storage_encode(cms_default_data(),true)); });
   }
-  $data = cms_storage_locked(fn() => cms_storage_read_unlocked(), false);
+  [$data,$cacheRevision] = cms_storage_locked(function () {
+    $mode=cms_storage_mode();
+    if($mode==='sqlite') { $data=cms_storage_read_sqlite(); return [$data,cms_storage_revision($data)]; }
+    $raw=cms_hybrid_read_raw();
+    if($mode==='json'&&isset($raw['_lpcms_hybrid'])) throw new RuntimeException('Hybrid storage is unavailable.');
+    return [$mode==='hybrid'?cms_hybrid_read_from_raw($raw):$raw,cms_storage_revision($raw)];
+  },false);
   $GLOBALS['cms_storage_revision'] = cms_storage_revision($data);
+  $GLOBALS['cms_storage_cache_revision'] = $cacheRevision;
   return $data;
+}
+// Public HTML cache needs only static JSON + committed generation, not the
+// full blog or catalogue. Verify the generation exists before serving.
+function cms_storage_public_cache_snapshot(): ?array {
+  if(!is_file(DATA_FILE))return null;
+  return cms_storage_locked(function(){
+    $mode=cms_storage_mode();
+    if($mode==='sqlite')return null;
+    $raw=cms_hybrid_read_raw();
+    if(isset($raw['_lpcms_hybrid'])) {
+      if($mode!=='hybrid')return null;
+      cms_hybrid_db_for($raw);
+    }
+    $GLOBALS['cms_storage_cache_revision']=cms_storage_revision($raw);
+    unset($raw['_lpcms_hybrid']);
+    return $raw;
+  },false);
 }
 function cms_storage_save(array $data): bool {
   unset($data['_lpcms_hybrid']);
@@ -406,7 +430,7 @@ function cms_storage_root_view(): void {
   if (!$data) { echo '<section>Storage could not be loaded. Restore from your server backup.</section></main></html>'; exit; }
   $revision = cms_storage_revision($data); $mode = cms_storage_mode();
   $engine = $mode === 'hybrid' ? 'Automatic hybrid (JSON + SQLite)' : ($mode === 'sqlite' ? 'Legacy SQLite' : 'JSON fallback');
-  echo '<div class="grid"><section><h2>' . cms_storage_label('Storage engine') . '</h2><p><strong>' . cms_storage_label($engine) . '</strong></p><p class="muted">' . ($mode==='sqlite'?'Existing v0.12 SQLite installation preserved.':cms_storage_label('Pages and settings stay in JSON; new blog and commerce records use SQLite.')) . '</p><p>PDO SQLite: ' . (cms_storage_sqlite_available() ? cms_storage_label('Available') : cms_storage_label('Not installed')) . ' · ' . number_format(strlen(cms_storage_encode($data))/1024,1) . ' KB</p>';
+  echo '<div class="grid"><section><h2>' . cms_storage_label('Storage engine') . '</h2><p><strong>' . cms_storage_label($engine) . '</strong></p><p class="muted">' . ($mode==='sqlite'?'Existing v0.12 SQLite installation preserved.':($mode==='hybrid'?cms_storage_label('Pages and settings stay in JSON; new blog and commerce records use SQLite.'):cms_storage_label('JSON fallback'))) . '</p><p>PDO SQLite: ' . (cms_storage_sqlite_available() ? cms_storage_label('Available') : cms_storage_label('Not installed')) . ' · ' . number_format(strlen(cms_storage_encode($data))/1024,1) . ' KB</p>';
   if ($mode === 'sqlite' || ($mode === 'hybrid' && cms_hybrid_generation(cms_hybrid_read_raw()) !== '')) echo cms_storage_root_form('optimize','<button>' . cms_storage_label('Check integrity and optimize') . '</button>');
   echo '</section><section><h2>' . cms_storage_label('Backups') . '</h2><p>' . cms_storage_label('Exports contain private CMS settings. Store them securely.') . '</p><div class="actions">' . cms_storage_root_form('backup','<button>' . cms_storage_label('Create backup') . '</button>') . cms_storage_root_form('export','<button>' . cms_storage_label('Export JSON') . '</button>') . '</div>';
   $backups = glob(cms_storage_private_dir() . '/backup-*.json') ?: []; rsort($backups);

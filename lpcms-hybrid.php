@@ -82,8 +82,9 @@ function cms_hybrid_merge_list(array $legacy,array $sqlite): array {
   if($i!==count($legacy) || count($next)!==$count || max(array_keys($sqlite)) >= $count) throw new RuntimeException('Hybrid collection is inconsistent.');
   return $next;
 }
-function cms_hybrid_read(): array {
-  $raw=cms_hybrid_read_raw(); $generation=cms_hybrid_generation($raw);
+function cms_hybrid_read(): array { return cms_hybrid_read_from_raw(cms_hybrid_read_raw()); }
+function cms_hybrid_read_from_raw(array $raw): array {
+  $generation=cms_hybrid_generation($raw);
   if($generation==='')return $raw;
   $db=cms_hybrid_db_for($raw); unset($raw['_lpcms_hybrid']);
   foreach(cms_hybrid_paths() as $path) {
