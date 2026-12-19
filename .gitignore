@@ -1,1 +1,6 @@
 /assets/themes/
+/data.json.lock
+/.lpcms-*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

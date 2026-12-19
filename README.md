@@ -4,11 +4,17 @@
 
 LPCMS is built for fast landing pages, company websites, product catalogues, small shops, portfolios, blogs, galleries, service websites, and campaign pages where you want a CMS without a database.
 
-The main application is still **one PHP file: `index.php`**. Content and settings are stored in `data.json`. The included `.htaccess` files only handle SEO URLs, performance headers, security rules, and asset protection.
+The main application uses **one entry point: `index.php`** and a storage module, `lpcms-storage.php`. Content and settings default to `data.json`, with optional SQLite storage. The included `.htaccess` files only handle SEO URLs, performance headers, security rules, and asset protection.
 
 ---
 
 ## Current version
+
+**v0.12.0 - optional SQLite JSON-document storage and root database manager**
+
+- Existing sites remain in JSON mode; optional SQLite storage keeps the existing PHP/React, REST and GraphQL data shape.
+- Super Admin → Database opens a separate password-protected manager for migration, browsing, searching, editing, adding and deleting records, backups, restore, JSON export, and SQLite integrity/optimization checks.
+- Deploy both `index.php` and `lpcms-storage.php` together with the updated `.htaccess`.
 
 **v0.11.28 - smoother interactive hero science graph and contact spacing**
 
@@ -1386,6 +1392,19 @@ The default visual direction is clean Bootstrap landing page styling with softer
 ---
 
 ## Data storage
+
+### Optional SQLite hybrid storage (v0.12.0)
+
+The default remains `data.json`; switching is optional. No Composer, MongoDB, or database server is required. SQLite mode requires the PHP PDO_SQLITE driver. Settings and other sections remain JSON documents inside the SQLite database; products, pages, blog posts, users, form submissions, bookings, and other supported lists use separate indexed records. Existing APIs still assemble the full CMS data array, so indexed catalogue/API querying and MariaDB are future work. SQLite is an embedded single-writer database, not a distributed database.
+
+**Deployment:** upload both PHP files and the updated root .htaccess. The CMS must be able to create `data.json.lock` beside its existing data file. Configure `LPCMS_STORAGE_DIR` to an absolute private directory **outside** the HTTP document root, with write permission for PHP, or LPCMS uses a site-specific sibling directory outside the document root. The private directory holds the SQLite database, WAL files, snapshots, root hash and mode marker. Keep it out of source control and back it up securely. Configure equivalent denies for non-Apache servers; never expose data.json or temporary/lock files publicly.
+
+**Root access:** sign in as Super Admin, choose Database, and open the database manager. The first setup requires the current Super Admin password and a unique root password (12–72 bytes). Afterwards the manager requires the separate root password, uses hashed credentials, CSRF protection, a five-attempt/15-minute throttle, and a 15-minute session bound to the CMS login. HTTPS is required except loopback development. For centrally managed credentials, set `LPCMS_ROOT_PASSWORD_HASH` to a password_hash-generated hash in your server environment; no default root password exists. Change the original CMS secret and default administrator password before any public deployment.
+
+**Migration:** use the engine switch, which takes a private JSON snapshot, copies and validates the target, then switches the mode marker. The former storage remains as an inactive snapshot; do not edit it while SQLite is active. To return to JSON, use the switch again; it exports the current SQLite content back to data.json. Backups/export include private settings and personal data; treat them accordingly. The manager allows a root user to edit structured JSON documents, not execute arbitrary SQL. Take a backup before edits, use confirmation, and check your site after restoring. For an unreadable active database, recover manually from a private backup on the server before restarting the CMS.
+
+**Tests:** `php -l index.php && php -l lpcms-storage.php && php tests/storage.php` (PHP 8.0+ and PDO_SQLITE). Runtime database writes use a stable interprocess lock, unique temporary files, transactional SQLite updates, and revision checks. The admin editor rejects stale saves; reload after a conflicting write and reapply changes. The private backup directory needs periodic operator-managed retention. No benchmark or high-concurrency guarantee is implied.
+
 
 Main runtime data is stored in:
 

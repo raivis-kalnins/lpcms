@@ -25,6 +25,9 @@ FileETag None
   RewriteRule ^(blog|posts|product|products|page|pages)/assets/(.*)$ assets/$2 [L,NC]
   RewriteRule ^(blog|posts|product|products|page|pages)/[A-Za-z0-9-]+/assets/(.*)$ assets/$2 [L,NC]
 
+  # Storage locks, snapshots and database files are never public.
+  RewriteRule ^(?:data\.json(?:\..*)?|\.lpcms-[^/]*|lpcms-storage\.php)$ - [F,L,NC]
+
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -62,7 +65,7 @@ FileETag None
     Deny from all
   </IfModule>
 </FilesMatch>
-<FilesMatch "^\.lpcms-mail\.log$">
+<FilesMatch "(?i)^(?:data\.json(?:\..*)?|\.lpcms-.*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-storage\.php)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
