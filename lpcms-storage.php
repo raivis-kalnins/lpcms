@@ -225,6 +225,9 @@ function cms_storage_root_hash(): string {
   if (empty($config['hash']) || !is_string($config['hash'])) throw new RuntimeException('Root configuration is invalid.');
   return $config['hash'];
 }
+function cms_storage_root_super_verified(): bool {
+  return !empty($_SESSION['cms_csrf']) && hash_equals((string)$_SESSION['cms_csrf'], (string)($_SESSION['cms_super_verified'] ?? ''));
+}
 function cms_storage_root_active(string $hash): bool {
   return $hash !== '' && !empty($_SESSION['cms_csrf']) && !empty($_SESSION['storage_root_until'])
     && $_SESSION['storage_root_until'] >= time()
@@ -265,7 +268,7 @@ function cms_storage_root_view(): void {
   header('X-Content-Type-Options: nosniff');
   header('Referrer-Policy: no-referrer');
   header('Content-Type: text/html; charset=utf-8');
-  if (!cms_is_super_admin() || empty($_SESSION['cms_csrf'])) { http_response_code(403); echo 'Super Admin login required.'; exit; }
+  if (!cms_is_super_admin() || !cms_storage_root_super_verified()) { http_response_code(403); echo 'Sign out and sign in again using the Super Admin password and e-mail code at /?admin to access this manager.'; exit; }
   $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true);
   if (!$local && empty($GLOBALS['cmsSecureCookie'])) { http_response_code(403); echo 'HTTPS is required for database administration.'; exit; }
 

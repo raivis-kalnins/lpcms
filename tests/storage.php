@@ -42,9 +42,10 @@ try {
   check(cms_storage_mode()==='json' && cms_storage_load()===$changed,'JSON round-trip');
   check(count(glob($base.'/private/backup-*.json'))===2,'Both migrations backed up');
   $hash=password_hash('secure test-root 123',PASSWORD_DEFAULT);
-  $_SESSION=['cms_csrf'=>'session-one']; cms_storage_root_unlock($hash);
+  $_SESSION=['cms_csrf'=>'session-one']; check(!cms_storage_root_super_verified(),'Unverified Super Admin session rejected');
+  $_SESSION['cms_super_verified']='session-one'; check(cms_storage_root_super_verified(),'OTP verified session accepted'); cms_storage_root_unlock($hash);
   check(cms_storage_root_active($hash),'Root unlocked');
-  $_SESSION['cms_csrf']='new-session'; check(!cms_storage_root_active($hash),'Root bound to login session');
+  $_SESSION['cms_csrf']='new-session'; check(!cms_storage_root_active($hash),'Root bound to login session'); check(!cms_storage_root_super_verified(),'Old OTP proof rejected');
   $_SESSION['cms_csrf']='session-one'; $_SESSION['storage_root_until']=time()-1;
   check(!cms_storage_root_active($hash),'Root expires');
   echo "Storage integration tests passed.\n";

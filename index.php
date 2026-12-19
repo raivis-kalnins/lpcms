@@ -56,11 +56,11 @@ define('THEME_MAX_UPLOAD_BYTES', 40 * 1024 * 1024);
 define('THEME_MAX_FILES', 3000);
 define('THEME_MAX_FILE_BYTES', 8 * 1024 * 1024);
 
-define('CMS_SECRET', '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
+define('CMS_SECRET', getenv('LPCMS_CMS_SECRET') ?: '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
 define('DEV_SHOW_LOGIN_LINK', false);
 define('CMS_TIMEZONE', 'Europe/London');
 define('BREAKGLASS_PREFIX', 'admin');
-define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
+define('BREAKGLASS_PASSWORD', getenv('LPCMS_ADMIN_PASSWORD') ?: 'LPCMS@admin');
 define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
 define('BREAKGLASS_OTP_TTL', 10 * 60);
 define('BREAKGLASS_MAX_CODE_ATTEMPTS', 5);
@@ -1180,7 +1180,7 @@ function cms_verify_token(string $token): ?string {
   if (!is_array($data) || empty($data['email']) || empty($data['exp'])) return null;
   if ((int)$data['exp'] < time()) return null;
   $email = strtolower(trim($data['email']));
-  if (!in_array($email, array_map('strtolower', ADMIN_EMAILS), true)) return null;
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return null;
   return $email;
 }
 
@@ -2207,6 +2207,8 @@ function cms_handle_breakglass(array $data): void {
     $_SESSION['cms_admin_email'] = BREAKGLASS_ADMIN_EMAIL;
     $_SESSION['cms_admin_role'] = 'super';
     $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+    $_SESSION['cms_super_verified'] = $_SESSION['cms_csrf'];
+    unset($_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
     cms_breakglass_clear_challenge();
     unset($_SESSION['cms_breakglass_csrf'], $_SESSION['cms_breakglass_last_send']);
     header('Location: ' . cms_route_prefix(), true, 303);
@@ -2390,6 +2392,16 @@ function cms_store_hero_video(string $source, string $originalName, string $targ
   if(!@move_uploaded_file($source,$fallback)) throw new RuntimeException('Video upload failed. Install ffmpeg for automatic HD optimization.');
   @chmod($fallback,0644);
   return ['name'=>$fallbackName,'path'=>$fallback,'bytes'=>(int)filesize($fallback),'format'=>$fallbackExt,'optimized'=>false];
+}
+
+function cms_user_from_email(array $data, string $email): ?array {
+  $email = strtolower(trim($email));
+  foreach (($data['settings']['users']['items'] ?? []) as $user) {
+    if (!is_array($user) || empty($user['active']) || strtolower(trim((string)($user['email'] ?? ''))) !== $email) continue;
+    $role = strtolower((string)($user['role'] ?? 'editor'));
+    if (in_array($role, ['super','editor'], true)) return array_replace($user,['role'=>$role]);
+  }
+  return null;
 }
 
 function cms_admin_role(): string {
@@ -3498,11 +3510,15 @@ if (isset($_GET['login'])) {
     echo 'Invalid or expired login link.';
     exit;
   }
+  $loginUser = cms_user_from_email($data, $email);
+  if (!$loginUser || ($loginUser['role'] ?? '') !== 'editor' || strcasecmp($email, BREAKGLASS_ADMIN_EMAIL) === 0) {
+    http_response_code(403); echo 'This login link is not valid for an active editor.'; exit;
+  }
   session_regenerate_id(true);
   $_SESSION['cms_admin_email'] = $email;
-  $loginUser = cms_user_from_email(cms_load_data(), $email);
-  $_SESSION['cms_admin_role'] = $loginUser['role'] ?? 'editor';
+  $_SESSION['cms_admin_role'] = 'editor';
   $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+  unset($_SESSION['cms_super_verified'], $_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
   header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
   exit;
 }
