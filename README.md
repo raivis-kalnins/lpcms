@@ -2,15 +2,24 @@
 
 **Landing Page CMS** - a flat-file, one-entry PHP CMS with a React-powered frontend, JSON content storage, inline editing, optional blog, optional shop/catalogue, product modals, cart, quote basket, PWA install pages, cache tools, media tools, and SEO-friendly URLs.
 
-LPCMS is built for fast landing pages, company websites, product catalogues, small shops, portfolios, blogs, galleries, service websites, and campaign pages where you want a CMS without a database.
+LPCMS is built for fast landing pages, company websites, product catalogues, small shops, portfolios, blogs, galleries, service websites, and campaign pages where you want a CMS without a separate database server.
 
-The main application uses **one entry point: `index.php`** and a storage module, `lpcms-storage.php`. Content and settings default to `data.json`, with optional SQLite storage. The included `.htaccess` files only handle SEO URLs, performance headers, security rules, and asset protection.
+The main application uses **one entry point: `index.php`**, with small PHP storage and GraphQL modules. Pages, landing content and configuration remain in `data.json`; new blog and commerce records use SQLite automatically when PDO_SQLITE and writable private storage are available. No database server, Composer build or bulk migration is required. The included `.htaccess` files only handle SEO URLs, performance headers, security rules, and asset protection.
 
 ---
 
 ## Current version
 
-**v0.12.0 - optional SQLite JSON-document storage and root database manager**
+**v0.13.0 - automatic JSON + SQLite hybrid, bounded GraphQL and 14-language database manager**
+
+- Pages, sections, settings, themes, navigation, and other flat-file content stay in JSON. New blog posts, products, product categories/variations, abandoned carts, and order/quote form submissions use SQLite when available.
+- Existing JSON records stay in their original store and remain editable; no migration wizard, import or mandatory conversion. Existing v0.12 all-SQLite deployments retain their existing mode.
+- GraphQL provides bounded `productList` and `postList` queries, filter/search, pagination, and `lang` for localized content; the existing JSON-document endpoints remain compatible.
+- Data writes use an atomic JSON commit marker and SQLite transactions; page-only saves do not create a new SQLite generation.
+- Database manager and admin controls are localized in English, Latvian, Russian, French, Spanish, German, Polish, Lithuanian, Estonian, Danish, Norwegian, Swedish, Finnish and Icelandic.
+- Deploy `index.php`, `lpcms-storage.php`, `lpcms-hybrid.php`, `lpcms-graphql.php`, `assets/storage-i18n.json` and the updated `.htaccess` together.
+
+**v0.12.0 - optional SQLite JSON-document storage and root database manager (historical)**
 
 - Existing sites remain in JSON mode; optional SQLite storage keeps the existing PHP/React, REST and GraphQL data shape.
 - Super Admin → Database opens a separate password-protected manager for migration, browsing, searching, editing, adding and deleting records, backups, restore, JSON export, and SQLite integrity/optimization checks.
@@ -217,7 +226,7 @@ LPCMS works like a compact headless CMS:
 
 - PHP serves the HTML shell, SEO metadata, APIs, admin login, file uploads, JSON saving, redirects, form delivery, cache, and server config sync.
 - React renders the one-page public website, inline editing UI, admin panel, catalogue filters, modals, cart, and quote basket.
-- JSON stores the website content and configuration.
+- JSON stores pages, website content, configuration and existing records; new blog and commerce records use private SQLite when available.
 - Apache/LiteSpeed `.htaccess` adds pretty URLs, compression, caching, security headers, and JSON protection.
 
 No MySQL database is required.
@@ -229,12 +238,16 @@ No MySQL database is required.
 ```text
 lpcms/
 ├── index.php              # Main CMS app, API, admin, frontend shell, SEO, uploads, forms
-├── data.json              # Site content, sections, users, settings, products, posts, SEO
+├── lpcms-storage.php      # Storage adapter and root-only document manager
+├── lpcms-hybrid.php       # Automatic JSON + SQLite storage
+├── lpcms-graphql.php      # Bounded read-only GraphQL resolvers
+├── data.json              # Site content, settings, legacy records and hybrid revision
 ├── .htaccess              # Clean URLs, cache, compression, protection, security headers
 ├── mail-test.php          # Local mail diagnostic helper
 ├── README.md              # Documentation
 └── assets/
     ├── .htaccess          # Blocks script execution in assets/uploads
+    ├── storage-i18n.json  # Database manager translations (13 + English)
     ├── cache/             # Generated anonymous page cache files
     ├── css/               # Optional custom/generated CSS
     ├── docs/              # Documents and downloads
@@ -255,6 +268,8 @@ When installed on a writable server, LPCMS can create missing runtime directorie
 Recommended:
 
 - PHP 8.0 or newer.
+- PDO_SQLITE and a writable private directory outside the HTTP document root for hybrid mode (JSON fallback works before SQLite is used).
+- mbstring recommended for Unicode search.
 - Apache or LiteSpeed hosting for `.htaccess` rewrite support.
 - HTTPS enabled.
 - Writable project directory for JSON saving, upload folders, cache, and `.htaccess` sync.
@@ -272,7 +287,7 @@ Nginx can run the PHP app, but `.htaccess` rules must be translated into an Ngin
 
 ### Windows 11 + WSL2 + Docker
 
-This package includes `Dockerfile` and `docker-compose.yml` for a local Apache/PHP environment with PHP ZipArchive enabled. ZipArchive is now optional for LPCMS theme imports when PharData + zlib are available.
+If you run LPCMS using your own Dockerfile and docker-compose configuration, enable PDO_SQLITE and optionally ZipArchive. The base repository does not include Docker configuration. ZipArchive is optional for theme imports when PharData + zlib are available.
 
 Recommended workflow:
 
@@ -285,14 +300,14 @@ docker compose exec lpcms php -r 'var_dump(class_exists("ZipArchive"));'
 
 Open `http://localhost:8080`. The verification command should print `bool(true)`.
 
-Keep the project under the WSL Linux filesystem (for example `~/projects/lpcms`) rather than `/mnt/c/...` when possible. File permissions and bind-mount performance are usually better there. The included Docker image installs `libzip-dev`, builds the PHP `zip` extension with `docker-php-ext-install zip`, and enables Apache rewrite/headers/expires modules.
+Keep the project under the WSL Linux filesystem (for example `~/projects/lpcms`) rather than `/mnt/c/...` when possible. File permissions and bind-mount performance are usually better there. In an official PHP Apache image, install the required SQLite/ZIP development libraries, enable the PDO SQLite driver and optional ZIP extension, and enable Apache rewrite/headers/expires modules. Mount a separate writable private directory outside the web root.
 
 If you already have your own official PHP Apache image, the essential Dockerfile step is:
 
 ```dockerfile
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libzip-dev \
-    && docker-php-ext-install zip \
+    && apt-get install -y --no-install-recommends libzip-dev libsqlite3-dev \
+    && docker-php-ext-install zip pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
 ```
 
@@ -1393,24 +1408,64 @@ The default visual direction is clean Bootstrap landing page styling with softer
 
 ## Data storage
 
-### Optional SQLite hybrid storage (v0.12.0)
+### Automatic hybrid storage (v0.13.0)
 
-The default remains `data.json`; switching is optional. No Composer, MongoDB, or database server is required. SQLite mode requires the PHP PDO_SQLITE driver. Settings and other sections remain JSON documents inside the SQLite database; products, pages, blog posts, users, form submissions, bookings, and other supported lists use separate indexed records. Existing APIs still assemble the full CMS data array, so indexed catalogue/API querying and MariaDB are future work. SQLite is an embedded single-writer database, not a distributed database.
+| Content | Storage |
+| --- | --- |
+| Pages, landing sections, settings, theme, SEO and navigation | `data.json` |
+| Existing blog posts, products and categories | Existing JSON records are retained |
+| New blog posts, products with variations, product categories | Private `content.sqlite` |
+| New abandoned carts and order/quote/checkout/cart submissions | Private `content.sqlite` |
+| Ordinary contact forms, booking and other settings | JSON |
+| Media and HTML cache | File system |
 
-**Deployment:** upload both PHP files and the updated root .htaccess. The CMS must be able to create `data.json.lock` beside its existing data file. Configure `LPCMS_STORAGE_DIR` to an absolute private directory **outside** the HTTP document root, with write permission for PHP, or LPCMS uses a site-specific sibling directory outside the document root. The private directory holds the SQLite database, WAL files, snapshots, root hash and mode marker. Keep it out of source control and back it up securely. Configure equivalent denies for non-Apache servers; never expose data.json or temporary/lock files publicly.
+PHP PDO_SQLITE enables hybrid storage automatically. No migration, conversion screen, database service or additional server is needed. New data uses SQLite while existing JSON records remain editable in their original store when they retain the same record identity (ID or slug/SKU). Editing an old document that has no stable ID and changes its identity may store that individual document in SQLite; there is no bulk movement. In a fresh installation, the included JSON demo content remains JSON. An explicit v0.12 all-SQLite installation is preserved without forced conversion. Without PDO_SQLITE or writable private storage, a site that has not yet stored SQLite records continues in JSON-only fallback mode. Once SQLite records exist, PHP and the matching SQLite file must remain available; the system refuses to silently drop those records.
 
-**Root access:** sign in as Super Admin, choose Database, and open the database manager. Existing Super Admin sessions must sign out and back in once to obtain the new OTP verification marker. The first setup requires the current Super Admin password and a unique root password (12–72 bytes). Afterwards the manager requires the separate root password, uses hashed credentials, CSRF protection, a five-attempt/15-minute throttle, and a 15-minute session bound to the CMS login. HTTPS is required except loopback development. For centrally managed credentials, set `LPCMS_ROOT_PASSWORD_HASH` to a password_hash-generated hash in your server environment; no default root password exists. Set unique deployment-specific values for `LPCMS_CMS_SECRET` and `LPCMS_ADMIN_PASSWORD` in the server environment (or update the original constants) before any public deployment. Super Admin login remains password plus email code; signed editor links are now limited to active editor accounts, never Super Admin.
+**Deployment:** upload the four PHP files, updated root .htaccess and `assets/storage-i18n.json`. Do not overwrite a live `data.json`. PHP needs write access to the existing data file and adjacent lock. Set `LPCMS_STORAGE_DIR` to a writable absolute path outside the HTTP document root, or allow LPCMS to use a site-specific sibling directory outside the document root. Never place SQLite databases, WAL files, root hashes or backups inside a publicly served directory. Configure equivalent denies for non-Apache servers. Rotate the original CMS secret and administrator password before production, preferably through `LPCMS_CMS_SECRET` and `LPCMS_ADMIN_PASSWORD`.
 
-**Migration:** use the engine switch, which takes a private JSON snapshot, copies and validates the target, then switches the mode marker. The former storage remains as an inactive snapshot; do not edit it while SQLite is active. To return to JSON, use the switch again; it exports the current SQLite content back to data.json. Backups/export include private settings and personal data; treat them accordingly. The manager allows a root user to edit structured JSON documents, not execute arbitrary SQL. Take a backup before edits, use confirmation, and check your site after restoring. For an unreadable active database, recover manually from a private backup on the server before restarting the CMS.
+**Consistency:** SQLite rows are versioned by a generation. A write creates the new SQLite snapshot transactionally and atomically replaces JSON with a commit marker; a failed JSON publication does not make staged rows visible. Page-only edits preserve the previous SQLite generation. Interprocess locks and revision checks reject stale edits. Do not manually edit or remove the internal `_lpcms_hybrid` marker. File-level backups must capture the JSON and matching SQLite database/WAL under a consistent snapshot; the root manager's logical JSON export is the simplest portable backup (contains private and personal data). Backup retention is operator-managed; server-side recovery is required if the active store is unreadable.
 
-**Tests:** `php -l index.php && php -l lpcms-storage.php && php tests/storage.php` (PHP 8.0+ and PDO_SQLITE). Runtime database writes use a stable interprocess lock, unique temporary files, transactional SQLite updates, and revision checks. The admin editor rejects stale saves; reload after a conflicting write and reapply changes. The private backup directory needs periodic operator-managed retention. No benchmark or high-concurrency guarantee is implied.
+**Root manager:** sign out and sign in with Super Admin password + email OTP, then choose Database → Open database manager. Create a unique root password (12–72 bytes) on first use or use `LPCMS_ROOT_PASSWORD_HASH`. Root access expires after 15 minutes, is bound to the verified session and includes CSRF validation and login throttling. Browse, search, add, edit, delete, export or restore structured documents; arbitrary SQL and a migration switch are intentionally not exposed.
 
+### GraphQL over JSON + SQLite
 
-Main runtime data is stored in:
+Use the existing read-only endpoint `?api=graphql`. The LPCMS lightweight JSON-document GraphQL subset supports nested selections, variables, aliases and explicit languages. It is not a full standards-compliant GraphQL server. New bounded list fields support pagination (1–100 items, offset up to 10,000), search and category filtering for products; they do not load/decode every SQLite document. Existing `products`, `blog` and `site` fields remain compatible and may assemble the full logical content.
 
-```text
-data.json
+```graphql
+query Store($lang: String!) {
+  page(slug: "about-us", lang: $lang) {
+    title
+    body
+  }
+  productList(limit: 12, offset: 0, category: "website-packages", lang: $lang) {
+    total
+    hasMore
+    items {
+      id
+      slug
+      title
+      price
+      stock
+    }
+  }
+  postList(limit: 5, lang: $lang) {
+    total
+    items {
+      slug
+      title
+      excerpt
+    }
+  }
+}
 ```
+
+Pass variables such as `{"lang":"lv"}`. The existing per-document `i18n` overrides and translation pack provide localized text; slugs and identifiers remain stable. Without an explicit lang, legacy raw document behaviour is retained. The supported languages are en, lv, ru, fr, es, de, pl, lt, et, da, no, sv, fi and is (subject to site configuration). New storage UI translations live in `assets/storage-i18n.json` and are merged into the existing admin dictionary; technical error/log messages may fall back to English.
+
+The public resolver is read-only, uses the sanitized public data projection, and limits query size, nesting and root fields. For best performance request bounded fields rather than downloading the entire site or catalogue. Cold HTML pages and the legacy React boot API still use the compatible merged snapshot. Anonymous HTML cache hits use the static JSON revision and verified SQLite commit marker, bypassing full document assembly. Indexed exact lookups and category filters avoid decoding every SQL row; substring search may scan indexed collection candidates. No claim of universal performance or automatic production load testing is made.
+
+**Tests:** `php -l index.php && php -l lpcms-storage.php && php -l lpcms-hybrid.php && php -l lpcms-graphql.php && php tests/storage.php && php tests/graphql.php`. CI tests PHP 8.0 and 8.3 with PDO_SQLITE and mbstring.
+
+The flat-file runtime content is stored in `data.json`. With automatic hybrid storage, new blog and commerce documents are also stored in the private `content.sqlite` database.
 
 Data can include:
 
@@ -1435,7 +1490,7 @@ Data can include:
 - App/PWA settings.
 - Cache/media settings.
 
-Back up `data.json` and `assets/` often.
+Back up the complete logical data through Super Admin → Database (JSON export), the private SQLite/storage directory and `assets/` often; capture physical data files consistently.
 
 ---
 
@@ -1447,12 +1502,16 @@ To back up a site, copy:
 data.json
 assets/
 index.php
+lpcms-storage.php
+lpcms-hybrid.php
+lpcms-graphql.php
 .htaccess
+# plus the separately configured private storage directory / consistent logical backup
 ```
 
 Most important files:
 
-- `data.json` - all content and settings.
+- `data.json` - site content, settings, legacy records, and hybrid commit marker; include the matching private SQLite store or use a full logical root export.
 - `assets/` - uploaded images, documents, cache, media.
 
 ---
@@ -1496,9 +1555,9 @@ For best score:
 
 ## Development notes
 
-LPCMS intentionally avoids a build step. React and optional frontend libraries are loaded in the page, and the CMS application logic stays inside `index.php`.
+LPCMS intentionally avoids a build step. React and optional frontend libraries are loaded in the page. `index.php` remains the main entry point, with separate small PHP storage and GraphQL modules.
 
-This project is not WooCommerce and does not use WordPress custom post types. The v0.7.0 shop system recreates the main small-shop catalogue behaviours in flat JSON form:
+This project is not WooCommerce and does not use WordPress custom post types. LPCMS v0.13 uses automatic split JSON + SQLite storage for new blog and commerce records while preserving flat-file content. The v0.7.0 shop system recreates the main small-shop catalogue behaviours in flat JSON form:
 
 - Products.
 - Categories.
