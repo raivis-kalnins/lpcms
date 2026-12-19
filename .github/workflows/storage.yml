@@ -1,9 +1,9 @@
-name: LPCMS storage checks
+name: LPCMS storage and GraphQL checks
 on:
   push:
-    paths: ['index.php', 'lpcms-storage.php', 'tests/storage.php', '.github/workflows/storage.yml']
+    paths: ['index.php', 'lpcms-*.php', 'assets/storage-i18n.json', 'tests/**', '.github/workflows/storage.yml']
   pull_request:
-    paths: ['index.php', 'lpcms-storage.php', 'tests/storage.php', '.github/workflows/storage.yml']
+    paths: ['index.php', 'lpcms-*.php', 'assets/storage-i18n.json', 'tests/**', '.github/workflows/storage.yml']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: pdo_sqlite
+          extensions: pdo_sqlite, mbstring
           coverage: none
-      - run: php -l index.php && php -l lpcms-storage.php && php -l tests/storage.php
-      - run: php tests/storage.php
+      - run: php -l index.php && php -l lpcms-storage.php && php -l lpcms-hybrid.php && php -l lpcms-graphql.php
+      - run: php tests/storage.php && php tests/graphql.php

@@ -2,7 +2,7 @@
 /**
  * Flat Headless React + JSON CMS in one index.php
  * ------------------------------------------------
- * Upload index.php and lpcms-storage.php. It auto-creates:
+ * Upload index.php, lpcms-storage.php, lpcms-hybrid.php and lpcms-graphql.php. It auto-creates:
  *   data.json
  *   .htaccess
  *   assets/.htaccess
@@ -34,9 +34,10 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.12.0');
+define('CMS_VERSION', '0.13.0');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
+require_once __DIR__ . '/lpcms-graphql.php';
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
 define('ASSETS_DIR', __DIR__ . '/assets');
@@ -129,10 +130,12 @@ function cms_i18n_pack(): array {
     'strings' => [],
     'templates' => [],
   ];
-  if (!is_file(I18N_FILE)) return $pack = $fallback;
-  $raw = json_decode((string)@file_get_contents(I18N_FILE), true);
-  if (!is_array($raw)) return $pack = $fallback;
-  return $pack = array_replace_recursive($fallback, $raw);
+  $raw = is_file(I18N_FILE) ? json_decode((string)@file_get_contents(I18N_FILE), true) : [];
+  $pack = array_replace_recursive($fallback, is_array($raw) ? $raw : []);
+  $storageFile = ASSETS_DIR . '/storage-i18n.json';
+  $storageStrings = is_file($storageFile) ? json_decode((string)@file_get_contents($storageFile),true) : [];
+  if (is_array($storageStrings)) $pack['adminStrings'] = array_replace_recursive($pack['adminStrings'] ?? [],$storageStrings);
+  return $pack;
 }
 
 function cms_language_options(): array {
@@ -200,7 +203,9 @@ function cms_language_home_path(array $data, ?string $lang = null): string {
 }
 
 function cms_default_data(): array {
-  return [
+  static $defaults = null;
+  if ($defaults !== null) return $defaults;
+  return $defaults = [
     'version' => CMS_VERSION,
     'settings' => [
       'siteName' => 'Flat React JSON CMS',
@@ -927,7 +932,7 @@ HTA
   RewriteRule ^(blog|posts|product|products|page|pages)/[A-Za-z0-9-]+/assets/(.*)$ assets/$2 [L,NC]
 
   # Storage locks, snapshots and database files are never public.
-  RewriteRule ^(?:data\.json(?:\..*)?|\.lpcms-[^/]*|lpcms-storage\.php)$ - [F,L,NC]
+  RewriteRule ^(?:data\.json(?:\..*)?|\.lpcms-[^/]*|lpcms-(?:storage|hybrid|graphql)\.php)$ - [F,L,NC]
 
   # Let real files and directories load directly.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -961,7 +966,7 @@ HTA
 
 HTA
   . $protectJson . "\n" . <<<'HTA'
-<FilesMatch "(?i)^(?:data\.json(?:\..*)?|\.lpcms-.*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-storage\.php)$">
+<FilesMatch "(?i)^(?:data\.json(?:\..*)?|\.lpcms-.*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-(?:storage|hybrid|graphql)\.php)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -2661,14 +2666,23 @@ type Query {
   header: JSON
   footer: JSON
   sections: JSON
-  products: JSON
-  product(slug: String!): JSON
-  blog: JSON
-  post(slug: String!): JSON
-  pages: JSON
-  page(slug: String!): JSON
+  products(limit: Int, offset: Int, category: String, search: String, lang: String): JSON
+  product(slug: String!, lang: String): JSON
+  productList(limit: Int = 20, offset: Int = 0, category: String, search: String, lang: String): CollectionPage
+  blog(limit: Int, offset: Int, search: String, lang: String): JSON
+  post(slug: String!, lang: String): JSON
+  postList(limit: Int = 20, offset: Int = 0, search: String, lang: String): CollectionPage
+  pages(lang: String): JSON
+  page(slug: String!, lang: String): JSON
   search(query: String!): JSON
   path(value: String!): JSON
+}
+type CollectionPage {
+  items: [JSON!]!
+  total: Int!
+  limit: Int!
+  offset: Int!
+  hasMore: Boolean!
 }
 scalar JSON
 GQL;
@@ -3491,6 +3505,7 @@ function cms_media_stats(array $data): array {
 }
 
 if (($_GET['admin'] ?? '') === 'storage') cms_storage_root_view();
+if (($_GET['api'] ?? '') === 'graphql') cms_graphql_handle_storage_request();
 try { $data = cms_load_data(); } catch (Throwable $error) {
   error_log('LPCMS storage load: ' . $error->getMessage());
   http_response_code(503); header('Cache-Control: no-store'); echo 'LPCMS storage unavailable. Contact the administrator.'; exit;
@@ -3548,14 +3563,6 @@ if (isset($_GET['api'])) {
     header('Content-Type: text/plain; charset=utf-8'); echo cms_graphql_schema(); exit;
   }
 
-  if ($api === 'graphql') {
-    if (empty(cms_headless_settings($data)['graphqlEnabled'])) cms_json(['ok'=>false,'error'=>'GraphQL API is disabled.'], 404);
-    $payload = $method === 'POST' ? (json_decode(file_get_contents('php://input') ?: '', true) ?: []) : $_GET;
-    $query = (string)($payload['query'] ?? '');
-    $variables = is_array($payload['variables'] ?? null) ? $payload['variables'] : [];
-    $result = cms_graphql_execute(cms_load_data(), $query, $variables);
-    cms_json($result, !empty($result['errors']) ? 400 : 200);
-  }
 
   if ($api === 'theme-catalog') {
     cms_require_super_admin();
@@ -3622,10 +3629,10 @@ if (isset($_GET['api'])) {
       'csrf' => $_SESSION['cms_csrf'] ?? '',
       'storageMode' => cms_storage_mode(),
       
-      'route' => cms_find_route_item(cms_load_data()),
-      'lang' => cms_current_language(cms_load_data()),
-      'server' => cms_htaccess_status(cms_load_data()),
-      'data' => cms_public_data(cms_load_data()),
+      'route' => cms_find_route_item($data),
+      'lang' => cms_current_language($data),
+      'server' => cms_htaccess_status($data),
+      'data' => cms_public_data($data),
       'storageRevision' => cms_is_admin() ? ($GLOBALS['cms_storage_revision'] ?? '') : ''
     ]);
   }
@@ -5214,9 +5221,9 @@ $i18nPack = cms_i18n_pack();
 
     function CookieBanner({api}){ const data=api.data,cfg=data.settings.cookies||{}; const [show,setShow]=useState(()=>cfg.enabled && !localStorage.getItem('cms_cookie_ok')); if(!show) return null; return h('div',{className:'cookie-box'}, h('div',{className:'d-flex flex-column flex-lg-row align-items-lg-center gap-3 justify-content-between'}, h('p',{className:'mb-0'},api.localizedValue('settings.cookies.message')||cfg.message), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-ghost',onClick:()=>{localStorage.setItem('cms_cookie_ok','no');setShow(false)}},api.localizedValue('settings.cookies.declineText')||cfg.declineText||'Decline'), h('button',{className:'btn-cms',onClick:()=>{localStorage.setItem('cms_cookie_ok','yes');setShow(false);maybeLoadGA(data)}},api.localizedValue('settings.cookies.acceptText')||cfg.acceptText||'Accept')))); }
 
-    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['booking','bi bi-calendar-check','Booking','all'],['chatbot','bi bi-chat-dots','Chat / WhatsApp','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['icons','bi bi-grid','Icons','all'],['seo','bi bi-search','SEO','all'],['ai','bi bi-stars','AI Writer','all'],['plan','bi bi-gem','Plans & demo','super'],['demo','bi bi-ui-checks-grid','Demo requests','super'],['abandoned','bi bi-cart-x','Cart recovery','super'],['forms','bi bi-envelope','Forms','super'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['storage','bi bi-database','Database','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor', ' · ', 'Editing language', ': ', ((api.data.settings?.languages||I18N.languages||[]).find(l=>String(l.code||'').toLowerCase()===String(api.lang||DEFAULT_LANG).toLowerCase())?.name||String(api.lang||DEFAULT_LANG).toUpperCase()))), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,label))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),api.boot.storageMode==='sqlite'?' Save data':' Save JSON'), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='booking'&&h(BookingTab,{api}), tab==='chatbot'&&h(ChatbotTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='icons'&&h(IconsTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='ai'&&h(AiTab,{api}), tab==='plan'&&h(PlanTab,{api}), tab==='demo'&&h(DemoRequestsTab,{api}), tab==='abandoned'&&h(AbandonedCartTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='storage'&&h(StorageTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
+    function AdminPanel({api,open,onClose}){ const [tab,setTab]=useState('site'); useEffect(()=>{ if(open && api.adminRequestedTab){ setTab(api.adminRequestedTab); api.setAdminRequestedTab(''); } },[open,api.adminRequestedTab]); const allTabs=[['site','bi bi-house','Site','all'],['theme','bi bi-palette','Themes','all'],['menu','bi bi-list-ul','Menu','all'],['content','bi bi-layout-text-window','Content','all'],['products','bi bi-bag','Products','all'],['booking','bi bi-calendar-check','Booking','all'],['chatbot','bi bi-chat-dots','Chat / WhatsApp','all'],['blog','bi bi-journal-text','Blog','all'],['media','bi bi-images','Media','all'],['icons','bi bi-grid','Icons','all'],['seo','bi bi-search','SEO','all'],['ai','bi bi-stars','AI Writer','all'],['plan','bi bi-gem','Plans & demo','super'],['demo','bi bi-ui-checks-grid','Demo requests','super'],['abandoned','bi bi-cart-x','Cart recovery','super'],['forms','bi bi-envelope','Forms','super'],['mailer','bi bi-send-check','Mailer','super'],['headless','bi bi-diagram-3','Headless','super'],['app','bi bi-phone','App','super'],['cache','bi bi-speedometer2','Cache','super'],['users','bi bi-people','Users','super'],['libraries','bi bi-plugin','Libraries','super'],['redirects','bi bi-signpost','Redirects','super'],['server','bi bi-hdd-network','Server','super'],['storage','bi bi-database','Database','super'],['json','bi bi-braces','JSON','super']]; const tabs=allTabs.filter(t=>t[3]==='all'||api.isSuper); useEffect(()=>{ if(!tabs.some(t=>t[0]===tab)) setTab('site'); },[api.isSuper,tab]); if(!api.admin) return null; return h('aside',{className:cls('admin-panel',open&&'open')}, h('header',null, h('div',{className:'d-flex justify-content-between align-items-center'}, h('div',null,h('div',{className:'admin-title'},'LPCMS Admin ', h('span',{className:'role-badge'},api.isSuper?'Super':'Editor')), h('div',{className:'admin-subtitle'},api.email || 'Inline editor', ' · ', 'Editing language', ': ', ((api.data.settings?.languages||I18N.languages||[]).find(l=>String(l.code||'').toLowerCase()===String(api.lang||DEFAULT_LANG).toLowerCase())?.name||String(api.lang||DEFAULT_LANG).toUpperCase()))), h('button',{className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))), h('div',{className:'admin-nav'}, tabs.map(([key,ic,label])=>h('button',{key,className:cls('admin-tab',tab===key&&'active'),onClick:()=>setTab(key)},icon(ic), h('span',null,api.t(label)))))), h('div',{className:'body'}, h('div',{className:'admin-actions mb-3'}, api.dirty&&h('div',{className:'alert alert-warning py-2 mb-2'},'Unsaved changes'), h('div',{className:'d-flex gap-2'}, h('button',{className:'btn-cms flex-fill',onClick:api.save},icon('bi bi-save'),' '+api.t('Save data')), h('button',{className:'btn-ghost',onClick:api.logout},'Logout'))), tab==='site'&&h(SiteTab,{api}), tab==='theme'&&h(ThemeTab,{api}), tab==='menu'&&h(MenuTab,{api}), tab==='content'&&h(ContentTab,{api}), tab==='products'&&h(ProductsTab,{api}), tab==='booking'&&h(BookingTab,{api}), tab==='chatbot'&&h(ChatbotTab,{api}), tab==='blog'&&h(BlogTab,{api}), tab==='media'&&h(MediaTab,{api}), tab==='icons'&&h(IconsTab,{api}), tab==='seo'&&h(SeoTab,{api}), tab==='ai'&&h(AiTab,{api}), tab==='plan'&&h(PlanTab,{api}), tab==='demo'&&h(DemoRequestsTab,{api}), tab==='abandoned'&&h(AbandonedCartTab,{api}), tab==='forms'&&h(FormsTab,{api}), tab==='mailer'&&h(MailerTab,{api}), tab==='headless'&&h(HeadlessTab,{api}), tab==='app'&&h(AppTab,{api}), tab==='cache'&&h(CacheTab,{api}), tab==='users'&&h(UsersTab,{api}), tab==='libraries'&&h(LibrariesTab,{api}), tab==='redirects'&&h(RedirectsTab,{api}), tab==='server'&&h(ServerTab,{api}), tab==='storage'&&h(StorageTab,{api}), tab==='json'&&h(JsonTab,{api}) )); }
 
-    function StorageTab({api}){ return h('div',{className:'admin-card'},h('h4',null,'Database storage'),h('p',null,'Current engine: ',api.boot.storageMode==='sqlite'?'SQLite + JSON':'JSON flat-file'),h('p',{className:'muted'},'Root access is separately password protected. Manage migration, backups and documents in the database manager.'),h('button',{className:'btn-cms',type:'button',onClick:()=>{if(!api.dirty||confirm('You have unsaved changes. Open the database manager anyway?'))location.assign('?admin=storage');}},icon('bi bi-database'),' Open database manager')); }
+    function StorageTab({api}){ const mode=api.boot.storageMode==='hybrid'?'Automatic hybrid (JSON + SQLite)':(api.boot.storageMode==='sqlite'?'Legacy SQLite':'JSON fallback'); return h('div',{className:'admin-card'},h('h4',null,api.t('Database storage')),h('p',null,api.t('Current engine:'),' ',api.t(mode)),api.boot.storageMode!=='sqlite'&&h('p',{className:'muted'},api.t('Pages and settings stay in JSON; new blog and commerce records use SQLite.')),h('p',{className:'muted'},api.t('Root access is separately password protected.')),h('button',{className:'btn-cms',type:'button',onClick:()=>{if(!api.dirty||confirm(api.t('You have unsaved changes. Open the database manager anyway?')))location.assign('?admin=storage&lang='+encodeURIComponent(api.lang||'en'));}},icon('bi bi-database'),' ',api.t('Open database manager'))); }
     function Field({label,children}){ return h('label',{className:'form-label w-100 mb-3'}, h('span',{className:'small fw-bold d-block mb-1'},label), children); }
     function Txt({api,path,label,type='text',localize=true}){ const p=localize?api.localizedPath(path):path; const raw=localize?api.localizedValue(path):get(api.data,path); return h(Field,{label}, h('input',{className:'form-control',type,value:raw??'',onChange:e=>api.update(p,e.target.value)})); }
     function Bool({api,path,label}){ return h('div',{className:'form-check form-switch mb-2'}, h('input',{className:'form-check-input',type:'checkbox',checked:!!get(api.data,path),onChange:e=>api.update(path,e.target.checked),id:path}), h('label',{className:'form-check-label',htmlFor:path},label)); }

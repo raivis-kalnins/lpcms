@@ -1,6 +1,7 @@
 <?php
 // LPCMS storage adapter and root-only document manager. Loaded by index.php.
 if (!defined('CMS_VERSION') || !defined('DATA_FILE')) { http_response_code(404); exit; }
+require_once __DIR__ . '/lpcms-hybrid.php';
 
 function cms_storage_private_dir(): string {
   $configured = getenv('LPCMS_STORAGE_DIR');
@@ -50,10 +51,10 @@ function cms_storage_locked(callable $fn, bool $exclusive = true) {
 }
 function cms_storage_mode(): string {
   $path = cms_storage_private_dir() . '/mode.json';
-  if (!file_exists($path)) return 'json';
+  if (!file_exists($path)) return cms_hybrid_supported() ? 'hybrid' : 'json';
   $config = cms_storage_decode((string)file_get_contents($path));
-  if (!in_array($config['mode'] ?? '', ['json','sqlite'], true)) throw new RuntimeException('Invalid storage mode configuration.');
-  return $config['mode'];
+  if (!in_array($config['mode'] ?? '', ['json','sqlite','hybrid'], true)) throw new RuntimeException('Invalid storage mode configuration.');
+  return $config['mode'] === 'json' && cms_hybrid_supported() ? 'hybrid' : $config['mode'];
 }
 function cms_storage_sqlite_available(): bool {
   return class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true);
@@ -153,25 +154,30 @@ function cms_storage_write_sqlite(array $data, bool $create = false): void {
   } catch (Throwable $error) { if ($db->inTransaction()) $db->rollBack(); throw $error; }
 }
 function cms_storage_read_unlocked(): array {
-  if (cms_storage_mode() === 'sqlite') return cms_storage_read_sqlite();
-  if (!is_file(DATA_FILE)) return cms_default_data();
-  return cms_storage_decode((string)file_get_contents(DATA_FILE));
+  $mode = cms_storage_mode();
+  if ($mode === 'sqlite') return cms_storage_read_sqlite(); // Preserve already-activated v0.12 installations.
+  if ($mode === 'hybrid') return cms_hybrid_read();
+  $raw = cms_hybrid_read_raw();
+  if (array_key_exists('_lpcms_hybrid',$raw)) throw new RuntimeException('Hybrid storage is unavailable; PDO_SQLITE and the private database are required.');
+  return $raw;
 }
 function cms_storage_write_unlocked(array $data): void {
-  if (cms_storage_mode() === 'sqlite') cms_storage_write_sqlite($data);
+  $mode = cms_storage_mode();
+  if ($mode === 'sqlite') cms_storage_write_sqlite($data);
+  elseif ($mode === 'hybrid') cms_hybrid_write($data);
   else cms_storage_atomic(DATA_FILE, cms_storage_encode($data, true));
 }
 function cms_storage_revision(array $data): string { return hash('sha256', cms_storage_encode($data)); }
 function cms_storage_load(): array {
-  $data = cms_storage_locked(function () {
-    $data = cms_storage_read_unlocked();
-    if (cms_storage_mode() === 'json' && !is_file(DATA_FILE)) cms_storage_write_unlocked($data);
-    return $data;
-  });
+  if (!is_file(DATA_FILE) && cms_storage_mode() !== 'sqlite') {
+    cms_storage_locked(function () { if (!is_file(DATA_FILE)) cms_storage_atomic(DATA_FILE,cms_storage_encode(cms_default_data(),true)); });
+  }
+  $data = cms_storage_locked(fn() => cms_storage_read_unlocked(), false);
   $GLOBALS['cms_storage_revision'] = cms_storage_revision($data);
   return $data;
 }
 function cms_storage_save(array $data): bool {
+  unset($data['_lpcms_hybrid']);
   try {
     return cms_storage_locked(function () use ($data) {
       $current = cms_storage_read_unlocked();
@@ -186,25 +192,6 @@ function cms_storage_backup_unlocked(array $data): string {
   $id = 'backup-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.json';
   cms_storage_atomic(cms_storage_prepare_private() . '/' . $id, cms_storage_encode($data, true));
   return $id;
-}
-function cms_storage_migrate(string $mode, string $revision): string {
-  if (!in_array($mode, ['json','sqlite'], true)) throw new RuntimeException('Unsupported storage mode.');
-  return cms_storage_locked(function () use ($mode, $revision) {
-    $data = cms_storage_read_unlocked();
-    if (!hash_equals(cms_storage_revision($data), $revision)) throw new RuntimeException('Data changed. Reload and try again.');
-    if (cms_storage_mode() === $mode) return 'Already using this mode.';
-    $dir = cms_storage_prepare_private();
-    $backup = cms_storage_backup_unlocked($data);
-    if ($mode === 'sqlite') {
-      cms_storage_write_sqlite($data, true);
-      if (cms_storage_read_sqlite() !== $data) throw new RuntimeException('Migration validation failed; previous mode is unchanged.');
-    } else {
-      cms_storage_atomic(DATA_FILE, cms_storage_encode($data, true));
-      if (cms_storage_decode((string)file_get_contents(DATA_FILE)) !== $data) throw new RuntimeException('Migration validation failed; previous mode is unchanged.');
-    }
-    cms_storage_atomic($dir . '/mode.json', cms_storage_encode(['mode'=>$mode]));
-    return 'Migration complete. Backup: ' . $backup;
-  });
 }
 // Preserve complete lists (including deliberate deletions); merge only object-like maps.
 function cms_storage_merge_defaults(array $defaults, array $data): array {
@@ -260,7 +247,23 @@ function cms_storage_root_csrf(): string {
 function cms_storage_root_form(string $action, string $contents, string $revision = ''): string {
   return '<form method="post" action="?admin=storage">' . cms_storage_root_csrf() . '<input type="hidden" name="action" value="' . cms_e($action) . '"><input type="hidden" name="revision" value="' . cms_e($revision) . '">' . $contents . '</form>';
 }
+function cms_storage_ui_language(): string {
+  $candidate = (string)($_GET['lang'] ?? $_SESSION['storage_lang'] ?? 'en');
+  if (!in_array($candidate,['en','lv','ru','fr','es','de','pl','lt','et','da','no','sv','fi','is'],true)) $candidate='en';
+  if (isset($_GET['lang'])) $_SESSION['storage_lang']=$candidate;
+  return $candidate;
+}
+function cms_storage_label(string $text): string {
+  static $dictionary = null;
+  if ($dictionary === null) {
+    $file=__DIR__.'/assets/storage-i18n.json';
+    $dictionary=is_file($file)?json_decode((string)file_get_contents($file),true):[];
+  }
+  $lang=cms_storage_ui_language();
+  return htmlspecialchars((string)($dictionary[$lang][$text]??$text),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+}
 function cms_storage_root_view(): void {
+  cms_storage_ui_language();
   header('Cache-Control: private, no-store, max-age=0');
   header('Pragma: no-cache');
   header('X-Robots-Tag: noindex, nofollow');
@@ -303,8 +306,7 @@ function cms_storage_root_view(): void {
         unset($_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
       } else {
         if (!$active) throw new RuntimeException('Unlock the database manager first.');
-        if ($action === 'mode') { $message = cms_storage_migrate((string)($_POST['mode'] ?? ''), $revision); cms_clear_cache(); }
-        elseif ($action === 'export') {
+        if ($action === 'export') {
           $data = cms_storage_locked(fn() => cms_storage_read_unlocked(), false);
           header('Content-Type: application/json; charset=utf-8');
           header('Content-Disposition: attachment; filename="lpcms-data-' . gmdate('Ymd-His') . '.json"');
@@ -369,8 +371,10 @@ function cms_storage_root_view(): void {
           cms_clear_cache();
         } elseif ($action === 'optimize') {
           $message = cms_storage_locked(function () {
-            if (cms_storage_mode() !== 'sqlite') throw new RuntimeException('SQLite mode is not active.');
-            $db = cms_storage_pdo();
+            $mode = cms_storage_mode();
+            if ($mode === 'sqlite') $db = cms_storage_pdo();
+            elseif ($mode === 'hybrid' && cms_hybrid_generation(cms_hybrid_read_raw()) !== '') $db = cms_hybrid_pdo();
+            else throw new RuntimeException('SQLite is not initialized yet. Add a blog or commerce record first.');
             $result = $db->query('PRAGMA quick_check')->fetchColumn();
             if ($result !== 'ok') throw new RuntimeException('SQLite integrity check failed.');
             $db->exec('PRAGMA optimize'); return 'SQLite integrity check passed; indexes optimized.';
@@ -388,39 +392,38 @@ function cms_storage_root_view(): void {
     if ($active) { try { $data = cms_storage_locked(fn() => cms_storage_read_unlocked(), false); } catch (Throwable $ignored) {} }
   }
   $message = (string)($_SESSION['storage_flash'] ?? $message); unset($_SESSION['storage_flash']);
-  echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LPCMS Database manager</title><style>
+  echo '<!doctype html><html lang="' . cms_storage_ui_language() . '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LPCMS ' . cms_storage_label('Database manager') . '</title><style>
   *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#17263b;font:15px/1.5 system-ui,sans-serif}header{background:#17263b;color:white;padding:20px 5vw;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}header a{color:white}main{max-width:1120px;margin:auto;padding:24px}section{background:white;border:1px solid #dce3ed;border-radius:12px;padding:20px;margin-bottom:16px}h1,h2,h3,p{margin-top:0}h1{font-size:24px;margin:0}h2{font-size:19px}h3{font-size:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}label{display:block;margin:10px 0}input:not([type=checkbox]),select,textarea{width:100%;border:1px solid #b9c7d9;border-radius:8px;padding:10px;font:inherit;background:white;color:#17263b}textarea{font:13px/1.6 ui-monospace,monospace;min-height:260px;resize:vertical}button,.button{background:#245dba;color:white;border:0;border-radius:8px;padding:10px 15px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.5;cursor:not-allowed}button.danger{background:#a52a35}.muted{color:#586b83}.notice,.error{padding:12px;border-radius:8px;margin-bottom:16px;background:#e5f4e9;color:#175a34}.error{background:#fde8e9;color:#912731}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e3e9f0;overflow-wrap:anywhere}a{color:#245dba}.scroll{overflow:auto}.nav{display:flex;flex-wrap:wrap;gap:8px}.nav a{padding:5px 9px;border:1px solid #dce3ed;border-radius:7px;text-decoration:none}code{overflow-wrap:anywhere}
-  </style><header><h1>LPCMS · Database manager</h1><a href="' . cms_e(cms_route_prefix()) . '">Back to website</a></header><main>';
+  </style><header><h1>LPCMS · ' . cms_storage_label('Database manager') . '</h1><a href="' . cms_e(cms_route_prefix()) . '">' . cms_storage_label('Back to website') . '</a></header><main>';
   if ($message !== '') echo '<div class="notice" role="status">' . cms_e($message) . '</div>';
   if ($error !== '') echo '<div class="error" role="alert">' . cms_e($error) . '</div>';
   if (!$active) {
-    echo '<section><h2>' . ($hash === '' ? 'Set up root access' : 'Unlock database manager') . '</h2><p>Separate from the Super Admin login. Root access expires after 15 minutes.</p>';
-    if ($hash === '') echo cms_storage_root_form('setup','<label>Current Super Admin password<input type="password" name="admin_password" required autocomplete="current-password"></label><label>New root password<input type="password" name="password" minlength="12" maxlength="72" required autocomplete="new-password"></label><label>Confirm root password<input type="password" name="confirmation" required autocomplete="new-password"></label><button>Create root password</button>');
-    else echo cms_storage_root_form('unlock','<label>Root password<input type="password" name="password" required autocomplete="current-password"></label><button>Unlock</button>');
+    echo '<section><h2>' . cms_storage_label($hash === '' ? 'Set up root access' : 'Unlock database manager') . '</h2><p>' . cms_storage_label('Separate from the Super Admin login. Root access expires after 15 minutes.') . '</p>';
+    if ($hash === '') echo cms_storage_root_form('setup','<label>' . cms_storage_label('Current Super Admin password') . '<input type="password" name="admin_password" required autocomplete="current-password"></label><label>' . cms_storage_label('New root password') . '<input type="password" name="password" minlength="12" maxlength="72" required autocomplete="new-password"></label><label>' . cms_storage_label('Confirm root password') . '<input type="password" name="confirmation" required autocomplete="new-password"></label><button>' . cms_storage_label('Create root password') . '</button>');
+    else echo cms_storage_root_form('unlock','<label>' . cms_storage_label('Root password') . '<input type="password" name="password" required autocomplete="current-password"></label><button>' . cms_storage_label('Unlock') . '</button>');
     echo '</section></main></html>'; exit;
   }
   if (!$data) { echo '<section>Storage could not be loaded. Restore from your server backup.</section></main></html>'; exit; }
   $revision = cms_storage_revision($data); $mode = cms_storage_mode();
-  echo '<div class="grid"><section><h2>Storage engine</h2><p><strong>' . ($mode === 'json' ? 'JSON flat-file' : 'SQLite + JSON documents') . '</strong></p><p class="muted">PDO SQLite: ' . (cms_storage_sqlite_available() ? 'available' : 'not installed') . ' · ' . number_format(strlen(cms_storage_encode($data))/1024,1) . ' KB JSON data</p>';
-  $target = $mode === 'json' ? 'sqlite' : 'json';
-  echo cms_storage_root_form('mode','<input type="hidden" name="mode" value="' . $target . '"><p>A private backup is created before migration.</p><button' . ($target === 'sqlite' && !cms_storage_sqlite_available() ? ' disabled' : '') . '>Switch to ' . ($target === 'sqlite' ? 'SQLite + JSON' : 'JSON flat-file') . '</button>',$revision);
-  if ($mode === 'sqlite') echo cms_storage_root_form('optimize','<p></p><button>Check integrity &amp; optimize</button>');
-  echo '</section><section><h2>Backups</h2><p>Exports contain private CMS settings. Store them securely.</p><div class="actions">' . cms_storage_root_form('backup','<button>Create backup</button>') . cms_storage_root_form('export','<button>Export JSON</button>') . '</div>';
+  $engine = $mode === 'hybrid' ? 'Automatic hybrid (JSON + SQLite)' : ($mode === 'sqlite' ? 'Legacy SQLite' : 'JSON fallback');
+  echo '<div class="grid"><section><h2>' . cms_storage_label('Storage engine') . '</h2><p><strong>' . cms_storage_label($engine) . '</strong></p><p class="muted">' . ($mode==='sqlite'?'Existing v0.12 SQLite installation preserved.':cms_storage_label('Pages and settings stay in JSON; new blog and commerce records use SQLite.')) . '</p><p>PDO SQLite: ' . (cms_storage_sqlite_available() ? cms_storage_label('Available') : cms_storage_label('Not installed')) . ' · ' . number_format(strlen(cms_storage_encode($data))/1024,1) . ' KB</p>';
+  if ($mode === 'sqlite' || ($mode === 'hybrid' && cms_hybrid_generation(cms_hybrid_read_raw()) !== '')) echo cms_storage_root_form('optimize','<button>' . cms_storage_label('Check integrity and optimize') . '</button>');
+  echo '</section><section><h2>' . cms_storage_label('Backups') . '</h2><p>' . cms_storage_label('Exports contain private CMS settings. Store them securely.') . '</p><div class="actions">' . cms_storage_root_form('backup','<button>' . cms_storage_label('Create backup') . '</button>') . cms_storage_root_form('export','<button>' . cms_storage_label('Export JSON') . '</button>') . '</div>';
   $backups = glob(cms_storage_private_dir() . '/backup-*.json') ?: []; rsort($backups);
   if ($backups) {
     $options = '';
     foreach (array_slice($backups,0,50) as $file) $options .= '<option>' . cms_e(basename($file)) . '</option>';
-    echo cms_storage_root_form('restore','<label>Restore snapshot<select name="backup">' . $options . '</select></label><label><input type="checkbox" name="confirm" value="yes" required> Replace current data (a new backup is created)</label><button class="danger">Restore backup</button>',$revision);
+    echo cms_storage_root_form('restore','<label>' . cms_storage_label('Restore snapshot') . '<select name="backup">' . $options . '</select></label><label><input type="checkbox" name="confirm" value="yes" required> ' . cms_storage_label('Replace current data (a new backup is created)') . '</label><button class="danger">' . cms_storage_label('Restore backup') . '</button>',$revision);
   }
-  echo '</section><section><h2>Root access</h2>' . cms_storage_root_form('lock','<button>Lock manager</button>');
-  if (!getenv('LPCMS_ROOT_PASSWORD_HASH')) echo '<details><summary>Change root password</summary>' . cms_storage_root_form('password','<label>Current root password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New root password<input type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password"></label><label>Confirm<input type="password" name="confirmation" required autocomplete="new-password"></label><button>Change password</button>') . '</details>';
+  echo '</section><section><h2>' . cms_storage_label('Root access') . '</h2>' . cms_storage_root_form('lock','<button>' . cms_storage_label('Lock manager') . '</button>');
+  if (!getenv('LPCMS_ROOT_PASSWORD_HASH')) echo '<details><summary>' . cms_storage_label('Change root password') . '</summary>' . cms_storage_root_form('password','<label>' . cms_storage_label('Current root password') . '<input type="password" name="current_password" required autocomplete="current-password"></label><label>' . cms_storage_label('New root password') . '<input type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password"></label><label>' . cms_storage_label('Confirm') . '<input type="password" name="confirmation" required autocomplete="new-password"></label><button>Change password</button>') . '</details>';
   echo '</section></div>';
   $paths = array_values(array_filter(cms_storage_collections(), function ($path) use ($data) { $value = cms_storage_path_get($data,$path,$found); return $found && is_array($value) && cms_storage_is_list($value); }));
   $sections = array_values(array_filter(array_keys($data),fn($key)=>$key !== 'version' && is_array($data[$key]) && !str_contains((string)$key,'.')));
   $paths = array_merge($paths, $sections);
   $path = (string)($_GET['collection'] ?? ($paths[0] ?? ''));
   if (!in_array($path, $paths, true)) $path = $paths[0] ?? '';
-  echo '<section><h2>Browse documents</h2><nav class="nav">';
+  echo '<section><h2>' . cms_storage_label('Browse documents') . '</h2><nav class="nav">';
   foreach ($paths as $key) {
     $value = cms_storage_path_get($data,$key,$found);
     echo '<a href="?admin=storage&amp;collection=' . rawurlencode($key) . '">' . cms_e($key) . ' (' . count($value) . ')</a>';
@@ -434,27 +437,27 @@ function cms_storage_root_view(): void {
     $query = substr((string)($_GET['q'] ?? ''),0,200);
     $base = '?admin=storage&amp;collection=' . rawurlencode($path);
     if ($isCollection && $index === '') {
-      echo '<form method="get"><input type="hidden" name="admin" value="storage"><input type="hidden" name="collection" value="' . cms_e($path) . '"><label>Search records<input name="q" value="' . cms_e($query) . '"></label><button>Search</button></form><p></p><div class="scroll"><table><thead><tr><th>#</th><th>Record</th><th>Action</th></tr></thead><tbody>';
+      echo '<form method="get"><input type="hidden" name="admin" value="storage"><input type="hidden" name="collection" value="' . cms_e($path) . '"><label>' . cms_storage_label('Search records') . '<input name="q" value="' . cms_e($query) . '"></label><button>' . cms_storage_label('Search') . '</button></form><p></p><div class="scroll"><table><thead><tr><th>#</th><th>' . cms_storage_label('Record') . '</th><th>' . cms_storage_label('Action') . '</th></tr></thead><tbody>';
       $filtered = array_filter($value,fn($item)=>$query === '' || stripos(cms_storage_encode($item),$query) !== false);
       $page = min(max(1,(int)($_GET['page']??1)),max(1,(int)ceil(count($filtered)/50)));
       foreach (array_slice($filtered,($page-1)*50,50,true) as $i => $item) {
         $label = is_array($item) ? ($item['title'] ?? $item['name'] ?? $item['email'] ?? $item['slug'] ?? $item['code'] ?? $item['id'] ?? 'Document') : $item;
-        echo '<tr><td>' . $i . '</td><td>' . cms_e(is_scalar($label) ? (string)$label : 'Document') . '</td><td><a href="' . $base . '&amp;record=' . $i . '">Edit</a></td></tr>';
+        echo '<tr><td>' . $i . '</td><td>' . cms_e(is_scalar($label) ? (string)$label : 'Document') . '</td><td><a href="' . $base . '&amp;record=' . $i . '">' . cms_storage_label('Edit') . '</a></td></tr>';
       }
       echo '</tbody></table></div><p>' . count($filtered) . ' matching records · page ' . $page . '</p><div class="actions">';
-      if($page>1) echo '<a href="'.$base.'&amp;q='.rawurlencode($query).'&amp;page='.($page-1).'">Previous</a>';
-      if($page*50<count($filtered)) echo '<a href="'.$base.'&amp;q='.rawurlencode($query).'&amp;page='.($page+1).'">Next</a>';
-      echo '<a class="button" href="' . $base . '&amp;record=new">Add record</a></div>';
+      if($page>1) echo '<a href="'.$base.'&amp;q='.rawurlencode($query).'&amp;page='.($page-1).'">' . cms_storage_label('Previous') . '</a>';
+      if($page*50<count($filtered)) echo '<a href="'.$base.'&amp;q='.rawurlencode($query).'&amp;page='.($page+1).'">' . cms_storage_label('Next') . '</a>';
+      echo '<a class="button" href="' . $base . '&amp;record=new">' . cms_storage_label('Add record') . '</a></div>';
     } else {
       $valid = $isCollection && ctype_digit($index) && array_key_exists((int)$index,$value);
       $adding = $isCollection && $index === 'new';
-      if ($isCollection && !$valid && !$adding) echo '<p>Record not found.</p>';
+      if ($isCollection && !$valid && !$adding) echo '<p>' . cms_storage_label('Record not found.') . '</p>';
       else {
-        if ($isCollection) echo '<p><a href="' . $base . '">Back to collection</a></p>';
+        if ($isCollection) echo '<p><a href="' . $base . '">' . cms_storage_label('Back to collection') . '</a></p>';
         $document = $adding ? '{}' : cms_storage_encode($valid ? $value[(int)$index] : $value,true);
         $hidden = '<input type="hidden" name="path" value="' . cms_e($path) . '"><input type="hidden" name="index" value="' . cms_e($valid ? $index : '') . '">';
-        echo cms_storage_root_form($adding?'add':'edit',$hidden . '<label>JSON document<textarea name="document" required spellcheck="false">' . cms_e($document) . '</textarea></label><label><input type="checkbox" name="confirm" required value="yes"> Confirm write to database</label><button>Save document</button>',$revision);
-        if ($valid) echo cms_storage_root_form('delete',$hidden . '<label><input type="checkbox" name="confirm" required value="yes"> Confirm deletion</label><button class="danger">Delete record</button>',$revision);
+        echo cms_storage_root_form($adding?'add':'edit',$hidden . '<label>' . cms_storage_label('JSON document') . '<textarea name="document" required spellcheck="false">' . cms_e($document) . '</textarea></label><label><input type="checkbox" name="confirm" required value="yes"> ' . cms_storage_label('Confirm write to database') . '</label><button>' . cms_storage_label('Save document') . '</button>',$revision);
+        if ($valid) echo cms_storage_root_form('delete',$hidden . '<label><input type="checkbox" name="confirm" required value="yes"> ' . cms_storage_label('Confirm deletion') . '</label><button class="danger">' . cms_storage_label('Delete record') . '</button>',$revision);
       }
     }
     echo '</section>';
